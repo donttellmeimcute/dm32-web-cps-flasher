@@ -127,6 +127,7 @@
 	"editor.ysf.tx_dgid": "DG-ID TX (en blanco: el DG-ID RX)",
 	"editor.ysf.up": "Indicativo de subida",
 	"editor.ysf.up_help": "El indicativo de subida, enviado en la subida del repetidor.",
+	"editor.general.on_radio_display_help": "En la radio, pulsa * y luego 7 desde Inicio para activar o desactivar la doble escucha. Cambia el estilo visual y la visibilidad del segundo panel en Ajustes → Pantalla.",
 	"editor.general.section_identity": "Identidad",
 	"editor.general.section_boot": "Pantalla de inicio",
 	"editor.general.section_times": "Tiempos de llamada",

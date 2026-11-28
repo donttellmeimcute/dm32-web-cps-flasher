@@ -72,6 +72,13 @@ Abre el `.data` de Baofeng en el editor. Si coincide con el [formato de la #42](
 
 Usa **Escribir en la radio** por USB en la misma sesión para transferir las claves. Si la radio tiene una clave distinta con el mismo ID, el editor detiene la escritura. Los borradores, archivos exportados y adjuntos de diagnóstico omiten las claves.
 
+## Doble escucha y estilo de la radio
+
+Desde Inicio, pulsa `*` y luego **7** para activar **Dual Watch**. Pulsa **#** y luego **1** para alternar entre
+A y B, o **#** y luego **3** para elegir otro canal B. En **Ajustes → Pantalla**, deja **Ocultar segundo panel** apagado
+para ver ambos canales. Selecciona **RadioFoundry** en **Estilo visual** para usar esa apariencia con los modos
+multimodo. Estos ajustes se cambian desde la radio.
+
 ## Cómo se instala la imagen
 
 La versión `2026.11.15-dv-monitor` añade el **monitor digital en P25 y NXDN** como en DMR (SK1 corto: todos los
@@ -182,6 +189,11 @@ GPL-3.0-or-later (obra combinada; partes MIT, ISC, BSD-2-Clause, OFL-1.1): texto
 ---
 
 ## English
+
+To show A/B channels, press `*` then **7** from Home to enable **Dual Watch**. Press **#** then **1** to switch
+between A and B, or **#** then **3** to pick a different B channel. Under **Settings → Display**, set
+**Hide second watch pane** to **Off** and, for the upstream look, set **Visual style** to **RadioFoundry**.
+The visual style leaves all installed modes available. Change these settings on the radio.
 
 Web flasher and codeplug editor (CPS) for the **Baofeng DM-32UV** running **Open25-DM32**, the P25/NXDN derivative of
 RadioFoundry. Static site, everything runs in the browser; Spanish at the root, English under `/en/`.

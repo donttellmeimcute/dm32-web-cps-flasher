@@ -23,7 +23,7 @@ import { FakeCpsRadio } from "../codeplug/fakecps.js?v=f2317c7c75";
 import { Grid } from "./grid.js?v=c16ffd9bbf";
 import { History } from "./undo.js?v=c16ffd9bbf";
 import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel, parseAreaKey } from "./views.js?v=023abcf07e";
-import { systemsTab, systemsShown, modeSettingsPart, keyringPart } from "./modesview.js?v=0a50524fc7";
+import { systemsTab, systemsShown, modeSettingsPart, keyringPart } from "./modesview.js?v=5fa3489bbf";
 import { drawBootPreview, BOOT_PREVIEW_WIDTH, BOOT_PREVIEW_HEIGHT } from "./bootpreview.js?v=e2482525d8";
 import { syncModes, withoutSecrets } from "../codeplug/channelmodes.js?v=dfce712279";
 import { openFile, saveBytes, secretFreeBytes, stockAesAreaForWrite, tftpBytes, datedName, FileError, imageFrom, saveDraft, loadDraft, clearDraft } from "./files.js?v=8ca57d7dc1";
@@ -490,6 +490,7 @@ function radioTab() {
 			section(t("editor.general.section_times"),
 				field("groupHang", t("editor.general.group_hang"), 3, t("editor.general.hang_help"), num(0, 255)),
 				field("privateHang", t("editor.general.private_hang"), 3, t("editor.general.hang_help"), num(0, 255))),
+			h("p", { class: "small muted" }, t("editor.general.on_radio_display_help")),
 			section(t("editor.general.section_audio"),
 				onOff("callEndTone", t("editor.general.call_end_tone")),
 				onOff("totWarnTone", t("editor.general.tot_warn_tone")),

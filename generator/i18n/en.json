@@ -127,6 +127,7 @@
 	"editor.ysf.tx_dgid": "TX DG-ID (blank: the RX DG-ID)",
 	"editor.ysf.up": "Uplink call sign",
 	"editor.ysf.up_help": "The uplink call sign, sent on a repeater's uplink.",
+	"editor.general.on_radio_display_help": "On the radio, press * then 7 from Home to toggle Dual Watch. Change Visual style and Hide second watch pane under Settings → Display.",
 	"editor.general.section_identity": "Identity",
 	"editor.general.section_boot": "Boot screen",
 	"editor.general.section_times": "Call timers",
