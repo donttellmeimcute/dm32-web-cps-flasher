@@ -75,7 +75,7 @@ Usa **Escribir en la radio** por USB en la misma sesión para transferir las cla
 ## Doble escucha y estilo de la radio
 
 Desde Inicio, pulsa `*` y luego **7** para activar **Dual Watch**. Pulsa **#** y luego **1** para alternar entre
-A y B, o **#** y luego **3** para elegir otro canal B. En **Ajustes → Pantalla**, deja **Ocultar segundo panel** apagado
+A y B, o **#** y luego **3** para elegir otro canal B. En **Ajustes → Pantalla**, deja **Ocultar segundo canal** apagado
 para ver ambos canales. Selecciona **RadioFoundry** en **Estilo visual** para usar esa apariencia con los modos
 multimodo. Estos ajustes se cambian desde la radio.
 
