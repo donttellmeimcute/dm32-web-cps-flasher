@@ -64,3 +64,33 @@ test("DMR key ID edits move the matching channel through a codeplug round trip",
 		assert.equal(read.channels[1].dmrPrivacyKey, 7);
 	}
 });
+
+test("all DMR ciphers enforce key size before input and on paste fallback", () => {
+	for (const [alg, size] of [[0x21, 5], [0x24, 16], [0x25, 32]]) {
+		const m = empty();
+		const original = "AB".repeat(size);
+		m.keyring = [{ alg, id: 7, key: original, flags: 0 }];
+		const { inputs, firstError } = keyringEditor(m);
+		const key = inputs.get("kr-key-0");
+		let blocked = false;
+		key.selectionStart = key.selectionEnd = original.length;
+		key.events.beforeinput({ data: "C", preventDefault: () => { blocked = true; } });
+		assert.equal(blocked, true);
+		assert.equal(key.value, original);
+		key.selectionStart = 0;
+		key.selectionEnd = original.length;
+		blocked = false;
+		const grouped = Array(size).fill("cd").join(":");
+		key.events.beforeinput({ data: grouped, preventDefault: () => { blocked = true; } });
+		assert.equal(blocked, false);
+		key.value = grouped;
+		key.events.input({});
+		key.value += "EF";
+		key.events.input({});
+		assert.equal(key.value, grouped);
+		assert.ok(firstError.textContent);
+		assert.equal(m.keyring[0].key, original);
+		key.events.change();
+		assert.equal(m.keyring[0].key, "CD".repeat(size));
+	}
+});
