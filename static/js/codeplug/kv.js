@@ -249,10 +249,12 @@ const sameBytes = (a, b) => a === b || (a != null && b != null && a.length === b
 //   removed. A key the radio's menu or debug link changed since the file was read keeps the radio's value.
 // - The radio has no valid area, or no base is given (a file sent as it is): the file's.
 // Throws RangeError when the radio's keys and the edit's don't fit together
-export function areaForWrite(file, radio, base = null) {
+export function areaForWrite(file, radio, base = null, { forceKeys = [] } = {}) {
 	const sector = (b) => b.subarray(KV_ADDR, KV_ADDR + KV_SIZE);
 	const f = decodeArea(file), r = decodeArea(radio);
-	const edited = !base || !sector(file).every((x, i) => x === sector(base)[i]);
+	const forced = new Set(forceKeys.filter((key) => getValue(f.entries, key) != null));
+	if (r.state === "newer" && forced.size) throw new RangeError("Newer codeplug settings area; cannot write channel modes safely");
+	const edited = forced.size > 0 || !base || !sector(file).every((x, i) => x === sector(base)[i]);
 	if (r.state === "newer" || !edited || f.state !== "valid") {
 		sector(file).set(sector(radio));
 		return;
@@ -262,7 +264,7 @@ export function areaForWrite(file, radio, base = null) {
 	let entries = dedupe(r.entries);
 	for (const key of new Set([...was, ...f.entries].map((e) => e.key))) {
 		const now = getValue(f.entries, key);
-		if (sameBytes(getValue(was, key), now)) continue;
+		if (!forced.has(key) && sameBytes(getValue(was, key), now)) continue;
 		entries = now == null ? deleteValue(entries, key) : setValue(entries, key, now);
 	}
 	sector(file).set(encodeArea(entries, sector(radio)));
