@@ -333,19 +333,45 @@ export function keyringPart(api, features) {
 		});
 		const keyChars = a.decimalSeed ? /^[0-9]+$/ : /^[0-9A-Fa-f\s:-]+$/;
 		const badKey = () => t(a.decimalSeed ? "editor.keys.bad_seed" : "editor.keys.bad", { n: hexLength });
+		const validDraft = (value) => (!value || keyChars.test(value)) &&
+			(a.decimalSeed ? value : value.replace(/[\s:-]/g, "")).length <= keyLength;
+		let lastDraft = shownKey;
 		key.addEventListener("beforeinput", (event) => {
-			if (!event.isComposing && event.data && !keyChars.test(event.data)) {
+			if (event.isComposing || event.data == null) return;
+			const start = key.selectionStart ?? key.value.length;
+			const end = key.selectionEnd ?? start;
+			const candidate = key.value.slice(0, start) + event.data + key.value.slice(end);
+			if (!validDraft(candidate)) {
 				event.preventDefault();
 				err.textContent = badKey();
 			}
 		});
-		key.addEventListener("input", () => { err.textContent = ""; });
+		// Some paste, autofill and IME events have no beforeinput data.
+		key.addEventListener("input", (event) => {
+			if (event?.isComposing) return;
+			if (!validDraft(key.value)) {
+				key.value = lastDraft;
+				err.textContent = badKey();
+				return;
+			}
+			lastDraft = key.value;
+			err.textContent = "";
+		});
+		key.addEventListener("compositionend", () => {
+			if (!validDraft(key.value)) {
+				key.value = lastDraft;
+				err.textContent = badKey();
+			} else {
+				lastDraft = key.value;
+				err.textContent = "";
+			}
+		});
 		key.addEventListener("change", () => {
 			const value = key.value.trim();
 			const normalized = a.decimalSeed ? (keyChars.test(value) ? scramblerKeyHex(Number(value)) : "") :
 				value.replace(/[\s:-]/g, "").toUpperCase();
 			if (!validKeyHex(k.alg, normalized)) {
-				key.value = shownKey;
+				key.value = lastDraft = shownKey;
 				err.textContent = badKey();
 				return;
 			}
