@@ -15,7 +15,7 @@ import { LIMITS, decodeGeneral } from "../codeplug/records.js?v=4a6f63fa1c";
 import { BOOT_IMAGE_EDGE, packBootImage, BOOT_COLOR_EDGE, packBootColor, bootColorForWrite } from "../codeplug/bootimage.js?v=e2482525d8";
 import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges } from "../codeplug/transport.js?v=c646c8ea83";
 import { FastError } from "../codeplug/fastlink.js?v=d7aaac3b33";
-import { areaForWrite, KEYS, RECORD_KEYS, SIG_STEPS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, recordValid, sameRecord } from "../codeplug/kv.js?v=0b03c0496e";
+import { areaForWrite, KEYS, RECORD_KEYS, SIG_STEPS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, recordValid, sameRecord } from "../codeplug/kv.js?v=ad0b2d983d";
 import { toSerial, CLICK_WAIT_MS } from "../flasher/netmode.js?v=c16ffd9bbf";
 import { convert as convertDb, readHeader as dbHeader } from "../codeplug/iddb.js?v=c16ffd9bbf";
 import { convertIddb, iddbEnd } from "../codeplug/sources/output.js?v=57be309ad3";
@@ -25,7 +25,7 @@ import { History } from "./undo.js?v=c16ffd9bbf";
 import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel, parseAreaKey } from "./views.js?v=023abcf07e";
 import { systemsTab, systemsShown, modeSettingsPart, keyringPart } from "./modesview.js?v=5fa3489bbf";
 import { drawBootPreview, BOOT_PREVIEW_WIDTH, BOOT_PREVIEW_HEIGHT } from "./bootpreview.js?v=e2482525d8";
-import { syncModes, withoutSecrets } from "../codeplug/channelmodes.js?v=dfce712279";
+import { syncModes, withoutSecrets, MODE_KEY } from "../codeplug/channelmodes.js?v=dfce712279";
 import { openFile, saveBytes, secretFreeBytes, stockAesAreaForWrite, tftpBytes, datedName, FileError, imageFrom, saveDraft, loadDraft, clearDraft } from "./files.js?v=8ca57d7dc1";
 import { extensions } from "./extensions.js?v=c16ffd9bbf";
 import "./parts.js?v=3523d1f186";
@@ -1150,7 +1150,10 @@ async function planWrite() {
 			const problem = stockAesAreaForWrite(file.bytes, c.image.bytes, S.model.base?.bytes);
 			if (problem) return say(t(`editor.stock_aes.${problem.code}`, { id: problem.id }), "bad");
 		} else {
-			areaForWrite(file.bytes, c.image.bytes, S.model.base?.bytes);
+			// An opened file is not a snapshot of the target radio. Its live standalone mode tags must travel with its channel records.
+			const forceKeys = S.fromRadio ? [] : S.model.channels.filter((ch) => ch.kind && ch.number && ch.system == null)
+				.map((ch) => MODE_KEY.tag + ch.number - 1);
+			areaForWrite(file.bytes, c.image.bytes, S.model.base?.bytes, { forceKeys });
 		}
 		if (c.transport.colorSplash) bootColorForWrite(file.bytes, c.image.bytes, S.model.base?.bytes, S.model.general, !S.fromRadio);
 		const kept = keepIdentity(file, c.image);
