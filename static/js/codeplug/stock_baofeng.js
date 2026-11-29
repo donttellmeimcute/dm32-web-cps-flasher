@@ -14,11 +14,12 @@ export const DM32_STOCK = "baofeng-dm32";
 export const PAGES_START = 0x1000, PAGES_END = 0xC9000, PAGE = 0x1000;
 
 // Logical blocks and record sizes (spec 2)
-const BLK = { settings: 0x04, lists: 0x0F, channels: 0x12, txContacts: 0x42, contacts: 0x44, zones: 0x5C, ids: 0x67 };
+const BLK = { settings: 0x04, contactIndex: 0x0B, lists: 0x0F, channels: 0x12, txContacts: 0x42, contacts: 0x44, zones: 0x5C, ids: 0x67 };
 const CH = 0x30, CONTACT = 0x18, LIST = 0x6D, ZONE = 0x91, RADIO_ID = 0x10;
 // Baofeng CPS .data layout observed in issue #42. Physical offsets, not logical block addresses.
 const STOCK_KEYS = 0xD300, STOCK_KEYS_END = 0xDFFF, STOCK_KEY_SIZE = 44;
 const STOCK_AES256 = 0x04, DMR_AES256 = 0x25, STOCK_ENCRYPTED = 0x40;
+const N_CONTACTS = 800, TX_REFS_PER_BLOCK = 2047;
 const N_LISTS = 32, LIST_MEMBERS = 32, ZONE_CHANNELS = 64, N_IDS = 255;
 const BLOCK_DATA = PAGE - 1;	// the last byte is the block number
 // The channel blocks: the first (0x12) holds the count at +0 and channels from +0x10 (84 of them); the blocks after
@@ -220,31 +221,32 @@ export function readStock(bytes) {
 		}
 	}
 
-	const ch = blk(BLK.channels), tx = blk(BLK.txContacts);
 	const walked = eachChannel(m, (r, i) => {
 		const c = readChannel(r);
-		if (c) out.channels.push({ index: i + 1, ...c, contact: c.mode === "dmr" && 2 * i + 1 < BLOCK_DATA ? tx[2 * i + 1] : 0 });
+		if (!c) return;
+		const ext = blk(BLK.txContacts + Math.floor(i / TX_REFS_PER_BLOCK));
+		const at = 2 * (i % TX_REFS_PER_BLOCK);
+		const contact = ((ext[at] & 0xF0) << 4) | ext[at + 1];
+		out.channels.push({ index: i + 1, ...c, contact: c.mode === "dmr" && contact <= N_CONTACTS ? contact : 0 });
 	});
 	out.channelCount = walked.count;
 	out.channelsRead = walked.read;
 
-	// contacts: block 0x44 and the blocks after it, records from +0 with no header; a slot with an empty name is
-	// unused but still counts its number
-	let contactSlot = 0;
-	for (let blkN = BLK.contacts; m.has(blkN); blkN++) {
-		const p = m.get(blkN);
-		let any = false;
-		for (let i = 0; (i + 1) * CONTACT <= BLOCK_DATA; i++, contactSlot++) {
-			const r = p.subarray(i * CONTACT, (i + 1) * CONTACT);
-			const type = { 3: "private", 4: "group" }[r[0x16]];
-			const name = okName(r, 2, 16);
-			const id = u24(r, 0x13);
-			if (type && name && id) {
-				out.contacts.push({ index: contactSlot + 1, name, type, id });
-				any = true;
-			}
-		}
-		if (!any && blkN > BLK.contacts) break;
+	// The OEM index uses cleared bits for live slots. Older exports can omit the index.
+	const index = m.get(BLK.contactIndex);
+	const live = (i) => (index[0x10 + (i >> 3)] & (1 << (i & 7))) === 0;
+	let marked = 0;
+	if (index) for (let i = 0; i < N_CONTACTS; i++) if (live(i)) marked++;
+	const indexed = index && marked === u16(index, 0);
+	for (let i = 0; i < N_CONTACTS; i++) {
+		if (indexed && !live(i)) continue;
+		const page = m.get(BLK.contacts + Math.floor(i / CONTACTS_PER_BLOCK));
+		if (!page) continue;
+		const at = (i % CONTACTS_PER_BLOCK) * CONTACT;
+		const type = { 3: "private", 4: "group", 5: "all" }[page[at + 0x16]];
+		const name = okName(page, at + 2, 16);
+		const id = type === "all" ? 0xFFFFFF : u24(page, at + 0x13);
+		if (type && name && id) out.contacts.push({ index: i + 1, name, type, id });
 	}
 
 	const gl = blk(BLK.lists);

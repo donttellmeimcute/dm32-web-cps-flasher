@@ -26,7 +26,7 @@ import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel,
 import { systemsTab, systemsShown, modeSettingsPart, keyringPart } from "./modesview.js?v=121b47d6ea";
 import { drawBootPreview, BOOT_PREVIEW_WIDTH, BOOT_PREVIEW_HEIGHT } from "./bootpreview.js?v=e2482525d8";
 import { syncModes, withoutSecrets, MODE_KEY } from "../codeplug/channelmodes.js?v=dfce712279";
-import { openFile, saveBytes, secretFreeBytes, stockAesAreaForWrite, tftpBytes, datedName, FileError, imageFrom, saveDraft, loadDraft, clearDraft } from "./files.js?v=8ca57d7dc1";
+import { openFile, saveBytes, secretFreeBytes, stockAesAreaForWrite, tftpBytes, datedName, FileError, imageFrom, saveDraft, loadDraft, clearDraft } from "./files.js?v=4cdafb8752";
 import { extensions } from "./extensions.js?v=c16ffd9bbf";
 import "./parts.js?v=3523d1f186";
 import * as diag from "../diag.js?v=c16ffd9bbf";

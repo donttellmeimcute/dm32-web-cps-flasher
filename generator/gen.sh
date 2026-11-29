@@ -74,7 +74,7 @@ cp "$OUT/static/js/support.js" "$OUT/static/js/kofi-supporters.js" "$W/site/stat
 for f in app.js c7000ui.js migrate.js; do
 	cp "$OUT/static/js/flasher/$f" "$W/site/static/js/flasher/"
 done
-for f in app.js views.js; do
+for f in app.js views.js files.js; do
 	cp "$OUT/static/js/editor/$f" "$W/site/static/js/editor/"
 done
 if [ -f "$OUT/static/js/pwa.js" ]; then

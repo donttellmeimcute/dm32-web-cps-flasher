@@ -12,7 +12,7 @@ import { unzip } from "../flasher/zip.js?v=c16ffd9bbf";
 import { equal, startsWith, toHex } from "../flasher/bytes.js?v=c16ffd9bbf";
 import { classify } from "../codeplug/detect.js?v=d2dd5fb3ba";
 import { importStock, STOCK, RDT_MD380 } from "../codeplug/stock_tyt.js?v=a41dac85a2";
-import { DM32_STOCK, importStock as importDm32 } from "../codeplug/stock_baofeng.js?v=10efe00bbf";
+import { DM32_STOCK, importStock as importDm32 } from "../codeplug/stock_baofeng.js?v=1d550a61cb";
 import { empty, encode } from "../codeplug/model.js?v=1fd60e66a2";
 import { KEY_BASE, KEY_MAX, withoutSecrets } from "../codeplug/channelmodes.js?v=dfce712279";
 import { areaForWrite, decodeArea, putArea, KV_ADDR, KV_SIZE } from "../codeplug/kv.js";
@@ -45,7 +45,16 @@ export function imageFrom(bytes) {
 //   {kind: "converted", from, model, image, counts, notes, board}: a stock codeplug, converted. model is the editing
 //     model (on a blank image), image its encoding; notes are {code, n} with qdmr.js's note codes
 //   {kind: "foreign", format, board}: a layout the editor can't read ("tyt-uv380-rdt" or "unknown")
-export function fromBytes(bytes, board = null, { offerStockAes = false } = {}) {
+export function fromBytes(bytes, board = null, { offerStockAes = false, firmwareKind } = {}) {
+	// A DM-32 full data-flash dump retains its factory codeplug below the RadioFoundry image.
+	// A raw dump has no firmware metadata. Select the upper window only with positive layout evidence.
+	if ((!board || board === "dm32") && bytes.length === 0x1000000 && firmwareKind !== "stock" && !offerStockAes) {
+		const window = bytes.subarray(0x700000, 0xF00000);
+		const { layout } = classify(window);
+		if (layout === "openfw" || (layout === "blank" && firmwareKind === "rfoundry"))
+			return { kind: "image", image: imageFrom(window), board };
+		if (firmwareKind === "rfoundry") return { kind: "foreign", format: "unknown", board };
+	}
 	const { layout } = classify(bytes);
 	if (layout === "openfw" || layout === "blank") return { kind: "image", image: imageFrom(bytes), board };
 	if (STOCK[layout] || layout === DM32_STOCK) {
@@ -72,15 +81,21 @@ export async function openFile(name, bytes) {
 		const spi = parts.get("spi-flash");
 		// an HR_C7000 radio's backup taken on its stock firmware: its data flash holds the stock codeplug
 		const data = parts.get("c7000-data") || parts.get("c7000-data-start");
-		if (!spi && data && meta?.firmware_now?.kind !== "rfoundry") {
-			const f = fromBytes(data.data, meta?.radio?.board || null);
-			if (f.kind === "converted") return f;
+		if (!spi && data) {
+			const kind = meta.firmware_now?.kind;
+			const board = meta.radio?.board || null;
+			if (board === "dm32" && data.addr === 0 && data.data.length === 0x1000000)
+				return fromBytes(data.data, board, { firmwareKind: kind });
+			if (kind !== "rfoundry") {
+				const f = fromBytes(data.data, board, { firmwareKind: kind });
+				if (f.kind === "converted") return f;
+			}
 		}
 		// a firmware or calibration backup, or one whose radio keeps its channels elsewhere: the report names its parts
 		if (!spi || spi.data.length < TFTP_SIZE) {
 			throw new FileError("backup_no_codeplug", { board: meta?.radio?.board || null, parts: [...parts.keys()].slice(0, 10), spi: spi?.data.length ?? 0 });
 		}
-		return fromBytes(spi.data, meta?.radio?.board || null);
+		return fromBytes(spi.data, meta?.radio?.board || null, { firmwareKind: meta.firmware_now?.kind });
 	}
 	if (/\.ya?ml$/i.test(name)) return { kind: "yaml", text: new TextDecoder().decode(bytes) };
 	if (/\.(csv|txt)$/i.test(name)) return { kind: "csv", text: new TextDecoder().decode(bytes) };
