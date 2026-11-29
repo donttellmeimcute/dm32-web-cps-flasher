@@ -22,7 +22,7 @@
 	"editor.radio_err.programming_locked": "La programación está bloqueada. En la radio, abre Ajustes → Mi radio → Desbloquear o bloquear CPS, introduce tu PIN y vuelve a intentarlo.",
 	"flash.task.startup_image": "Cambiar imagen de inicio",
 	"flash.task.startup_image.text": "Abre la pestaña Radio del editor de codeplug para cargar una imagen.",
-	"flash.start.privacy": "Al abrir el flasher, Abacus registra una visita. El firmware que elijas, tus copias de seguridad y los datos de tu radio se quedan en tu equipo.",
+	"flash.start.privacy": "Al abrir el flasher, Abacus cuenta la visita por idioma de la página y país aproximado. Country.is estima el país a partir de la dirección IP de la conexión. El firmware que elijas, tus copias de seguridad y los datos de tu radio se quedan en tu equipo.",
 	"editor.keys.title": "Claves de tráfico",
 	"editor.keys.key": "Clave",
 	"editor.keys.alg.dmr128": "DMR AES-128",

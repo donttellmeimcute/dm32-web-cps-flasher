@@ -22,7 +22,7 @@
 	"editor.radio_err.programming_locked": "Programming is locked. On the radio, open Settings → My radio → Unlock or relock programming, enter your PIN, and try again.",
 	"flash.task.startup_image": "Change Startup Image",
 	"flash.task.startup_image.text": "Open the Radio tab of the Codeplug Editor to load an image.",
-	"flash.start.privacy": "Abacus counts a visit when you open the flasher. The firmware you select, your backups, and your radio data stay on your device.",
+	"flash.start.privacy": "Abacus counts visits by page language and approximate country. Country.is estimates the country from the connection's IP address. The firmware you select, your backups, and your radio data stay on your device.",
 	"editor.keys.title": "Traffic keys",
 	"editor.keys.key": "Key",
 	"editor.keys.alg.dmr128": "DMR AES-128",

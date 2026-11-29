@@ -12,14 +12,16 @@
     body {
         display: grid;
         min-height: 100vh;
-        place-items: center;
+        justify-items: center;
+        align-content: start;
         margin: 0;
         background: var(--bg);
         color: var(--text);
         font: 1rem / 1.55 var(--font-sans);
     }
     main {
-        max-width: 32rem;
+        box-sizing: border-box;
+        width: min(44rem, calc(100% - 2rem));
         margin: 1rem;
         padding: clamp(1.25rem, 5vw, 2.5rem);
         background: var(--surface);
@@ -35,14 +37,44 @@
         overflow-wrap: anywhere;
     }
     p { margin: 1rem 0 0; color: var(--muted); }
+    .breakdowns {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+        gap: 1.5rem;
+        margin-top: 1.5rem;
+    }
+    h2 { margin: 0 0 .5rem; font-size: 1.1rem; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: .5rem; border-bottom: 1px solid var(--border); text-align: start; }
+    thead { background: var(--surface-2); }
+    tbody th { font-weight: normal; }
+    tr > :last-child { text-align: end; font-variant-numeric: tabular-nums; }
+    [role="status"]:empty { display: none; }
 </style>
-<script type="module" src="../static/js/visit-counter.js?v=4d5cf8acc9"></script>
+<script type="module" src="../static/js/visit-counter.js?v=961c2230ef"></script>
 </head>
 <body>
 <main>
     <h1>Visitas al flasher DM32</h1>
     <output id="visit-total">—</output>
-    <p>Aperturas del flasher en español e inglés desde que se activó el contador.</p>
+    <p>El total incluye todas las aperturas desde que se activó el contador. Los desgloses empiezan con las visitas registradas tras esta actualización.</p>
+    <div class="breakdowns">
+        <section aria-labelledby="languages-title">
+            <h2 id="languages-title">Idioma del flasher</h2>
+            <table aria-labelledby="languages-title">
+                <thead><tr><th scope="col">Idioma</th><th scope="col">Visitas</th></tr></thead>
+                <tbody id="visit-languages"><tr><th scope="row">Español</th><td>—</td></tr><tr><th scope="row">Inglés</th><td>—</td></tr></tbody>
+            </table>
+        </section>
+        <section aria-labelledby="countries-title">
+            <h2 id="countries-title">País aproximado</h2>
+            <table aria-labelledby="countries-title">
+                <thead><tr><th scope="col">País</th><th scope="col">Visitas</th></tr></thead>
+                <tbody id="visit-countries"></tbody>
+            </table>
+            <p id="visit-country-status" role="status">Consultando países…</p>
+        </section>
+    </div>
     <noscript><p>Activa JavaScript para consultar el total.</p></noscript>
 </main>
 </body>
