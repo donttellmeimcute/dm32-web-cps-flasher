@@ -15,11 +15,11 @@ const releases = [full, monitor, cw, tools];
 
 test("default custom and old firmware keep the experimental modules off", () => {
 	const omitted = moduleOmissions(oldRelease.off, oldRelease.features);
-	assert.deepEqual(omitted, new Set(["monitor-scan", "cw"]));
+	assert.deepEqual(omitted, new Set(["monitor-scan", "cw", "satellite"]));
 	assert.equal(customFirmwareRelease([oldRelease], omitted), oldRelease);
 	assert.equal(customFirmwareRelease(releases, omitted), full);
 	assert.equal(localBuildCommand(omitted), "python3 tools/build_current.py");
-	assert.equal(availableModules([oldRelease]).some(([id]) => id === "monitor-scan" || id === "cw"), false);
+	assert.equal(availableModules([oldRelease]).some(([id]) => id === "monitor-scan" || id === "cw" || id === "satellite"), false);
 	assert.deepEqual(availableModules([full]).slice(-2).map(([id]) => id), ["monitor-scan", "cw"]);
 });
 
@@ -34,8 +34,21 @@ test("each tool is independent, and upgrades match the exact compiled switches",
 });
 
 test("existing dependencies still take effect when opting into the RX tools", () => {
-	const omitted = new Set(["p25", "nxdn", "ysf", "aprs", "cw"]);
+	const omitted = new Set(["p25", "nxdn", "ysf", "aprs", "cw", "satellite"]);
 	for (const mode of ["p25", "dstar", "m17", "mdc1200", "cw"]) assert.equal(moduleEnabled(mode, omitted), false);
 	assert.equal(moduleEnabled("monitor-scan", omitted), true);
 	assert.equal(localBuildCommand(omitted), "python3 tools/build_current.py --without p25 --without nxdn --without ysf --without aprs --with monitor-scan");
+});
+
+
+test("satellite selects the dedicated build and excludes M17 and D-STAR", () => {
+	const satellite = { ...full, variant: "modes-p25-nxdn-ysf-satellite",
+		features: "DMR,FM,P25,NXDN,YSF,APRS,MDC1200,RSSI_GRAPH,SATELLITE_TLE", off: "M17,DSTAR,CW,MONITOR_SCAN" };
+	const omitted = moduleOmissions(full.off, full.features);
+	omitted.delete("satellite");
+	assert.equal(moduleEnabled("m17", omitted), false);
+	assert.equal(moduleEnabled("dstar", omitted), false);
+	assert.equal(customFirmwareRelease([full, satellite], omitted), satellite);
+	assert.equal(localBuildCommand(omitted), "python3 tools/build_current.py --with satellite");
+	assert.equal(availableModules([satellite]).at(-1)[0], "satellite");
 });

@@ -3,14 +3,14 @@
 const modules = [
 	["p25", "P25"], ["nxdn", "NXDN"], ["ysf", "YSF (System Fusion)"], ["m17", "M17"],
 	["dstar", "D-STAR"], ["aprs", "APRS"], ["mdc1200", "MDC-1200"], ["rssi-graph", "RSSI"],
-	["monitor-scan", "Monitor Scan", true], ["cw", "CW", true],
+	["monitor-scan", "Monitor Scan", true], ["cw", "CW", true], ["satellite", "Satellite", true],
 ];
 
-const feature = (id) => id.toUpperCase().replaceAll("-", "_");
+const feature = (id) => id === "satellite" ? "SATELLITE_TLE" : id.toUpperCase().replaceAll("-", "_");
 const featureSet = (value) => new Set(Array.isArray(value) ? value : String(value ?? "").split(","));
 
 // Old firmware doesn't know these options. Updates keep a tool on only when
-// the connected build reports it on. New custom selections leave both off.
+// the connected build reports it on. New custom selections leave experimental modules off.
 export function moduleOmissions(off, features) {
 	const disabled = featureSet(off);
 	const enabled = featureSet(features);
@@ -25,7 +25,8 @@ export function availableModules(releases) {
 }
 
 export function moduleMissingDependency(id, omitted) {
-	return (id === "dstar" && omitted.has("p25")) ||
+	return ((id === "m17" || id === "dstar") && !omitted.has("satellite")) ||
+		(id === "dstar" && omitted.has("p25")) ||
 		(id === "m17" && ["p25", "nxdn", "ysf"].every((mode) => omitted.has(mode))) ||
 		(id === "mdc1200" && omitted.has("aprs"));
 }

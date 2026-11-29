@@ -236,6 +236,7 @@ export const p25System = {
 
 export const p25TrunkKind = {
 	id: 3,
+	rxKeyOnly: true,
 	feature: "P25_TRUNK",
 	systemType: 3,
 	contacts: true,
@@ -244,13 +245,25 @@ export const p25TrunkKind = {
 	fallback: true,
 	recordFields: ["contact", "rxList"],
 	flags: { noFallback: 0x10 },
-	newParams: () => ({ followAll: false }),
-	decode: (b) => ({ followAll: (u8(b, 0) & 1) !== 0 }),
+	newParams: () => ({ followAll: false, aes: false, des: false, keyId: 0 }),
+	decode: (b) => {
+		const flags = u8(b, 0);
+		const hasKey = (flags & 2) !== 0;
+		const des = hasKey && (flags & 4) !== 0;
+		return { followAll: (flags & 1) !== 0, aes: hasKey && !des, des, keyId: hasKey ? u16(b, 1) : 0 };
+	},
 	encode: (p, prev) => {
-		const v = grow(prev, 1);
-		v[0] = (v[0] & ~1) | (p.followAll ? 1 : 0);
+		const keyed = p.aes || p.des;
+		const v = grow(prev, keyed ? 3 : 1);
+		v[0] = (v[0] & ~7) | (p.followAll ? 1 : 0) | (p.des ? 6 : p.aes ? 2 : 0);
+		if (keyed) put16(v, 1, p.keyId & 0xFFFF);
+		else if ((u8(prev, 0) & 2) !== 0 && v.length >= 3) put16(v, 1, 0);
 		return v;
 	},
-	fields: () => [{ key: "followAll", label: "editor.p25.follow_all", type: "bool" }],
+	fields: () => [
+		{ key: "followAll", label: "editor.p25.follow_all", type: "bool" },
+		{ key: "aes", label: "editor.p25.encryption", type: "bool", help: "editor.p25.trunk_rx_key_help",
+			ciphers: [["aes", "p25"], ["des", "p25des"]], rxOnly: true },
+	],
 	validate: (c, p, problem) => tgRange(c, problem),
 };

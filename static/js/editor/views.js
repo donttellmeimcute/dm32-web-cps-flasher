@@ -103,10 +103,11 @@ const recordField = (r, key) => !r.kind || !!kindMod(r)?.recordFields?.includes(
 // Frequencies of its own: a trunked kind's are its system's
 const ownFreqs = (r) => !r.kind || kindMod(r)?.ownFreqs !== false;
 // Receive only: for a channel of a kind, its tag's transmit allowed turned round (the record is receive only)
-const rxOnlyGet = (r) => isLowFm(r) || (r.kind ? !r.tagTx : r.rxOnly);
+const keyedRxOnly = (r) => kindMod(r)?.rxKeyOnly && (r.params?.aes || r.params?.des);
+const rxOnlyGet = (r) => isLowFm(r) || (r.kind ? !r.tagTx || Boolean(keyedRxOnly(r)) : r.rxOnly);
 const rxOnlySet = (r, v) => {
 	// Column setters return an error string or nothing, never the assigned Boolean: Bulk Edit treats truthy as an error.
-	if (r.kind) r.tagTx = !v;
+	if (r.kind) r.tagTx = !v && !keyedRxOnly(r);
 	else r.rxOnly = !!v;
 };
 
@@ -408,6 +409,7 @@ export function channelForm(m, t, { features = null } = {}) {
 						const [selected, id] = (v ?? "").split(":");
 						r.params = { ...r.params, keyId: id == null ? 0 : Number(id) };
 						for (const { flag } of ciphers) r.params[flag] = flag === selected;
+						if (spec.rxOnly && v != null) r.tagTx = false;
 					},
 				}));
 			} else if (alg && spec.key === "aes") {
@@ -449,7 +451,7 @@ export function channelForm(m, t, { features = null } = {}) {
 		} },
 		txt("tot", "editor.col.tot", tot(t), (v) => (v ? String(v) : t("editor.tot.default"))),
 		// a receive-only band makes the channel RX only on save (rxFreq): the box shows it as the RX frequency is typed
-		{ ...chk("rxOnly", "editor.col.rx_only"), implied: listening, get: rxOnlyGet, set: rxOnlySet },
+		{ ...chk("rxOnly", "editor.col.rx_only"), implied: listening, disabled: (r) => keyedRxOnly(r), get: rxOnlyGet, set: rxOnlySet },
 		{ group: t("editor.form.mode_params"), show: (r, value) => !!r.kind && !typingLowFm(r, value) },
 		...kindFields.map((f) => ({ ...f, show: (r, value) => !typingLowFm(r, value) && f.show(r) })),
 		fm({ group: t("editor.form.analog") }),
