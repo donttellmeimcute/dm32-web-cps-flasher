@@ -9,6 +9,7 @@ which radios and pages it makes.
     python3 site/build_dm32.py --out DIR --firmware DIST --repo-url URL
 """
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -52,8 +53,14 @@ class DM32Site(B.Site):
 		end = text.find("</details>", start)
 		if start < 0 or end < 0:
 			raise B.repo.SourceError("flash page: no flash log note to take out")
+		text = text[:start] + text[end + len("</details>"):]
+		root = os.path.relpath(self.out, os.path.dirname(p))
+		asset = "static/js/visit-counter.js"
+		with open(os.path.join(self.out, asset), "rb") as f:
+			version = hashlib.sha256(f.read()).hexdigest()[:10]
+		counter = '<script type="module" src="%s/%s?v=%s"></script>\n' % (root, asset, version)
 		with open(p, "w", encoding="utf-8") as f:
-			f.write(text[:start] + text[end + len("</details>"):])
+			f.write(text.replace("</body>", counter + "</body>", 1))
 
 	def not_found(self, lang):
 		super().not_found(lang)
@@ -92,6 +99,8 @@ class DM32Site(B.Site):
 			self.flash_page(lang)
 			self.codeplug_page(lang)
 			self.not_found(lang)
+		with open(B.repo.path("site", "templates", "visit-stats.html"), encoding="utf-8") as f:
+			self.write("estadisticas/index.html", f.read())
 		for b in self.boards:
 			self.write("static/img/radios/%s.svg" % b["id"], B.device.boot(b["render"], self.shots.scaled(b["gallery"], "boot")))
 		self.shots.write(self.out)

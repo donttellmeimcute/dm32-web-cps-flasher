@@ -63,9 +63,10 @@ os.remove(os.path.join(SITE, "i18n", "it.json"))
 for rel in ("templates/home.html", "templates/base.html", "templates/partials/beta_notice.html"):
 	shutil.copy(os.path.join(HERE, rel), os.path.join(SITE, rel))
 shutil.copy(os.path.join(HERE, "build_dm32.py"), os.path.join(SITE, "build_dm32.py"))
+shutil.copy(os.path.join(HERE, "..", "estadisticas", "index.html"), os.path.join(SITE, "templates", "visit-stats.html"))
 
-# The DM32 layout uses the site's own brand artwork and stylesheet.
-for rel in ("img/lyra.png", "img/favicon-lyra.png", "css/tokens.css", "css/site.css"):
+# Site-specific assets copied into the scratch tree before generation.
+for rel in ("img/lyra.png", "img/favicon-lyra.png", "css/tokens.css", "css/site.css", "js/visit-counter.js"):
 	shutil.copy(os.path.join(HERE, "..", "static", rel), os.path.join(SITE, "static", rel))
 
 # the codeplug editor's practice radio is a DM-32UV (the only radio in radios.json here)

@@ -95,8 +95,9 @@ automatizadas y compila sin avisos; queda pendiente probarla en una radio físic
 escribir. La selección de funciones individuales genera un comando para compilar en el repositorio del firmware.
 En **Usar mi propia compilación del firmware** se puede instalar el `rfoundry_dm32.bin` resultante con su manifiesto opcional.
 
-Este sitio no envía telemetría: el registro de instalaciones y el envío de informes y archivos al backend de
-RadioFoundry están desactivados. "Informar de un problema" solo descarga el informe para adjuntarlo a un issue.
+El registro de instalaciones y el envío de informes y archivos al backend de RadioFoundry están desactivados.
+"Informar de un problema" solo descarga el informe para adjuntarlo a un issue. Abacus registra una visita cuando
+se abre el flasher publicado, mediante una solicitud sin cookies ni datos de la radio.
 
 ## Cambiar la imagen cuando haya una compilación nueva
 
@@ -209,7 +210,8 @@ RadioFoundry. Static site, everything runs in the browser; Spanish at the root, 
   P25 work on an install without the codec.
 - **New firmware:** package it with `tools/release.py` in the firmware tree, then `python tools/set_firmware.py
   <manifest.json>` here (updates `firmware/dm32/` and `data/releases.json`).
-- **No telemetry:** the flash log and uploads to the RadioFoundry backend are disabled.
+- **Privacy:** flash logs and uploads to the RadioFoundry backend are disabled. Abacus counts each load of the
+  published flasher with a request that carries no cookies or radio data.
 - **Look:** `static/css/tokens.css` and the last block of `static/css/site.css` (system fonts only, RadioFoundry credits kept);
   every page starts with a Ko-fi and Throne support bar, in the page flow (it never covers the content).
 - **Credits:** RadioFoundry Authors (MIT, original flasher/editor), Open25-DM32 by tylerwatt12 (GPL-3.0 firmware base),
