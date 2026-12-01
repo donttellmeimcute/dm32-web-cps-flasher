@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 lyra XE1POC (changes)
 // The codeplug editor's table: one row per record, cells shown as text and edited in place (double-click, Enter or
 // typing on a focused cell), sorting by a column, a filter, row selection for bulk edits, and keyboard movement
 // between cells. Only the cell being edited holds an input, so a table of 1024 channels stays light.
@@ -26,8 +27,8 @@ function pencil() {
 // A column: {key, label, type: "text" | "number" | "select" | "bool", get(row), set(row, value) -> error string or
 // undefined, format(value), options(row) -> [[value, label]], width, readOnly}
 export class Grid {
-	constructor({ columns, rows, onChange, onSelect, onOpen, t, empty = "" }) {
-		Object.assign(this, { columns, rows, onChange, onSelect, onOpen, t, empty });
+	constructor({ columns, rows, onChange, onSelect, onOpen, onShortcut, t, empty = "" }) {
+		Object.assign(this, { columns, rows, onChange, onSelect, onOpen, onShortcut, t, empty });
 		this.filter = "";
 		this.sort = null;	// {key, dir}
 		this.selected = new Set();
@@ -184,6 +185,17 @@ export class Grid {
 		const td = e.target.closest("td[data-col]");
 		if (!td) return;
 		const i = Number(td.parentNode.dataset.i), j = Number(td.dataset.col);
+		if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
+			if (this.onShortcut?.(e.key.toLowerCase())) {
+				e.preventDefault();
+				return;
+			}
+			if (e.key === "Home" || e.key === "End") {
+				e.preventDefault();
+				this.moveTo(e.key === "Home" ? 0 : this.view.length - 1, j);
+				return;
+			}
+		}
 		const moves = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1], PageUp: [-15, 0], PageDown: [15, 0] };
 		if (moves[e.key]) {
 			e.preventDefault();

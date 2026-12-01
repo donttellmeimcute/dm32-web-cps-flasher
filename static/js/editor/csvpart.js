@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 lyra XE1POC (changes)
 // CSV in the Codeplug Editor: Save offers the open table as a CSV file and every table as a .zip of CSV files; Open
 // File takes either back. An import is one undoable change, and its problems are listed by row and column.
 
 import { register } from "./extensions.js?v=c16ffd9bbf";
-import { exportTable, exportAll, importTable, importAll, TABLES, CsvError } from "../codeplug/csv.js?v=5231f776c9";
+import { exportTable, exportChirp, exportAll, importTable, importAll, TABLES, CsvError } from "../codeplug/csv.js?v=1e131c9fed";
 import { zip } from "../flasher/zip.js?v=c16ffd9bbf";
 import { datedName } from "./files.js?v=8ca57d7dc1";
 
@@ -17,6 +18,7 @@ register({
 		if (TABLE_TABS.includes(api.tab)) {
 			out.push([t("editor.csv.save_table", { table: t(`editor.tab.${api.tab}`) }), () => saveTable(api, api.tab)]);
 		}
+		if (api.tab === "channels") out.push([t("editor.csv.save_chirp"), () => saveChirp(api)]);
 		out.push([t("editor.csv.save_all"), () => saveAll(api)]);
 		return out;
 	},
@@ -43,6 +45,13 @@ const base = (api) => datedName(api.fileName);
 function saveTable(api, table) {
 	// a byte order mark, so spreadsheet programs read the names as UTF-8
 	api.download(`${base(api)}-${TABLES[table].file}`, new TextEncoder().encode("﻿" + exportTable(api.model, table)));
+}
+
+function saveChirp(api) {
+	const { text, count, skipped } = exportChirp(api.model);
+	if (!count) return api.say(api.t("editor.csv.chirp_empty"), "warn");
+	api.download(`${base(api)}-chirp.csv`, new TextEncoder().encode(text));
+	if (skipped) api.say(api.t("editor.csv.chirp_skipped", { n: skipped }), "warn");
 }
 
 async function saveAll(api) {
