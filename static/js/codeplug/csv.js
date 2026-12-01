@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 lyra XE1POC (changes)
 // Codeplug tables as CSV (RFC 4180): one file per table, a header row of fixed English names, references by name
 // (a channel's contact, a zone's channels). Import matches rows to the records already there by number, then by
 // name, so references from other tables follow an edited record; records missing from the file are removed and
@@ -8,10 +9,10 @@
 
 import { parseFreq, parseTone, mhz } from "./fields.js?v=c16ffd9bbf";
 import { LIMITS, POWER_NAMES, CALL_TYPES, validDtmf, FM_SQUELCH_OPEN } from "./records.js?v=4a6f63fa1c";
-import { newChannel, newContact, remove, assignNumbers, applyLowFm } from "./model.js?v=1fd60e66a2";
+import { newChannel, newContact, remove, assignNumbers, applyLowFm, listenBand } from "./model.js?v=1fd60e66a2";
 import { setKind } from "./channelmodes.js?v=dfce712279";
 import { dstarCallValid } from "./mode_dstar.js";
-import { kindName } from "./modes.js?v=d0af9dc2fd";
+import { KINDS, kindName } from "./modes.js?v=d0af9dc2fd";
 import { callOk } from "./mode_m17.js?v=e54b64a875";
 import { SCRAMBLER_KIND } from "./mode_nxdn.js";
 
@@ -613,9 +614,209 @@ function mapHeader(spec, head) {
 	return { found, unknown };
 }
 
+// CHIRP's generic memory CSV. Omit Power when exporting: CHIRP expects watts and the codeplug stores radio-specific levels.
+const CHIRP_HEADERS = [
+	"Location", "Name", "Frequency", "Duplex", "Offset", "Tone", "rToneFreq", "cToneFreq", "DtcsCode",
+	"DtcsPolarity", "RxDtcsCode", "CrossMode", "Mode", "TStep", "Skip", "URCALL", "RPT1CALL", "RPT2CALL",
+];
+const CHIRP_KINDS = new Map([
+	["AM", "AM"], ["DV", "DSTAR"], ["P25", "P25"], ["DN", "YSF"], ["NXDN", "NXDN"],
+].map(([mode, token]) => [mode, KINDS.find((k) => k.token === token).id]));
+const CHIRP_MODES = ["FM", "NFM", "WFM", "DMR", ...CHIRP_KINDS.keys(), "NAM"];
+const CHIRP_ROUTES = [["URCALL", "ur"], ["RPT1CALL", "rpt1"], ["RPT2CALL", "rpt2"]];
+const CHIRP_CROSS = ["Tone->Tone", "DTCS->", "->DTCS", "Tone->DTCS", "DTCS->Tone", "->Tone", "DTCS->DTCS", "Tone->"];
+const hzText = (hz) => (hz / 1e6).toFixed(6);
+const chirpKey = (s) => s.trim().toLowerCase();
+const chirpHeader = (head) => {
+	const names = head.map(chirpKey);
+	return names.includes("location") && names.includes("frequency");
+};
+const chirpRows = (rows) => rows.filter((row) => !row[0]?.trimStart().startsWith("#"));
+
+function chirpChoice(raw, choices) {
+	const v = choices.find((s) => s.toLowerCase() === raw.toLowerCase());
+	if (v === undefined) throw new Bad("bad_value", { value: raw, allowed: choices.filter(Boolean).join(", ") });
+	return v;
+}
+
+function chirpFrequency(s) {
+	const hz = /^\d+(\.\d+)?$/.test(s) ? parseFreq(s) : null;
+	if (!hz || Number(s) >= 1000) throw new Bad("bad_freq");
+	return hz;
+}
+
+function chirpTones(read, cell) {
+	const mode = read("Tone", (s) => chirpChoice(s, ["", "Tone", "TSQL", "DTCS", "Cross"]));
+	const sides = { "": "->", Tone: "Tone->", TSQL: "Tone->Tone", DTCS: "DTCS->DTCS" };
+	const [tx, rx] = (mode === "Cross" ? read("CrossMode", (s) => chirpChoice(s, CHIRP_CROSS)) : sides[mode]).split("->");
+	const pol = tx === "DTCS" || rx === "DTCS" ? read("DtcsPolarity", (s) => chirpChoice(s, ["NN", "NR", "RN", "RR"]), "NN") : "NN";
+	const value = (type, ctcss, dcs, side) => {
+		if (type === "Tone") {
+			const other = ctcss === "rToneFreq" ? "cToneFreq" : "rToneFreq";
+			return read(ctcss, (s) => {
+				const tone = parseTone(s);
+				if (!tone || tone.startsWith("D")) throw new Bad("bad_tone");
+				return tone;
+			}, cell(other) ?? "88.5");
+		}
+		if (type === "DTCS") return read(dcs, (s) => {
+			if (!/^[0-7]{1,3}$/.test(s)) throw new Bad("bad_tone");
+			return parseTone("D" + s + (pol[side] === "R" ? "I" : "N"));
+		}, "023");
+		return "";
+	};
+	return {
+		txTone: value(tx, mode === "TSQL" ? "cToneFreq" : "rToneFreq", "DtcsCode", 0),
+		rxTone: value(rx, "cToneFreq", mode === "DTCS" ? "DtcsCode" : "RxDtcsCode", 1),
+	};
+}
+
+function importChirp(m, rows) {
+	const columns = new Map(rows[0].map((h, i) => [chirpKey(h), i]));
+	const supported = new Set(CHIRP_HEADERS.map(chirpKey));
+	const extra = rows[0].map((header, i) => [header, i]).filter(([header]) => !supported.has(chirpKey(header)));
+	const input = rows.slice(1);
+	const loc = columns.get("location");
+	const zeroBased = input.some((r) => /^0+$/.test(r[loc]?.trim() ?? ""));
+	const first = zeroBased ? 0 : 1;
+	const byNumber = new Map(m.channels.map((c) => [c.number, c]));
+	const used = new Set();
+	const unknown = new Set();
+	const problems = [];
+	let added = 0, updated = 0;
+	for (const [i, row] of input.entries()) {
+		if (row.every((v) => !v.trim())) continue;
+		const cell = (key) => {
+			const j = columns.get(chirpKey(key));
+			return j === undefined ? undefined : (row[j] ?? "").trim();
+		};
+		let column;
+		const read = (key, convert, fallback = "") => {
+			column = key;
+			return convert(cell(key) ?? fallback);
+		};
+		try {
+			const number = read("Location", (s) => {
+				const n = Number(s);
+				if (!/^\d+$/.test(s) || n < first || n >= first + LIMITS.channels)
+					throw new Bad("range", { min: first, max: first + LIMITS.channels - 1 });
+				return n + 1 - first;
+			});
+			if (used.has(number)) throw new Bad("chirp_duplicate", { location: cell("Location") });
+			const old = byNumber.get(number);
+			const work = old ? { ...old } : newChannel({ number });
+			const rxHz = read("Frequency", chirpFrequency);
+			const keepDuplex = old && cell("Duplex") === undefined;
+			const duplex = read("Duplex", (s) => chirpChoice(s, ["", "+", "-", "split", "off"]),
+				keepDuplex && (old.kind ? !old.tagTx : old.rxOnly) ? "off" : "");
+			let txHz = keepDuplex && old.txHz !== old.rxHz ? old.txHz : rxHz;
+			if (duplex === "split") txHz = read("Offset", chirpFrequency);
+			else if (duplex === "+" || duplex === "-") {
+				const offset = read("Offset", (s) => /^0+(\.0+)?$/.test(s) ? 0 : chirpFrequency(s));
+				txHz += duplex === "+" ? offset : -offset;
+				if (txHz <= 0 || txHz >= 1e9) throw new Bad("bad_freq");
+			}
+			const mode = read("Mode", (s) => chirpChoice(s, CHIRP_MODES), old ? exportChirpMode(old) ?? "" : "FM");
+			const band = listenBand(rxHz);
+			if (mode === "WFM" && band !== "bcast") throw new Bad("chirp_wfm_band");
+			const kind = CHIRP_KINDS.get(mode === "NAM" ? "AM" : mode) ?? 0;
+			setKind(m, work, kind, mode === "DMR" ? "dmr" : "fm");
+			const rxOnly = duplex === "off" || mode === "AM" || mode === "NAM" || band !== null;
+			if (kind) work.tagTx = !rxOnly;
+			else work.rxOnly = rxOnly;
+			if (mode === "FM" || mode === "NFM" || mode === "WFM") work.bw = mode === "NFM" ? 12.5 : 25;
+			Object.assign(work, { rxHz, txHz: rxOnly ? rxHz : txHz });
+			if (!work.kind) applyLowFm(m, work);
+			const name = cell("Name") || old?.name || mhz(rxHz);
+			work.name = name.slice(0, LIMITS.name);
+			if (mode === "DV") {
+				work.params = { ...work.params };
+				for (const [key, field] of CHIRP_ROUTES) {
+					if (cell(key) === undefined) continue;
+					work.params[field] = read(key, (s) => {
+						if (!dstarCallValid(field, s)) throw new Bad("bad_value", { value: s, allowed: key });
+						return s.toUpperCase();
+					});
+				}
+			}
+			if (cell("Tone") !== undefined || !old) Object.assign(work, chirpTones(read, cell));
+			if (cell("Skip") !== undefined) {
+				const skip = read("Skip", (s) => chirpChoice(s, ["", "S", "P"]));
+				if (skip === "P") problems.push({ row: i + 2, column, code: "chirp_priority", params: {} });
+				if (!old || work.allSkip !== (skip === "S")) work.zoneSkip = skip === "S";
+				work.allSkip = skip === "S";
+			}
+			if (name.length > LIMITS.name)
+				problems.push({ row: i + 2, column: "Name", code: "chirp_name_shortened", params: { max: LIMITS.name } });
+			for (const [header, j] of extra) if (row[j]?.trim()) unknown.add(header);
+			used.add(number);
+			if (old) {
+				Object.assign(old, work);
+				updated++;
+			} else {
+				m.channels.push(work);
+				added++;
+			}
+		} catch (e) {
+			if (!(e instanceof Bad)) throw e;
+			problems.push({ row: i + 2, column, code: e.code, params: e.params, skipped: true });
+		}
+	}
+	m.channels.sort((a, b) => a.number - b.number);
+	return { table: "channels", added, updated, removed: 0, problems, unknown: [...unknown] };
+}
+
+function exportChirpMode(c) {
+	if (c.kind) return [...CHIRP_KINDS].find(([, kind]) => kind === c.kind)?.[0];
+	if (c.mode === "dmr") return "DMR";
+	if (c.mode !== "fm") return undefined;
+	switch (listenBand(c.rxHz)) {
+	case "air": return "AM";
+	case "bcast": return "WFM";
+	default: return c.bw === 25 ? "FM" : "NFM";
+	}
+}
+
+function exportChirpTones(txTone, rxTone) {
+	const type = (s) => !s ? "" : s.startsWith("D") ? "DTCS" : "Tone";
+	const tx = type(txTone), rx = type(rxTone);
+	const polarity = (s) => s?.endsWith("I") ? "R" : "N";
+	const txCode = tx === "DTCS" ? txTone.slice(1, 4) : "023";
+	const rxCode = rx === "DTCS" ? rxTone.slice(1, 4) : "023";
+	let tone = "Cross";
+	if (!tx && !rx) tone = "";
+	else if (tx === "Tone" && !rx) tone = "Tone";
+	else if (tx === "Tone" && rx === "Tone" && txTone === rxTone) tone = "TSQL";
+	else if (tx === "DTCS" && rx === "DTCS" && txCode === rxCode) tone = "DTCS";
+	return [tone, tx === "Tone" ? txTone : "88.5", rx === "Tone" ? rxTone : "88.5", txCode,
+		polarity(txTone) + polarity(rxTone), rxCode, tone === "Cross" ? tx + "->" + rx : "Tone->Tone"];
+}
+
+export function exportChirp(m) {
+	const rows = [CHIRP_HEADERS];
+	let skipped = 0;
+	for (const c of [...m.channels].sort((a, b) => a.number - b.number)) {
+		const mode = exportChirpMode(c);
+		const validTone = (s) => !s || s.startsWith("D") || (Number(s) > 50 && Number(s) < 300);
+		if (!mode || !validTone(c.txTone) || !validTone(c.rxTone)) {
+			skipped++;
+			continue;
+		}
+		const rxOnly = (c.kind ? !c.tagTx : c.rxOnly) || listenBand(c.rxHz) !== null;
+		const offset = c.txHz - c.rxHz;
+		const duplex = rxOnly ? "off" : offset === 0 ? "" : offset > 0 ? "+" : "-";
+		rows.push([c.number, c.name, hzText(c.rxHz), duplex, hzText(rxOnly ? 0 : Math.abs(offset)),
+			...exportChirpTones(c.txTone, c.rxTone), mode, "5.00", c.allSkip ? "S" : "",
+			...CHIRP_ROUTES.map(([, field]) => mode === "DV" ? c.params?.[field] ?? "" : "")]);
+	}
+	return { text: stringify(rows), count: rows.length - 1, skipped };
+}
+
 // Which table a header row is for: the one whose columns it names most, among those whose required columns it has
 export function detect(text) {
-	const head = parse(text)[0] || [];
+	const rows = parse(text);
+	if (chirpHeader(chirpRows(rows)[0] || [])) return "channels";
+	const head = rows[0] || [];
 	let best = null, score = 0;
 	for (const [table, spec] of Object.entries(TABLES)) {
 		const { found } = mapHeader(spec, head);
@@ -635,6 +836,10 @@ export function importTable(m, text, table = detect(text)) {
 	if (!table) throw new Bad("not_a_table");
 	const spec = TABLES[table];
 	const rows = parse(text);
+	if (table === "channels") {
+		const memories = chirpRows(rows);
+		if (chirpHeader(memories[0] || [])) return importChirp(m, memories);
+	}
 	const { found, unknown } = mapHeader(spec, rows[0] || []);
 	const problems = [];
 	const keys = new Set(found.map((f) => f.col.key));

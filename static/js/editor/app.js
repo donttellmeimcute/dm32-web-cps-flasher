@@ -20,7 +20,8 @@ import { toSerial, CLICK_WAIT_MS } from "../flasher/netmode.js?v=c16ffd9bbf";
 import { convert as convertDb, readHeader as dbHeader } from "../codeplug/iddb.js?v=c16ffd9bbf";
 import { convertIddb, iddbEnd } from "../codeplug/sources/output.js?v=57be309ad3";
 import { FakeCpsRadio } from "../codeplug/fakecps.js?v=f2317c7c75";
-import { Grid } from "./grid.js?v=c16ffd9bbf";
+import { Grid } from "./grid.js?v=d3b7e6377e";
+import { holdChannels, canPasteChannels, planChannelPaste } from "./channelclipboard.js?v=d515e574f9";
 import { History } from "./undo.js?v=c16ffd9bbf";
 import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel, parseAreaKey } from "./views.js?v=023abcf07e";
 import { systemsTab, systemsShown, modeSettingsPart, keyringPart } from "./modesview.js?v=121b47d6ea";
@@ -28,7 +29,7 @@ import { drawBootPreview, BOOT_PREVIEW_WIDTH, BOOT_PREVIEW_HEIGHT } from "./boot
 import { syncModes, withoutSecrets, MODE_KEY } from "../codeplug/channelmodes.js?v=dfce712279";
 import { openFile, saveBytes, secretFreeBytes, stockAesAreaForWrite, tftpBytes, datedName, FileError, imageFrom, saveDraft, loadDraft, clearDraft } from "./files.js?v=4cdafb8752";
 import { extensions } from "./extensions.js?v=c16ffd9bbf";
-import "./parts.js?v=3523d1f186";
+import "./parts.js?v=5ee27a7c00";
 import * as diag from "../diag.js?v=c16ffd9bbf";
 import { initReporting, reportedLine } from "../report.js?v=c16ffd9bbf";
 import { updateFor } from "../flasher/version.js?v=c16ffd9bbf";
@@ -44,6 +45,7 @@ const S = {
 	dirty: false,
 	tab: location.hash === "#startup-image" ? "radio" : "channels",
 	grid: null,
+	channelClipboard: null,
 	radios: [],
 	conn: null,		// {transport, radio, image: the radio's bytes as last read or written, cable}
 	lastRadioImage: null,	// the last connection's image, for a bug report after it closed
@@ -63,6 +65,7 @@ const messages = h("div", { class: "ed-messages", "aria-live": "polite" });
 
 function load(model, name, { fromRadio = false, stockAes = false } = {}) {
 	S.model = model;
+	S.channelClipboard = null;
 	S.stockAes = stockAes;
 	S.fromRadio = fromRadio;
 	S.fileName = name;
@@ -206,6 +209,11 @@ function renderView(p) {
 		},
 		onSelect: () => S.grid?.update(),
 		onOpen: tab === "channels" || tab === "zones" || tab === "rxLists" ? (r) => openRecord(tab, r) : null,
+		onShortcut: tab === "channels" ? (key) => {
+			if (key === "x" || key === "c") return stageChannels(g, key === "x");
+			if (key === "v") return pasteChannels(g);
+			return false;
+		} : null,
 	});
 	g.filter = S.filter[tab] || "";
 	g.render();
@@ -223,16 +231,22 @@ function renderView(p) {
 
 function tableActions(tab, g) {
 	const sel = g.selection();
+	const hasTarget = g.targets().length > 0;
 	const full = S.model[tab].length >= TABLE_MAX[tab];
 	const numbered = tab !== "zones";
 	const out = [
 		// first, so it sits above the row checkboxes it acts on; not on a table with nothing it can set (zones, RX lists)
 		bulkColumns(tab, S.model, t, { features: features() }).length ? button(sel.length ? t("editor.bulk_edit_n", { n: sel.length }) : t("editor.bulk_edit"), () => bulkSet(tab, g), { disabled: sel.length < 2 }) : null,
 		button(t("editor.add"), () => addRecord(tab, g), { disabled: full }),
-		button(t("editor.duplicate"), () => duplicate(tab, g), { disabled: full || !g.targets().length }),
-		button(t("editor.delete"), () => del(tab, g), { disabled: !g.targets().length, danger: true }),
-		button(t("editor.move_up"), () => move(tab, g, -1), { disabled: !g.targets().length, quiet: true }),
-		button(t("editor.move_down"), () => move(tab, g, 1), { disabled: !g.targets().length, quiet: true }),
+		button(t("editor.duplicate"), () => duplicate(tab, g), { disabled: full || !hasTarget }),
+		...(tab === "channels" ? [
+			button(t("editor.channels.cut"), () => stageChannels(g, true), { disabled: !hasTarget, quiet: true }),
+			button(t("editor.channels.copy"), () => stageChannels(g, false), { disabled: !hasTarget, quiet: true }),
+			button(t("editor.channels.paste_before"), () => pasteChannels(g), { disabled: !canPasteChannels(S.model, S.channelClipboard), quiet: true }),
+		] : []),
+		button(t("editor.delete"), () => del(tab, g), { disabled: !hasTarget, danger: true }),
+		button(t("editor.move_up"), () => move(tab, g, -1), { disabled: !hasTarget, quiet: true }),
+		button(t("editor.move_down"), () => move(tab, g, 1), { disabled: !hasTarget, quiet: true }),
 	].filter(Boolean);
 	if (numbered) out.push(button(t("editor.renumber"), () => renumber(tab), { quiet: true }));
 	out.push(...extensions.tableActions(tab, api()));
@@ -240,6 +254,31 @@ function tableActions(tab, g) {
 }
 
 // --- Table actions ---
+
+function stageChannels(g, cut) {
+	const rows = g.targets();
+	if (!rows.length) return false;
+	S.channelClipboard = holdChannels(rows, cut);
+	S.grid.update();
+	say(t(cut ? "editor.channels.cut_ready" : "editor.channels.copy_ready", { n: rows.length }));
+	return true;
+}
+
+function pasteChannels(g) {
+	const clipboard = S.channelClipboard;
+	const before = g.view[g.focus.row] ?? null;
+	const apply = planChannelPaste(S.model, clipboard, before);
+	if (!apply) return false;
+	let first;
+	change(t(clipboard.cut ? "editor.undo.move" : "editor.channels.paste_before"), () => {
+		first = apply();
+		if (clipboard.cut) S.channelClipboard = null;
+		g.sort = null;
+		g.selected.clear();
+	});
+	g.focusRow(first);
+	return true;
+}
 
 function blank(tab) {
 	const n = (base) => {
