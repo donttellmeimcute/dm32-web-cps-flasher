@@ -12,6 +12,7 @@
 	"editor.csv.err.chirp_name_shortened": "The channel name was shortened to {max} characters.",
 	"editor.csv.err.chirp_wfm_band": "Wide FM broadcast is only supported in the broadcast band.",
 	"support.donors": "Ko-fi supporters",
+	"support.hero": "Support on Ko-fi",
 	"support.nav": "Support",
 	"support.title": "Help build the next release.",
 	"support.text": "I’m Lyra. If these tools helped you, buying me a coffee supports firmware development and testing on real radios.",

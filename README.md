@@ -102,11 +102,14 @@ Country.is estima el país a partir de la IP de la conexión y el sitio solo usa
 
 ## Cambiar la imagen cuando haya una compilación nueva
 
-**Automático:** cada commit a `main` de DM32-nxdn-p25 publica una release con las imágenes. La acción `Sync firmware`
-(`.github/workflows/sync-firmware.yml`) revisa cada 15 minutos la última release; si es nueva, comprueba sus SHA-256,
-la instala con `tools/set_firmware.py` y hace commit, y GitHub Pages la sirve. Se puede lanzar a mano en Actions › Sync
-firmware. Para que sea inmediato, guarda en DM32-nxdn-p25 un secreto `FLASHER_TOKEN` (token con permiso de Actions
-sobre este repositorio).
+La acción `Sync firmware` revisa cada 15 minutos la release de DM32-nxdn-p25. Comprueba los SHA-256 del
+firmware y del ZIP del CPS, coteja la versión y la imagen declaradas por el editor y prueba el codeplug
+antes de publicar ambos en el mismo commit. También regenera el editor descargable y la caché de la PWA.
+Si el firmware ya está instalado, el digest de `data/cps-release.json` permite detectar un CPS pendiente.
+Las páginas de edición cargan los módulos de la release desde `static/cps/<sha256>/js/`.
+
+Puedes lanzar la sincronización en Actions › Sync firmware. Para solicitarla desde el repositorio del firmware,
+configura allí `FLASHER_TOKEN` con permiso de Actions sobre el repositorio del sitio.
 
 A mano:
 

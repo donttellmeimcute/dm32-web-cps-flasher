@@ -11,7 +11,7 @@
 # sync-firmware workflow's commits keep working without regenerating this.
 import hashlib
 import json
-import shutil
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -49,6 +49,10 @@ def precache_list():
                 continue
             rel = p.relative_to(ROOT).as_posix()
             if rel.startswith(RUNTIME_ONLY):
+                continue
+            if rel.startswith("static/cps/"):
+                # The directory already contains the immutable release digest.
+                out.append(rel)
                 continue
             q = f"?v={hashlib.sha256(p.read_bytes()).hexdigest()[:10]}"
             out.append(rel + (q if rel.startswith("static/") else ""))
@@ -100,6 +104,11 @@ self.addEventListener("fetch", (e) => {{
 	const url = new URL(req.url);
 	if (url.origin !== location.origin) return;
 	if (url.search.includes("check=")) return;	// the editor's own freshness check
+	if (url.pathname.startsWith(new URL("static/cps/", self.registration.scope).pathname)) {{
+		// Packaged imports keep their upstream query strings. The digest identifies their bytes.
+		e.respondWith(caches.open(CACHE).then(async (c) => (await c.match(req, {{ignoreSearch: true}})) || fetch(req)));
+		return;
+	}}
 	const soft = req.mode === "navigate" || /\\.(json|bin|zip)$/.test(url.pathname) || url.pathname.endsWith("/");
 	const net = fetch(req).then((r) => {{
 		if (r.ok) caches.open(CACHE).then((c) => c.put(req, r.clone()));
@@ -135,6 +144,7 @@ self.addEventListener("fetch", (e) => {{
 
 if __name__ == "__main__":
     entries = precache_list()
-    icons()
-    manifest(entries)
+    if "--worker-only" not in sys.argv:
+        icons()
+        manifest(entries)
     worker(entries)

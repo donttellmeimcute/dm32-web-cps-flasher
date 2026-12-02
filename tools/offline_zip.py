@@ -89,12 +89,13 @@ def graph(entries):
             walk(target)
         seen[key] = 2
         order.append((key, body, imports, exports))
-    for e in entries:
-        walk(ROOT / "static/js" / e)
+    for entry in entries:
+        walk(entry)
     return order
 
 
-def bundle():
+def bundle(editor_entry):
+    entries = [ROOT / "static/js/site.js", editor_entry]
     parts = [
         "// The codeplug editor, bundled from the site's modules by tools/offline_zip.py.\n"
         '"use strict";\n'
@@ -114,10 +115,11 @@ def bundle():
         "\t};\n"
         "})();\n"
     )
+    modules = graph(entries)
     keys = {}
-    for key, body, imports, exports in graph(["site.js", "editor/app.js"]):
+    for key, body, imports, exports in modules:
         keys[key] = exports
-    for key, body, imports, exports in graph(["site.js", "editor/app.js"]):
+    for key, body, imports, exports in modules:
         deps = []
         for kind, names, spec in imports:
             target = ((ROOT / key).parent / spec.split("?")[0]).resolve().relative_to(ROOT).as_posix()
@@ -147,7 +149,11 @@ def page(lang):
     css = "\n".join((ROOT / "static/css" / f).read_text(encoding="utf-8") for f in ("tokens.css", "site.css", "station.css"))
     html = STYLES.sub(lambda m: f"<style>\n{css}\n</style>" if m.group(1) == "tokens.css" else "", html, count=1)
     html = STYLES.sub("", html)
-    js = bundle().replace("</script", "<\\/script")  # inside a JS string this is the same text
+    entry = re.search(r'<script type="module" src="([^"]+/js/editor/app\.js)\?v=[^"]+"></script>', html)
+    if not entry:
+        raise ValueError("Missing editor entry point")
+    page_dir = ROOT / ("codeplug" if lang == "es" else f"{lang}/codeplug")
+    js = bundle((page_dir / entry[1]).resolve()).replace("</script", "<\\/script")  # inside a JS string this is the same text
     # the bundle takes the editor script's place: after the page's inline i18n JSON, as the module it replaces ran
     html = SCRIPTS.sub("", html, count=1)
     html = SCRIPTS.sub(lambda m: f"<script>\n{js}\n</script>", html, count=1)

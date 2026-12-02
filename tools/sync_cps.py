@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Install the published editor in the website shell. Run in the sync job's disposable checkout."""
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path, PurePosixPath
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+CATALOG = re.compile(r'(<script type="application/json" id="i18n">)(.*?)(</script>)', re.S)
+ENTRY = re.compile(r'(<script type="module" src="(?:\.\./)+)static/(?:cps/[a-f0-9]{64}/)?js/editor/app\.js(?:\?v=[^"]+)?("></script>)')
+PAGES = ("codeplug/index.html", "en/codeplug/index.html")
+
+
+def editor_page(path, packaged, digest):
+    html = (ROOT / path).read_text(encoding="utf-8")
+    if len(CATALOG.findall(html)) != 1 or len(CATALOG.findall(packaged)) != 1:
+        raise ValueError(f"Missing or ambiguous translations in {path}")
+    strings = json.loads(CATALOG.search(html)[2])
+    strings.update(json.loads(CATALOG.search(packaged)[2]))
+    # Keep a translation containing '<' inside the JSON script.
+    encoded = json.dumps(strings, ensure_ascii=False).replace("<", r"\u003c")
+    html = CATALOG.sub(lambda m: m[1] + encoded + m[3], html)
+    html, count = ENTRY.subn(lambda m: f"{m[1]}static/cps/{digest}/js/editor/app.js?v={digest[:10]}{m[2]}", html)
+    if count != 1:
+        raise ValueError(f"Expected one editor entry point in {path}")
+    return html
+
+
+def install(archive, version, digest):
+    actual = hashlib.sha256(archive.read_bytes()).hexdigest()
+    if digest != f"sha256:{actual}":
+        raise ValueError("CPS ZIP does not match the GitHub release asset digest")
+    published = json.loads((ROOT / "data/releases.json").read_text())["releases"][0]
+    if published["version"] != version:
+        raise ValueError(f"CPS {version} and site firmware {published['version']} differ")
+
+    with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+        stage = Path(tmp)
+        with ZipFile(archive) as z:
+            bundled = json.loads(z.read("data/releases.json"))["releases"][0]
+            if (bundled["version"], bundled["sha256"]) != (version, published["sha256"]):
+                raise ValueError("CPS catalog and the site firmware binary are from different releases")
+            if len(set(z.namelist())) != len(z.infolist()):
+                raise ValueError("Duplicate file in CPS archive")
+            for name in z.namelist():
+                if not name.startswith("static/js/") or name.endswith("/"):
+                    continue
+                rel = PurePosixPath(name)
+                if ".." in rel.parts or "\\" in name:
+                    raise ValueError(f"Invalid module path: {name}")
+                target = stage / rel
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(z.read(name))
+            if not (stage / "static/js/editor/app.js").is_file():
+                raise ValueError("Missing CPS entry point")
+            # Both applications read the shared radio definition through data-root.
+            if json.loads(z.read("data/radios.json")) != json.loads((ROOT / "data/radios.json").read_bytes()):
+                raise ValueError("Packaged radio definitions differ from the site; review before publishing")
+            pages = {}
+            for path in PAGES:
+                original = z.read(path).decode("utf-8")
+                pages[path] = editor_page(path, original, actual)
+                (stage / path).parent.mkdir(parents=True, exist_ok=True)
+                (stage / path).write_text(original, encoding="utf-8")
+
+        # Run the site's regressions against the exact module bytes going online.
+        shutil.copytree(ROOT / "tests", stage / "tests")
+        pin = "optional-read-pin.test.mjs"
+        shutil.copy(ROOT / "generator" / pin, stage / "tests" / pin)
+        subprocess.run(["node", "--test", *sorted((stage / "tests").glob("*.test.mjs"))], cwd=stage, check=True)
+
+        dest = ROOT / "static/cps" / actual
+        dest.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(stage / "static/js", dest / "js", dirs_exist_ok=True)
+        for path, html in pages.items():
+            (ROOT / path).write_text(html, encoding="utf-8")
+        for previous in dest.parent.iterdir():
+            if previous != dest and re.fullmatch("[0-9a-f]{64}", previous.name) and previous.is_dir():
+                shutil.rmtree(previous)
+    state = {"version": version, "digest": digest}
+    (ROOT / "data/cps-release.json").write_text(json.dumps(state, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive", type=Path)
+    parser.add_argument("version")
+    parser.add_argument("digest")
+    args = parser.parse_args()
+    install(args.archive, args.version, args.digest)

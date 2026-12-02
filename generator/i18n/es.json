@@ -12,6 +12,7 @@
 	"editor.csv.err.chirp_name_shortened": "El nombre del canal se acortó a {max} caracteres.",
 	"editor.csv.err.chirp_wfm_band": "La FM ancha de radiodifusión solo es compatible en su banda.",
 	"support.donors": "Donadores de Ko-fi",
+	"support.hero": "Apoyar en Ko-fi",
 	"support.nav": "Apoyar",
 	"support.title": "Dale vida a la próxima versión.",
 	"support.text": "Soy Lyra. Si estas herramientas te sirvieron, un café me ayuda a seguir desarrollando el firmware y a probarlo en radios reales.",
