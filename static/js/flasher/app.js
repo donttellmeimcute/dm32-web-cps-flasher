@@ -416,8 +416,8 @@ async function loadReleaseCatalog(fresh = false) {
 
 async function loadData() {
 	const get = async (name) => (await fetch(`${ROOT}data/${name}`)).json();
-	const [radios, features, variants, fb, site, dm36, uv390, dm1701, catalog] = await Promise.all([
-		...["radios.json", "features.json", "variants.json", "flash-boards.json", "site.json", "flash-dm36.json", "flash-uv390.json", "flash-dm1701.json"].map(get),
+	const [radios, features, variants, fb, site, dm36, catalog] = await Promise.all([
+		...["radios.json", "features.json", "variants.json", "flash-boards.json", "site.json", "flash-dm36.json"].map(get),
 		loadReleaseCatalog(),
 	]);
 	Object.assign(fb.boards, dm36.boards);
@@ -427,7 +427,7 @@ async function loadData() {
 	// repository texts in the page's language where the catalog overrides them (feature.<SWITCH>.*, variant.<id>.*)
 	const feats = features.features.map((f) => ({ ...f, title: tOr(`feature.${f.name}.title`, f.title), help: tOr(`feature.${f.name}.help`, f.help) }));
 	const vars = variants.variants.map((v) => ({ ...v, title: tOr(`variant.${v.id}.title`, v.title), summary: tOr(`variant.${v.id}.summary`, v.summary) }));
-	return { radios: [...radios.radios, ...dm1701.radios, ...uv390.radios], features: feats, groups: features.groups, reported: features.reported || [],
+	return { radios: radios.radios, features: feats, groups: features.groups, reported: features.reported || [],
 		variants: vars, fb, site, ...catalog };
 }
 

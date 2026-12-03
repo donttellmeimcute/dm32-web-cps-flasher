@@ -23,6 +23,10 @@ def editor_page(path, packaged, digest):
         raise ValueError(f"Missing or ambiguous translations in {path}")
     strings = json.loads(CATALOG.search(html)[2])
     strings.update(json.loads(CATALOG.search(packaged)[2]))
+    # The editor bundled with DM32 firmware only mentions that model's cable.
+    language = "en" if path.startswith("en/") else "es"
+    site_strings = json.loads((ROOT / f"generator/i18n/{language}.json").read_bytes())
+    strings["editor.connect.none"] = site_strings["editor.connect.none"]
     # Keep a translation containing '<' inside the JSON script.
     encoded = json.dumps(strings, ensure_ascii=False).replace("<", r"\u003c")
     html = CATALOG.sub(lambda m: m[1] + encoded + m[3], html)
@@ -59,9 +63,13 @@ def install(archive, version, digest):
                 target.write_bytes(z.read(name))
             if not (stage / "static/js/editor/app.js").is_file():
                 raise ValueError("Missing CPS entry point")
-            # Both applications read the shared radio definition through data-root.
-            if json.loads(z.read("data/radios.json")) != json.loads((ROOT / "data/radios.json").read_bytes()):
-                raise ValueError("Packaged radio definitions differ from the site; review before publishing")
+            # The DM32 release supplies one board. The site also serves its experimental ports.
+            packaged_radios = json.loads(z.read("data/radios.json"))
+            catalog = ROOT / "data/radios.json"
+            site_radios = json.loads(catalog.read_bytes())
+            site_radios["radios"] = [radio for radio in site_radios["radios"] if radio["id"] == "dm32"]
+            if not site_radios["radios"] or packaged_radios != site_radios:
+                raise ValueError("Packaged DM-32UV definition differs from the site; review before publishing")
             pages = {}
             for path in PAGES:
                 original = z.read(path).decode("utf-8")
@@ -70,6 +78,8 @@ def install(archive, version, digest):
                 (stage / path).write_text(original, encoding="utf-8")
 
         # Run the site's regressions against the exact module bytes going online.
+        (stage / "data").mkdir()
+        shutil.copy(catalog, stage / "data")
         shutil.copytree(ROOT / "tests", stage / "tests")
         pin = "optional-read-pin.test.mjs"
         shutil.copy(ROOT / "generator" / pin, stage / "tests" / pin)

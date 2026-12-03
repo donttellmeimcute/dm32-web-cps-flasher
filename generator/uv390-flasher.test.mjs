@@ -8,7 +8,7 @@ import { KEEP, makePlan } from "../static/js/flasher/plan.js";
 const read = (path) => readFile(new URL("../" + path, import.meta.url));
 const json = async (path) => JSON.parse(await read(path));
 const registry = await json("data/flash-boards.json");
-const { radios } = await json("data/flash-uv390.json");
+const { radios } = await json("data/radios.json");
 const { releases } = await json("data/releases.json");
 
 for (const [id, otherId] of [["mduv390-5w", "mduv390-10w"], ["mduv390-10w", "mduv390-5w"]]) {

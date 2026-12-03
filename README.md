@@ -15,6 +15,9 @@ Sitio: <https://donttellmeimcute.github.io/dm32-web-cps-flasher/> (español; ing
 - **Editor de codeplug** (`codeplug/`): canales FM, AM, DMR, P25, NXDN y P25 troncal, claves AES-256, zonas, contactos y base de datos de ID;
   lee y escribe la radio o guarda archivos (.bin, CSV, YAML de qdmr).
 
+Con el firmware del proyecto y la radio encendida en modo normal, **Leer de la radio** también reconoce la
+Baofeng DM-36 por cable de programación, y la Baofeng DM-1701 y los TYT MD-UV390 (5 W y Plus de 10 W) por USB.
+
 Ambos tienen un modo de práctica sin radio: `flash/#sim=dm32-stock` (DM-32UV con firmware original), `flash/#sim=dm32`
 (con RadioFoundry) y `codeplug/#sim`.
 
@@ -218,6 +221,8 @@ Web flasher and codeplug editor (CPS) for the **Baofeng DM-32UV** running **Open
 RadioFoundry. Static site, everything runs in the browser; Spanish at the root, English under `/en/`.
 
 - **Browser:** Chrome or Edge on a desktop computer (Web Serial), over `https://` or `localhost`.
+- **Read radio:** with this project's firmware running, the editor can read the Baofeng DM-36 over a programming cable
+  and the Baofeng DM-1701 and TYT MD-UV390 (5 W and 10 W Plus) over USB.
 - **Update mode:** radio off, hold PTT + SK1 while switching it on, green LED. The flasher usually only asks you to
   switch the radio off and on.
 - **AMBE policy:** no AMBE codec, no `rfoundry_dm32.codec.bin` and no Baofeng stock firmware in this repository. The

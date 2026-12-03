@@ -1,4 +1,5 @@
 {
+	"editor.connect.none": "Conecta la radio con su cable de programación o por USB, según el modelo. Enciéndela en modo normal, cierra las otras aplicaciones que usen el puerto y selecciónalo en Chrome o Edge.",
 	"editor.channels.cut": "Cortar",
 	"editor.channels.copy": "Copiar",
 	"editor.channels.paste_before": "Pegar antes",

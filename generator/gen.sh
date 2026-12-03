@@ -62,6 +62,23 @@ done
 # 5. the P25/NXDN feature data
 python3 "$GEN/p25_data.py" "$W/site"
 
+# The upstream generator only emits the DM-32UV. Keep the local radio profiles shared by both web tools.
+if [ -f "$OUT/data/radios.json" ]; then
+	python3 - "$OUT/data/radios.json" "$W/site/data/radios.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+local, generated = map(Path, sys.argv[1:])
+catalog = json.loads(generated.read_text(encoding="utf-8"))
+seen = {radio["id"] for radio in catalog["radios"]}
+catalog["radios"].extend(
+    radio for radio in json.loads(local.read_text(encoding="utf-8"))["radios"] if radio["id"] not in seen
+)
+generated.write_text(json.dumps(catalog, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+PY
+fi
+
 # 6. this repository's own layer: the editor fixes that live in the published repository (CSV stock-CPS headers and
 # kind words, the multi-block stock converter) and its offline layer (the installable app and the one-file editor).
 # Like the CSS, these are kept in the published repository and copied back here, so a regeneration does not undo them

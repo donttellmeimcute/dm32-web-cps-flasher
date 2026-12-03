@@ -10,7 +10,8 @@ const json = async (path) => JSON.parse(await read(path));
 
 test("DM-1701 experimental release has all compatible modes and preserves its codec", async () => {
 	const registry = await json("data/flash-boards.json");
-	const { radios: [{ id, flash }] } = await json("data/flash-dm1701.json");
+	const { radios } = await json("data/radios.json");
+	const { id, flash } = radios.find((radio) => radio.id === "dm1701");
 	const { releases } = await json("data/releases.json");
 	const release = releases.find((entry) => entry.board === id && entry.variant === "full");
 	const manifest = await json(release.manifest);
