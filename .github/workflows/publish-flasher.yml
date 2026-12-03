@@ -1,0 +1,94 @@
+# SPDX-License-Identifier: MIT
+name: Publish flasher
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Sync firmware]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    outputs:
+      deploy: ${{ steps.site.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Sync and verify experimental releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            git fetch --no-tags origin main
+            git reset --hard FETCH_HEAD
+            python3 tools/sync_experimental.py
+            node --test generator/dm36-release.test.mjs generator/uv390-flasher.test.mjs
+            git add -A data/releases.json firmware/dm36 firmware/uv390
+            if git diff --cached --quiet; then
+              exit 0
+            fi
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m 'Sync verified experimental firmware releases'
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+          done
+          exit 1
+      - name: Stage the Pages artifact
+        id: site
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT" == schedule ]] &&
+            curl -fsS --max-time 20 -H 'Cache-Control: no-cache' \
+              "https://donttellmeimcute.github.io/dm32-web-cps-flasher/data/releases.json?rev=$(git rev-parse HEAD)" \
+              -o "$RUNNER_TEMP/live.json" &&
+            cmp -s "$RUNNER_TEMP/live.json" data/releases.json; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          mkdir "$RUNNER_TEMP/site"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/site"
+          echo "deploy=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.site.outputs.deploy == 'true'
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    if: needs.prepare.outputs.deploy == 'true'
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
