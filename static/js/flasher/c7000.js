@@ -214,7 +214,14 @@ export async function parseSlot(c, boardId, slot) {
 	const lay = c.boards[boardId];
 	if (lay && !(fitsRun(lay, r.code.length) && lay.tables[0] <= r.tabRam && r.tabRam + r.tables.length <= lay.tables[1])) return null;
 	const codeSha = await sha256(r.code);
-	const known = profilesFor(c, boardId).find((p) => p.code_sha256 === codeSha);
+	const candidates = profilesFor(c, boardId).filter((p) => p.code_sha256 === codeSha);
+	let known = candidates[0];
+	if (lay?.require_known_codec) {
+		const tablesSha = await sha256(r.tables);
+		known = candidates.find((p) => p.tables_sha256 === tablesSha && p.tables_ram === r.tabRam && p.tag === r.tag &&
+			p.entries.length === r.entries.length && p.entries.every((entry, i) => entry === r.entries[i]));
+		if (!known) return null;
+	}
 	return { length: r.end, version: r.version, tag: r.tag, crc: r.crc, codeSha, name: known?.name || null };
 }
 

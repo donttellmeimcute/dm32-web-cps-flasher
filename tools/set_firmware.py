@@ -73,8 +73,11 @@ def main(man_paths):
 			    (entry["sha256"], name, hashlib.sha256(text.encode()).hexdigest(), manifest_name))
 	with open(os.path.join(DIR, "SHA256SUMS"), "w", encoding="ascii", newline="\n") as f:
 		f.writelines(sums)
-	with open(os.path.join(ROOT, "data", "releases.json"), "w", encoding="utf-8", newline="\n") as f:
-		f.write(json.dumps({"releases": [e for e, _, _ in releases]}, indent=1, ensure_ascii=False) + "\n")
+	catalog = os.path.join(ROOT, "data", "releases.json")
+	with open(catalog, encoding="utf-8") as f:
+		other_boards = [e for e in json.load(f)["releases"] if e["board"] != "dm32"]
+	with open(catalog, "w", encoding="utf-8", newline="\n") as f:
+		f.write(json.dumps({"releases": [e for e, _, _ in releases] + other_boards}, indent=1, ensure_ascii=False) + "\n")
 	pages = stamp_pages(full)
 	print("%s, %d firmware variants, data/releases.json and %d pages updated" %
 	      (full["version"], len(releases), pages))

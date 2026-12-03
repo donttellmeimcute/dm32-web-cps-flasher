@@ -663,6 +663,261 @@
      }
     }
    }
+  },
+  {
+   "id": "dm36",
+   "name": "Baofeng DM-36",
+   "maker": "Baofeng",
+   "model": "DM-36",
+   "also": [],
+   "kind": "handheld",
+   "order": 21,
+   "status": "testing",
+   "bands": "136-174 / 400-470 MHz rated, UHF tuning to 480 MHz",
+   "power": "4.4 W VHF / 4.1 W UHF (FCC); the levels are the factory calibration's, checked on frequency at the lowest only",
+   "gallery": "240x320i10x5",
+   "cpu": "HR_C7000",
+   "display": "2.0 inch 240x320 color, ST7789-class",
+   "docs": {
+    "hardware": "docs/spec/hardware-dm36.md"
+   },
+   "flash": {
+    "backend": "c7000-stub",
+    "board": "dm36",
+    "family": "boot-rom",
+    "link": "serial-cable",
+    "bootloader": [],
+    "stock_versions": [],
+    "bootloader_hold": [],
+    "first_stage": null,
+    "stock_console": null,
+    "update_mode": null,
+    "read_rate": null,
+    "codec_version": null,
+    "build_options": [],
+    "protect": [
+     {
+      "mem": "data",
+      "start": 0,
+      "end": 823296,
+      "what": "radio-owned header and native codeplug pool, including factory calibration (hardware-dm36.md 10)"
+     },
+     {
+      "mem": "data",
+      "start": 823296,
+      "end": 1347584,
+      "what": "dense radio-owned data (hardware-dm36.md 10)"
+     },
+     {
+      "mem": "data",
+      "start": 1376256,
+      "end": 1531904,
+      "what": "boot images (hardware-dm36.md 10)"
+     },
+     {
+      "mem": "data",
+      "start": 1572864,
+      "end": 2072576,
+      "what": "radio-owned tables and fonts (hardware-dm36.md 10)"
+     },
+     {
+      "mem": "data",
+      "start": 2101248,
+      "end": 2613248,
+      "what": "radio-owned data and voice prompts (hardware-dm36.md 10)"
+     },
+     {
+      "mem": "data",
+      "start": 7192576,
+      "end": 7241728,
+      "what": "sparse radio-owned sectors (hardware-dm36.md 10)"
+     },
+     {
+      "mem": "data",
+      "start": 14680064,
+      "end": 15728640,
+      "what": "reserved gap before the native codeplug (hardware-dm36.md 10.3)"
+     }
+    ],
+    "stub_tested": false,
+    "experimental": true
+   },
+   "backup": {
+    "stock": "full",
+    "rfoundry": "full",
+    "spi_size": 16777216
+   },
+   "unsupported": [
+    "GPS",
+    "GPS_SKY",
+    "DMR_CONTROL_STATION",
+    "NAND_STORAGE",
+    "USB",
+    "USB_NETWORK"
+   ],
+   "unsupported_reasons": {
+    "GPS": "no GPS module in the photos or manual",
+    "GPS_SKY": "no GPS receiver",
+    "DMR_CONTROL_STATION": "control station mode is the USB network adapter's; no USB data port",
+    "NAND_STORAGE": "16 MiB SPI NOR data flash",
+    "USB": "no USB data port: the host link runs on the programming cable's UART",
+    "USB_NETWORK": "no USB data port for the network adapter: PPP on the host UART stands in"
+   },
+   "not_written": [
+    "VIBRATE",
+    "NET_USRP",
+    "VOX",
+    "AUDIO_PROBE"
+   ],
+   "not_written_reasons": {
+    "VIBRATE": "the motor is held off at boot",
+    "NET_USRP": "USRP needs 155 kbit/s (mu-law 91); the 115200 baud PPP link carried 72 kbit/s",
+    "VOX": "the board has no microphone level hook",
+    "AUDIO_PROBE": "the board has no audio tap hook"
+   },
+   "default_off": {},
+   "required": [],
+   "config": {
+    "full": [
+     "AIR_AES",
+     "AM_RX",
+     "APRS",
+     "APRS_AFSK",
+     "APRS_DMR",
+     "APRS_IGATE",
+     "APRS_RX",
+     "BATTERY_SAVE",
+     "BCAST_FM",
+     "BEEP",
+     "CHANNEL_EDIT",
+     "CHANNEL_LIST",
+     "CONTACT_EDIT",
+     "CPS_FAST",
+     "CPS_OPENFW",
+     "CRASH_LOG",
+     "CRASH_REPORT",
+     "CRASH_SCREEN",
+     "DEBUGLINK",
+     "DIGITAL_RX_TRIM",
+     "DMR",
+     "DMR_ARS",
+     "DMR_CRC_DIAG",
+     "DMR_EMERGENCY",
+     "DMR_GPS",
+     "DMR_IP_GATEWAY",
+     "DMR_LRRP",
+     "DMR_PRIVACY",
+     "DMR_REPLAY",
+     "DMR_ROAMING",
+     "DMR_SIGNALING",
+     "DMR_SMS",
+     "DMR_TALKER_ALIAS",
+     "DMR_TMS",
+     "DMR_TRUNK",
+     "DMR_TRUNK_GW",
+     "DMR_TRUNK_SUPL",
+     "DMR_TRUNK_TX",
+     "DMR_UDP_COMPRESS",
+     "DSTAR",
+     "DTMF",
+     "DUAL_WATCH",
+     "FAULT_TRACE",
+     "FM",
+     "FM_TX_TONES",
+     "FONT_AA",
+     "FONT_BIG",
+     "FONT_XL",
+     "HOSTLINK",
+     "HOTSPOT",
+     "HOTSPOT_M17",
+     "IDDB_COMPACT",
+     "KEY_ASSIGN",
+     "LANG_ES",
+     "M17",
+     "M17_HIFI_DEC",
+     "MDC1200",
+     "MDNS",
+     "NET_KISS",
+     "NET_PPP",
+     "NET_TCP",
+     "NXDN",
+     "NXDN_SCRAMBLER",
+     "P25",
+     "P25_DES",
+     "P25_TRUNK",
+     "REF_TRIM",
+     "RSSI_GRAPH",
+     "RX_EXT",
+     "SCAN",
+     "SIG_TONES",
+     "SPLASH_IMAGE",
+     "STARTUP_PIN",
+     "STUB_ENTRY",
+     "SUBTONE",
+     "TALKAROUND",
+     "TASK_STACKS",
+     "TFTP",
+     "TFTP_IDDB",
+     "TONE_SCAN",
+     "UI_COLOR",
+     "UI_KAWAII",
+     "UI_SETTINGS",
+     "VFO",
+     "VFO_DMR",
+     "VFO_FM",
+     "VOLUME_BAR",
+     "WATCHDOG",
+     "YSF",
+     "ZONE_EDIT"
+    ]
+   },
+   "codeplug": {
+    "base": 7340032,
+    "end": 14680064,
+    "tftp": false,
+    "names": [
+     "Baofeng DM-36",
+     "dm36"
+    ]
+   },
+   "volts": "battery",
+   "clock": "backed",
+   "variants": [],
+   "variant_pattern": null,
+   "variant_check": null,
+   "image": "static/img/radios/dm36.svg",
+   "frame_image": "static/img/radios/dm36.svg",
+   "frame_geometry": {
+    "viewbox": [
+     -10.0,
+     -10.0,
+     548.0,
+     968.0
+    ],
+    "screen": {
+     "x": 44.0,
+     "y": 224.0,
+     "w": 440.0,
+     "h": 620.0
+    },
+    "screen_pct": {
+     "left": 9.854,
+     "top": 24.174,
+     "width": 80.292,
+     "height": 64.05
+    },
+    "aspect": 0.56612,
+    "keys": {
+     "ptt": {
+      "left": 0.365,
+      "top": 28.926,
+      "width": 2.555,
+      "height": 11.364
+     }
+    }
+   },
+   "support": "Private multimode port. Target build and host tests are independent of the upstream handset checks.",
+   "screens": []
   }
  ],
  "planned": []

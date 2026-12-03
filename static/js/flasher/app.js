@@ -21,7 +21,7 @@ import { supportAfterSuccess } from "../support.js?v=10ba9525e4";
 import { hex, sha256, toHex, fromHex, startsWith, sleep } from "./bytes.js?v=c16ffd9bbf";
 import { unzip } from "./zip.js?v=c16ffd9bbf";
 import * as stockfw from "./stockfw.js?v=c16ffd9bbf";
-import { openVendorFile, describe as describeVendorFile, analysisCandidate, offerFile, logId, whyNot } from "./vendorfile.js?v=c16ffd9bbf";
+import { openVendorFile, describe as describeVendorFile, analysisCandidate, offerFile, logId, whyNot } from "./vendorfile.js?v=a89a3b4a5e";
 import { pickProblem, errorProblem, vendorContext, supportedFiles, foldSupported, keepNote, nowFor, nowChoice, OFFER } from "./explain.js?v=c16ffd9bbf";
 import { confirmNoCodec } from "./nocodec.js?v=c16ffd9bbf";
 import { makePlan, KEEP, MERGE } from "./plan.js?v=c16ffd9bbf";
@@ -41,12 +41,12 @@ import { codecSegments, loadCodec, readCodec, saveCodec } from "./codecsave.js?v
 import { FakeRadio, simulation, randomBytes, rng } from "./fake.js?v=c16ffd9bbf";
 import { t, tOr, num, LANG, ROOT, HOME, h, download, filePicker, progressBar, stopBars, logBox, notice, button, spinner, panel, localTime, partNames, barsRunning } from "./dom.js?v=c16ffd9bbf";
 import { stepHistory } from "./stephistory.js?v=c16ffd9bbf";
-import * as c7ui from "./c7000ui.js?v=c49d878a5f";
-import { variantWarning, variantVerdict } from "./iapui.js?v=c16ffd9bbf";
+import * as c7ui from "./c7000ui.js?v=ad47a9b9ef";
+import { variantWarning, variantVerdict } from "./iapui.js?v=af33b77513";
 import { groups as variantGroups } from "./variant.js?v=c16ffd9bbf";
-import { FakeC7000, c7000Simulation, fakeC7000Options } from "./fakec7000.js?v=c16ffd9bbf";
+import { FakeC7000, c7000Simulation, fakeC7000Options } from "./fakec7000.js?v=08ffc7f191";
 import { APP_ENTRY } from "./iap.js?v=c16ffd9bbf";
-import { slotBytes, locateCodec } from "./c7000.js?v=c16ffd9bbf";
+import { slotBytes, locateCodec } from "./c7000.js?v=5d5875b733";
 import { Stub, StubError } from "./stub.js?v=c16ffd9bbf";
 import { F4Stub, f4Image, registerShort, withCodec } from "./f4stub.js?v=c16ffd9bbf";
 import { f4LoaderReader } from "./readers.js?v=c16ffd9bbf";
@@ -55,7 +55,7 @@ import { register, backendOf, bundleBackend, allBackends } from "./backends.js?v
 import * as diag from "../diag.js?v=c16ffd9bbf";
 import { initReporting, reportLine, reportingActive, errorNotice, reportButton, setAdapter } from "../report.js?v=c16ffd9bbf";
 import * as adapter from "./adapter.js?v=c16ffd9bbf";
-import * as crumbs from "./trail.js?v=c16ffd9bbf";
+import * as crumbs from "./trail.js?v=609aacd439";
 import { missingApi, kitPanel, kitLine } from "./manual.js?v=c16ffd9bbf";
 import { showBetaNotice } from "./beta.js?v=c16ffd9bbf";
 import { DROP_OK, START_KEEP, currentBuild, planUpdate } from "./update.js?v=c16ffd9bbf";
@@ -416,10 +416,14 @@ async function loadReleaseCatalog(fresh = false) {
 
 async function loadData() {
 	const get = async (name) => (await fetch(`${ROOT}data/${name}`)).json();
-	const [radios, features, variants, fb, site, catalog] = await Promise.all([
-		...["radios.json", "features.json", "variants.json", "flash-boards.json", "site.json"].map(get),
+	const [radios, features, variants, fb, site, dm36, catalog] = await Promise.all([
+		...["radios.json", "features.json", "variants.json", "flash-boards.json", "site.json", "flash-dm36.json"].map(get),
 		loadReleaseCatalog(),
 	]);
+	Object.assign(fb.boards, dm36.boards);
+	Object.assign(fb.c7000.boards, dm36.c7000.boards);
+	fb.c7000.profiles.push(...dm36.c7000.profiles);
+	Object.assign(fb.c7000.codec_maps, dm36.c7000.codec_maps);
 	// repository texts in the page's language where the catalog overrides them (feature.<SWITCH>.*, variant.<id>.*)
 	const feats = features.features.map((f) => ({ ...f, title: tOr(`feature.${f.name}.title`, f.title), help: tOr(`feature.${f.name}.help`, f.help) }));
 	const vars = variants.variants.map((v) => ({ ...v, title: tOr(`variant.${v.id}.title`, v.title), summary: tOr(`variant.${v.id}.summary`, v.summary) }));
@@ -856,7 +860,9 @@ function render() {
 	S.reportStep = here;
 	// a step this browser can't run (no WebUSB or Web Serial): the manual install kit in its place
 	const missing = S.radio && !S.sim && missingApi(S.radio, S.task, step, { usb: usbSupported(), serial: serialSupported(), stub: stubRoute() });
-	const view = (missing && (() => kitView(missing))) || (step === "restore" && bundleBackend(S.bundle)?.views.restore) || (S.radio && backend().views[step])
+	const view = (missing && (() => S.radio.flash.experimental ? panel(t("flash.prerelease.title"),
+		notice(t("flash.dm36.serial"), "info"), h("a", { href: ROOT + "firmware/dm36/source/dm36.md" }, t("flash.dm36.guide")))
+		: kitView(missing))) || (step === "restore" && bundleBackend(S.bundle)?.views.restore) || (S.radio && backend().views[step])
 		|| { update: updateView, radio: radioView, build: buildView, bundle: bundleView, symptom: symptomView, recover: recoverView, restart: restartView }[step];
 	if (!missing && transferStep()) app.append(h("p", { class: "notice bad" }, h("strong", {}, t("flash.stay_on_page"))));
 	app.append(view());
@@ -883,6 +889,9 @@ function betaNotice() {
 // A radio still in development (board.toml [status] below supported): on every step after it is picked
 function prereleaseNotice() {
 	const repo = S.data.site.repo;
+	if (S.radio.flash.experimental) return h("div", { class: "notice prerelease", role: "note" },
+		h("p", {}, h("strong", {}, t("flash.dm36.experimental")), " ", t("flash.dm36.notice")),
+		h("p", {}, h("a", { href: ROOT + "firmware/dm36/source/dm36.md" }, t("flash.dm36.guide"))));
 	return h("div", { class: "notice prerelease", role: "note" },
 		h("p", {}, h("strong", {}, t("flash.prerelease.title")), " ", t("flash.prerelease.text", { radio: S.radio.name })),
 		S.radio.flash.notice ? h("p", {}, h("strong", {}, S.radio.flash.notice)) : null,
@@ -1149,7 +1158,9 @@ function radioView() {
 			onclick: () => { selectRadio(r); next(); } },
 		h("img", { src: ROOT + r.image, alt: "" }), h("strong", {}, r.name),
 		h("span", { class: "small muted" }, r.also.join(", ")),
-		h("span", { class: "small" }, ok ? t(`status.${r.status}`) : t("flash.radio.not_yet")),
+		h("span", { class: "small" }, r.flash.experimental && ok ? t("flash.dm36.experimental")
+			: ok ? t(`status.${r.status}`) : t("flash.radio.not_yet")),
+		r.flash.experimental && ok ? h("span", { class: "small muted" }, t("flash.dm36.card")) : null,
 		...variantLines(r));
 	}));
 	const detect = button(t("flash.radio.detect"), async () => {
@@ -1218,7 +1229,8 @@ function selectedFirmwareRelease() {
 }
 
 function firmwarePresetPicker(redraw) {
-	const presets = [...new Set([...firmwareReleases().map(firmwarePresetId).filter(isStandardPreset), "custom"])];
+	const presets = [...new Set(firmwareReleases().map(firmwarePresetId).filter(isStandardPreset))];
+	if (!S.radio.flash.experimental) presets.push("custom");
 	return h("label", { class: "form-row" },
 		h("span", {}, t("flash.preset.label")),
 		h("select", { disabled: !!S.build && !S.build.error, onchange: (e) => {
@@ -1304,7 +1316,7 @@ function buildView() {
 			h("p", { class: "small muted" }, t("flash.fw.codec")),
 			image,
 			custom ? null : h("details", { class: "small" }, h("summary", {}, t("flash.build.self_title")),
-				h("p", {}, t("flash.fw.self_text")), ownFirmwareFields(draw))));
+				h("p", {}, t(S.radio.flash.experimental ? "flash.dm36.own_image" : "flash.fw.self_text")), ownFirmwareFields(draw))));
 	};
 	draw();
 	return wrap;
@@ -1394,7 +1406,8 @@ async function requestBuild(redraw) {
 		if (m.image?.sha256 !== rel.sha256 || firmwarePresetId(m) !== firmwarePresetId(rel))
 			throw new Error(`${rel.manifest} is not the manifest releases.json lists`);
 		await verify(m, img, fb(), S.board.id);
-		S.firmware = { manifest: m, image: img, source: t("flash.fw.source", { version: m.version }), origin: "release", variant: m.variant || "full" };
+		S.firmware = { manifest: m, image: img, source: rel.name || t("flash.fw.source", { version: m.version }),
+			origin: "release", variant: m.variant || "full" };
 		S.build = null;
 	} catch (e) {
 		if (S.build?.selection === key) S.build.error = { text: t("flash.fw.unavailable", { error: errorText(e) }), rec: diag.currentError() };
@@ -1426,6 +1439,7 @@ async function loadOwnImage(f, redraw) {
 		return redraw();
 	}
 	try {
+		if (S.radio.flash.experimental && !manifest) throw new Error(t("flash.dm36.own_image"));
 		// an image merged with its codec (tools/hrc7000_codec.py): the backend keeps the codec, the rest is the image
 		if (backend().ownImage) f = { ...f, data: await backend().ownImage(fb(), S.radio.flash.board, f.data) };
 		if (request !== S.ownImageRequest) return;
@@ -3171,7 +3185,10 @@ const kitArgs = () => ({ radio: S.radio, board: S.board, firmware: S.firmware, s
 // Under a failed install (also c7000ui.js): the kit, for a radio rfoundry installs. Never in practice mode, whose image
 // is random bytes
 function manualKitLine() {
-	return S.sim || !S.radio ? null : kitLine(kitArgs);
+	if (S.sim || !S.radio) return null;
+	if (S.radio.flash.experimental)
+		return h("p", {}, h("a", { href: ROOT + "firmware/dm36/source/dm36.md" }, t("flash.dm36.guide")));
+	return kitLine(kitArgs);
 }
 
 function kitView(api) {
