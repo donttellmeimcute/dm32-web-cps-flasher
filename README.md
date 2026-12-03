@@ -100,6 +100,13 @@ El registro de instalaciones y el envío de informes y archivos al backend de Ra
 flasher y las agrupa por idioma de la página y país aproximado, sin cookies ni datos de la radio.
 Country.is estima el país a partir de la IP de la conexión y el sitio solo usa el código de país para el recuento.
 
+### Baofeng DM-1701 experimental
+
+En **Instalar**, elige **Baofeng DM-1701** para instalar por USB DFU. El port incluye FM, DMR, P25,
+NXDN, YSF, M17 y D-STAR, además de APRS, CW, Monitor Scan y seguimiento satelital. El DM-1701 carece
+del hardware para AM aeronáutica y FM comercial. Quedan pendientes el arranque, el audio y RF en una radio física.
+Consulta la [guía y el código fuente del port](firmware/dm1701/source/README.md).
+
 ### TYT MD-UV390 experimental
 
 El selector de **Instalar** ofrece el **MD-UV390 (5 W)** y el **MD-UV390 Plus (10 W)**.

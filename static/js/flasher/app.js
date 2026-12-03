@@ -416,8 +416,8 @@ async function loadReleaseCatalog(fresh = false) {
 
 async function loadData() {
 	const get = async (name) => (await fetch(`${ROOT}data/${name}`)).json();
-	const [radios, features, variants, fb, site, dm36, uv390, catalog] = await Promise.all([
-		...["radios.json", "features.json", "variants.json", "flash-boards.json", "site.json", "flash-dm36.json", "flash-uv390.json"].map(get),
+	const [radios, features, variants, fb, site, dm36, uv390, dm1701, catalog] = await Promise.all([
+		...["radios.json", "features.json", "variants.json", "flash-boards.json", "site.json", "flash-dm36.json", "flash-uv390.json", "flash-dm1701.json"].map(get),
 		loadReleaseCatalog(),
 	]);
 	Object.assign(fb.boards, dm36.boards);
@@ -427,7 +427,7 @@ async function loadData() {
 	// repository texts in the page's language where the catalog overrides them (feature.<SWITCH>.*, variant.<id>.*)
 	const feats = features.features.map((f) => ({ ...f, title: tOr(`feature.${f.name}.title`, f.title), help: tOr(`feature.${f.name}.help`, f.help) }));
 	const vars = variants.variants.map((v) => ({ ...v, title: tOr(`variant.${v.id}.title`, v.title), summary: tOr(`variant.${v.id}.summary`, v.summary) }));
-	return { radios: [...radios.radios, ...uv390.radios], features: feats, groups: features.groups, reported: features.reported || [],
+	return { radios: [...radios.radios, ...dm1701.radios, ...uv390.radios], features: feats, groups: features.groups, reported: features.reported || [],
 		variants: vars, fb, site, ...catalog };
 }
 
@@ -898,7 +898,7 @@ function prereleaseNotice() {
 	const repo = S.data.site.repo;
 	if (S.radio.flash.experimental) return h("div", { class: "notice prerelease", role: "note" },
 		h("p", {}, h("strong", {}, experimentalText(S.radio, "experimental")), " ", experimentalText(S.radio, "notice")),
-		h("p", {}, h("a", { href: S.radio.flash.experimental_guide || ROOT + "firmware/dm36/source/dm36.md" },
+		h("p", {}, h("a", { href: new URL(S.radio.flash.experimental_guide || "firmware/dm36/source/dm36.md", new URL(ROOT, document.baseURI)).href },
 			experimentalText(S.radio, "guide"))));
 	return h("div", { class: "notice prerelease", role: "note" },
 		h("p", {}, h("strong", {}, t("flash.prerelease.title")), " ", t("flash.prerelease.text", { radio: S.radio.name })),
