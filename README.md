@@ -100,6 +100,13 @@ El registro de instalaciones y el envío de informes y archivos al backend de Ra
 flasher y las agrupa por idioma de la página y país aproximado, sin cookies ni datos de la radio.
 Country.is estima el país a partir de la IP de la conexión y el sitio solo usa el código de país para el recuento.
 
+### TYT MD-UV390 experimental
+
+El selector de **Instalar** ofrece el **MD-UV390 (5 W)** y el **MD-UV390 Plus (10 W)**.
+Cada tarjeta carga su propia imagen de `firmware/uv390/` y exige que el manifiesto declare su potencia.
+Comprueba la etiqueta del equipo antes de instalar por USB DFU. Las pruebas en radio físico están pendientes.
+Consulta el [código fuente y la guía de instalación del port](https://github.com/donttellmeimcute/MD-UV390-firmware#primera-instalación-de-prueba).
+
 ## Cambiar la imagen cuando haya una compilación nueva
 
 La acción `Sync firmware` revisa cada 15 minutos la release de DM32-nxdn-p25. Comprueba los SHA-256 del
