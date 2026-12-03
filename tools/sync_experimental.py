@@ -60,8 +60,10 @@ def download(repo, tag, assets, name):
 def updates(spec, catalog):
     repo, folder, tag_prefix, version_drop, targets = spec
     releases = api(repo, "releases?per_page=20")
-    release = next((item for item in releases if item["prerelease"] and not item["draft"]
-                    and re.fullmatch(re.escape(tag_prefix) + r"[0-9a-f]{8}", item["tag_name"])), None)
+    candidates = (item for item in releases if item["prerelease"] and not item["draft"]
+                  and re.fullmatch(re.escape(tag_prefix) + r"[0-9a-f]{8}", item["tag_name"]))
+    # The API order can favor an older manually marked release. GitHub's created_at is the tagged commit's date.
+    release = max(candidates, key=lambda item: (item["created_at"], item["id"]), default=None)
     if release is None:
         return None
     tag = release["tag_name"]
