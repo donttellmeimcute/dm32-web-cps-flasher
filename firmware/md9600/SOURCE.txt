@@ -1,0 +1,7 @@
+RadioFoundry source and license
+https://github.com/RadioFoundry/RadioFoundry/tree/72242ab0cea6bb463863e0fa5aa0bb4f8187b548
+
+Build with Arm GNU Toolchain 14.2.1 and initialized submodules:
+make BOARD=md9600
+make BOARD=md9600 stack-check
+python3 tools/release.py --board md9600 --version rf-72242ab0
