@@ -179,6 +179,11 @@ export class CpsSerial {
 		return { radio, probe: p };
 	}
 
+	get needsReadPin() {
+		const version = this.probe?.version;
+		return version?.programming_locked === "1" && version.cps_read_pin === "1";
+	}
+
 	// Only INFO, SUMS and READ can carry the read PIN. Other programming operations
 	// continue to require a local unlock. Keep the PIN only for this single transfer.
 	async beginProtectedRead(pinBytes) {

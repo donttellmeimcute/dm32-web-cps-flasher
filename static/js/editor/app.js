@@ -987,7 +987,7 @@ async function sameCodeplug(c, img) {
 }
 
 async function authorizeRead(c) {
-	if (c.transport.probe.version?.cps_read_pin !== "1") return true;
+	if (!c.transport.needsReadPin) return true;
 	const pin = await new Promise((resolve) => {
 		let digits = null;
 		const input = h("input", { id: "read-pin", type: "password", inputmode: "numeric", maxlength: "6",

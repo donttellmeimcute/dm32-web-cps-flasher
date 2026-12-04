@@ -51,3 +51,13 @@ test("a refused PIN clears the transfer, and read credentials never decorate wri
     assert.deepEqual(requests.at(-1), [3, 0]);
     tr.endProtectedRead();
 });
+
+test("a local programming grant allows a full read even when the read PIN is configured", () => {
+    const { tr } = radio();
+    tr.probe = { version: { cps_read_pin: "1", programming_locked: "1" } };
+    assert.equal(tr.needsReadPin, true);
+    tr.probe = { version: { cps_read_pin: "1" } };
+    assert.equal(tr.needsReadPin, false);
+    tr.probe = { version: { programming_locked: "1" } };
+    assert.equal(tr.needsReadPin, false);
+});
