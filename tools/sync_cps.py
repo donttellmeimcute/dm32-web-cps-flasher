@@ -63,13 +63,17 @@ def install(archive, version, digest):
                 target.write_bytes(z.read(name))
             if not (stage / "static/js/editor/app.js").is_file():
                 raise ValueError("Missing CPS entry point")
-            # The DM32 release supplies one board. The site also serves its experimental ports.
+            # Old packages contain the DM-32 alone. New packages also identify the DM-36
+            # over the programming cable. Compare against the site's authoritative maps.
             packaged_radios = json.loads(z.read("data/radios.json"))
             catalog = ROOT / "data/radios.json"
             site_radios = json.loads(catalog.read_bytes())
-            site_radios["radios"] = [radio for radio in site_radios["radios"] if radio["id"] == "dm32"]
-            if not site_radios["radios"] or packaged_radios != site_radios:
-                raise ValueError("Packaged DM-32UV definition differs from the site; review before publishing")
+            dm32 = next(r for r in site_radios["radios"] if r["id"] == "dm32")
+            dm36 = next(r for r in site_radios["radios"] if r["id"] == "dm36")
+            dm36_editor = {k: dm36[k] for k in ("id", "name", "codeplug")}
+            allowed = [dict(site_radios, radios=rows) for rows in ([dm32], [dm32, dm36_editor])]
+            if packaged_radios not in allowed:
+                raise ValueError("Packaged CPS board definition differs from the site; review before publishing")
             pages = {}
             for path in PAGES:
                 original = z.read(path).decode("utf-8")
