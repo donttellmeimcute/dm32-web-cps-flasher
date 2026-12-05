@@ -11,6 +11,7 @@ import { parseFreq, parseTone, mhz } from "./fields.js?v=c16ffd9bbf";
 import { LIMITS, POWER_NAMES, CALL_TYPES, validDtmf, FM_SQUELCH_OPEN } from "./records.js?v=4a6f63fa1c";
 import { newChannel, newContact, remove, assignNumbers, applyLowFm, listenBand } from "./model.js?v=1fd60e66a2";
 import { setKind } from "./channelmodes.js?v=dfce712279";
+import { isNarrow, setYsfParam } from "./mode_ysf.js";
 import { dstarCallValid } from "./mode_dstar.js";
 import { KINDS, kindName } from "./modes.js?v=d0af9dc2fd";
 import { callOk } from "./mode_m17.js?v=e54b64a875";
@@ -358,15 +359,14 @@ const ysfDtCol = () => ysfCol("YSF DT", "dt", ["YSF Data Type", "Data Type"], (p
 	const v = s.toLowerCase();
 	const n = v in DT_WORDS ? DT_WORDS[v] : /^\d+$/.test(v) ? Number(v) : NaN;
 	if (!Number.isInteger(n) || n < 0 || n > 3) throw new Bad("bad_value", { value: s, allowed: "V/D-1, Data FR, DN, VW" });
-	r.params = { ...r.params, dt: n };
+	r.params = setYsfParam(r.params, "dt", n);
 });
 
-// Wide or narrow deviation
-const ysfDevCol = () => ysfCol("Deviation", "narrow", ["YSF Deviation"], (p) => (p.narrow ? "Narrow" : "Wide"), (r, s) => {
+// Keep accepting legacy CSV deviation values. The YSF data type determines the effective value.
+const ysfDevCol = () => ysfCol("Deviation", "narrow", ["YSF Deviation"], (p) => (isNarrow(p.dt) ? "Narrow" : "Wide"), (r, s) => {
 	if (s === "") return;
 	const v = s.toLowerCase();
 	if (v !== "wide" && v !== "narrow") throw new Bad("bad_value", { value: s, allowed: "Wide, Narrow" });
-	r.params = { ...r.params, narrow: v === "narrow" };
 });
 
 // A DG-ID, 0-127. A blank TX DG-ID sends the RX DG-ID

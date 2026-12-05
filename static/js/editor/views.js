@@ -368,7 +368,7 @@ export function channelForm(m, t, { features = null } = {}) {
 	const kindFields = [];
 	for (const k of kinds) {
 		const mod = k.module, on = (r) => r.kind === k.id;
-		const holder = { on, get: (r) => r.params, put: (r, key, v) => (r.params = { ...r.params, [key]: v }) };
+		const holder = { on, get: (r) => r.params, put: (r, key, v) => (r.params = mod.setParam ? mod.setParam(r.params, key, v) : { ...r.params, [key]: v }) };
 		if (mod.systemType) kindFields.push({ ...sel("system", "editor.modes.system", (r) => systemOptions(m, t, mod.systemType, r.system)), key: `k${k.id}.system`, get: (r) => r.system, set: (r, v) => on(r) && (r.system = v), show: on });
 		for (const flag of Object.keys(mod.flags ?? {})) kindFields.push({ ...chk(`k${k.id}.${flag}`, `editor.modes.flag.${flag}`), get: (r) => r[flag], set: (r, v) => on(r) && (r[flag] = !!v), show: on });
 		if (mod.fallback) {
