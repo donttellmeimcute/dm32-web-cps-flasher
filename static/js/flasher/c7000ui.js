@@ -1314,6 +1314,13 @@ export function writeView() {
 // ---------------------------------------------------------------------------------------------------------------
 // done: the radio restarts; RadioFoundry on it says what it runs
 
+export function voiceModes(features) {
+	const flags = new Set(String(features || "").split(/[,\s]+/));
+	return [["FM", "FM"], ["AM_RX", "AM (RX)"], ["DMR", "DMR"], ["P25", "P25"],
+		["NXDN", "NXDN"], ["YSF", "YSF"], ["DSTAR", "D-STAR"], ["M17", "M17"]]
+		.filter(([flag]) => flags.has(flag)).map(([, name]) => name).join(", ");
+}
+
 export function doneView() {
 	const c = session();
 	const top = radioTop(S().radio, { led: "off", screen: "off" });
@@ -1356,6 +1363,7 @@ export function doneView() {
 				tries > 1 ? ctx.helpLink() : null, tries > 1 ? reportLine() : null);
 			return S().forward(button(t("flash.c7.done.check"), check, { primary: true }));
 		}
+		const modes = voiceModes(p.features || (p.git && p.git === S().firmware?.manifest?.git && S().firmware.manifest.features));
 		const wantCodec = c.decision?.mode !== "none";
 		const good = !wantCodec || (p.codec && !["absent", "none"].includes(p.codec));
 		diag.note(...crumbs.verify(p, good));
@@ -1363,7 +1371,7 @@ export function doneView() {
 		top.set({ led: "off", screen: "rfoundry" });
 		fill(status, 
 			h("dl", { class: "kv-list" }, h("dt", {}, t("flash.now.firmware")), h("dd", {}, p.git)),
-			notice(!wantCodec ? t("flash.c7.done.no_codec") : good ? t("flash.c7.done.ready") : t("flash.c7.done.no_codec"), !wantCodec ? "warn" : good ? "ok" : "bad"), good ? null : ctx.helpLink(), good ? null : reportLine(),
+			notice(!wantCodec ? t("flash.c7.done.no_codec") : good ? (modes ? t("flash.c7.done.modes", { modes }) : t("flash.c7.done.ready")) : t("flash.c7.done.no_codec"), !wantCodec ? "warn" : good ? "ok" : "bad"), good ? null : ctx.helpLink(), good ? null : reportLine(),
 			// a backup taken from a radio that ran RadioFoundry holds that RadioFoundry build, not the original firmware
 			c.backupSaved ? h("p", { class: "small muted" }, t(c.rfoundry ? "flash.c7.done.backup_kept_rfoundry" : "flash.c7.done.backup_kept")) : null,
 			// not asked of the radio: any STUB command parks RadioFoundry's codec until the next restart (platform stub_region, core/stubentry)

@@ -282,6 +282,22 @@ const NUMBER = (max) => ({ header: "Number", aliases: ["No", "#", "Index"], key:
 const NXDN_KIND = 4, RAN_MAX = 63;
 const isNxdn = (kind) => kind === NXDN_KIND || kind === SCRAMBLER_KIND;
 const txRanDefault = (rx) => (rx !== 0 ? rx : 1);
+const P25_KIND = 2, P25_TRUNK_KIND = 3;
+const nacCol = (header, key) => ({
+	header, key, aliases: [],
+	get: r => r.kind === P25_KIND && Number.isInteger(r.params?.[key])
+		? r.params[key].toString(16).toUpperCase().padStart(3, "0") : "",
+	set: (r, value) => {
+		const s = value.trim();
+		if (!s) return;
+		if (r.kind !== P25_KIND || !/^(?:0x)?[0-9a-f]{1,3}$/i.test(s))
+			throw new Bad("bad_value", { value: s, allowed: "P25 NAC 000–FFF (hex)" });
+		const nac = parseInt(s, 16);
+		if (nac === 0xF7F || (key === "txNac" && nac === 0xF7E))
+			throw new Bad("bad_value", { value: s, allowed: "a valid P25 NAC" });
+		r.params = { ...r.params, [key]: nac };
+	},
+});
 const ranCol = (header, key, aliases) => ({
 	header, aliases, key,
 	get: (r) => {
@@ -361,11 +377,12 @@ const ysfDtCol = () => ysfCol("YSF DT", "dt", ["YSF Data Type", "Data Type"], (p
 	r.params = { ...r.params, dt: n };
 });
 
-// Keep accepting legacy CSV deviation values. All formats use normal deviation.
-const ysfDevCol = () => ysfCol("Deviation", "narrow", ["YSF Deviation"], () => "Wide", (r, s) => {
+// Wide or narrow deviation
+const ysfDevCol = () => ysfCol("Deviation", "narrow", ["YSF Deviation"], (p) => (p.narrow ? "Narrow" : "Wide"), (r, s) => {
 	if (s === "") return;
 	const v = s.toLowerCase();
 	if (v !== "wide" && v !== "narrow") throw new Bad("bad_value", { value: s, allowed: "Wide, Narrow" });
+	r.params = { ...r.params, narrow: v === "narrow" };
 });
 
 // A DG-ID, 0-127. A blank TX DG-ID sends the RX DG-ID
@@ -485,6 +502,8 @@ export const TABLES = {
 				const slot = /^slot\s*([12])$/i.exec(s.trim());
 				return slot ? Number(slot[1]) : asInt(1, 2, 1)(s);
 			}, undefined, ["TS", "Time Slot", "Slot"]),
+			nacCol("RX NAC", "rxNac"),
+			nacCol("TX NAC", "txNac"),
 			ranCol("RX RAN", "rxRan", ["Receive RAN"]),
 			ranCol("TX RAN", "txRan", ["Transmit RAN"]),
 			m17Col("M17 CAN", "can", asInt(0, 15)),
@@ -512,11 +531,11 @@ export const TABLES = {
 			ref("APRS", "aprs", "aprs", ["APRS Configuration"]),
 			c("DMR ID", "dmrId", asId, (r) => r.dmrId || "", ["Channel DMR ID"]),
 			{ header: "RX Only", key: "rxOnly", aliases: ["Forbid TX"],
-				get: (r) => yesNo(r.kind === SCRAMBLER_KIND || ([1, YSF_KIND, M17_KIND, DSTAR_KIND].includes(r.kind) ? !r.tagTx : r.rxOnly)),
+				get: (r) => yesNo(r.kind === SCRAMBLER_KIND || ([1, P25_KIND, P25_TRUNK_KIND, YSF_KIND, M17_KIND, DSTAR_KIND].includes(r.kind) ? !r.tagTx : r.rxOnly)),
 				set: (r, s) => {
-					if ([1, YSF_KIND, M17_KIND, SCRAMBLER_KIND, DSTAR_KIND].includes(r.kind) && !s.trim()) return;
+					if ([1, P25_KIND, P25_TRUNK_KIND, YSF_KIND, M17_KIND, SCRAMBLER_KIND, DSTAR_KIND].includes(r.kind) && !s.trim()) return;
 					const rxOnly = asBool(s);
-					if ([1, YSF_KIND, M17_KIND, SCRAMBLER_KIND, DSTAR_KIND].includes(r.kind)) r.tagTx = !rxOnly;
+					if ([1, P25_KIND, P25_TRUNK_KIND, YSF_KIND, M17_KIND, SCRAMBLER_KIND, DSTAR_KIND].includes(r.kind)) r.tagTx = !rxOnly;
 					else r.rxOnly = rxOnly;
 				} },
 			{ header: "NXDN Scrambler Key ID", key: "scramblerKeyId", aliases: [],

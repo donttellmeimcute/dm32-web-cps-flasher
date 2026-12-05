@@ -57,6 +57,21 @@ export const lowPart = (c, progmem) => (progmem.length > c.progmem_size ? progme
 export async function locateCodec(progmem, c, boardId) {
 	const profs = profilesFor(c, boardId);
 	if (progmem.length !== c.progmem_size || !profs.length) return null;
+	// A factory layout can identify both windows by their exact hashes even when
+	// its codec entry point does not start with the family signature.
+	for (const map of Object.values(c.codec_maps || {})) {
+		if (map.board !== boardId || !map.code || !map.table_windows) continue;
+		const p = profs.find(p => p.code_sha256 === map.code.sha256 && p.code_len === map.code.len);
+		const table = p && map.table_windows.find(w => w.sha256 === p.tables_sha256 && w.len === p.tables_len);
+		if (!table) continue;
+		const codeAddr = map.code.flash - c.progmem_base, tablesAddr = table.flash - c.progmem_base;
+		if (![codeAddr, tablesAddr].every(n => Number.isInteger(n) && n >= 0) ||
+			codeAddr + p.code_len > progmem.length || tablesAddr + p.tables_len > progmem.length) continue;
+		const code = progmem.subarray(codeAddr, codeAddr + p.code_len);
+		const tables = progmem.subarray(tablesAddr, tablesAddr + p.tables_len);
+		if (await sha256(code) === p.code_sha256 && await sha256(tables) === p.tables_sha256)
+			return { profile: p, codeAddr, tablesAddr, code: code.slice(), tables: tables.slice(), codeSha: p.code_sha256 };
+	}
 	const sig = sigBytes(c);
 	let heads = null;
 	for (let at = find(progmem, sig); at >= 0; at = find(progmem, sig, at + 1)) {

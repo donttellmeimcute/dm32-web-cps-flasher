@@ -5,7 +5,7 @@ import test from "node:test";
 import { verify } from "../static/js/flasher/manifest.js";
 import { bootloaderModel, target } from "../static/js/flasher/c7000.js";
 
-import { backupCodec } from "../static/js/flasher/c7000ui.js";
+import { backupCodec, voiceModes } from "../static/js/flasher/c7000ui.js";
 import { crc32, sha256 } from "../static/js/flasher/bytes.js";
 
 const data = (path) => readFile(new URL("../" + path, import.meta.url));
@@ -56,9 +56,24 @@ test("DM36 factory recovery checks the board, both byte ranges and a known mappi
 	assert.equal(await backupCodec(null,cfg,"dm36"),null);
 	assert.equal(await backupCodec(dump,cfg,"dm32"),null);
 	assert.equal(await backupCodec(dump,{...cfg,codec_maps:{}}, "dm36"),null);
+	// The DM-36 stock map provides addresses for both windows. Neither a
+	// shared-family entry signature nor a correct tables prefix is sufficient.
+	const mapped = {...cfg, progmem_base: 0x1000, codec_sig: [0, 0],
+		codec_maps: {test: {board: "dm36", code: {flash: 0x1010, len: code.length, sha256: codeSha},
+			table_windows: [{flash: 0x1060, len: tables.length, sha256: profile.tables_sha256}]}}};
+	assert.deepEqual((await backupCodec(dump,mapped,"dm36")).code,code);
+	assert.equal(await backupCodec(dump,mapped,"dm32"),null);
 	const damaged = dump.slice();
 	damaged[161] ^= 1;
+	assert.equal(await backupCodec(damaged,mapped,"dm36"),null);
 	assert.equal(await backupCodec(damaged,cfg,"dm36"),null);
 	dump[24] ^= 1;
+	assert.equal(await backupCodec(dump,mapped,"dm36"),null);
 	assert.equal(await backupCodec(dump,cfg,"dm36"),null);
+});
+
+test("post-install voice mode list follows the selected firmware", () => {
+	assert.equal(voiceModes("FM,DMR,DMR_REPLAY"), "FM, DMR");
+	assert.equal(voiceModes("FM,AM_RX,DMR,P25,NXDN,YSF,DSTAR,M17"), "FM, AM (RX), DMR, P25, NXDN, YSF, D-STAR, M17");
+	assert.equal(voiceModes("HOTSPOT_M17"), "");
 });

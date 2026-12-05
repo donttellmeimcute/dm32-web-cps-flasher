@@ -7,7 +7,7 @@
 
 import { u8, grow } from "./modebytes.js?v=c16ffd9bbf";
 
-export const DGID_MAX = 127, TX_DGID_SET = 0x80, DT_MASK = 0x03, NARROW = 0x04;
+export const DGID_MAX = 127, TX_DGID_SET = 0x80, DT_MASK = 0x03, NARROW = 0x04, EXPLICIT_DEV = 0x08;
 export const DT_VD1 = 0, DT_DATA_FR = 1, DT_VD2 = 2, DT_VW = 3;
 export const CALLSIGN_LEN = 10, DEST_ALL = "ALL";
 
@@ -38,7 +38,7 @@ export function decodeConv(b) {
 	const dt = f & DT_MASK;
 	return {
 		dt,
-		narrow: false,
+		narrow: (f & (NARROW | EXPLICIT_DEV)) === (NARROW | EXPLICIT_DEV),
 		rxDgid: rx,
 		txDgid: (t & TX_DGID_SET) !== 0 ? t & DGID_MAX : rx,
 		// a destination of all spaces or all zeros reads as ALL
@@ -49,8 +49,7 @@ export function decodeConv(b) {
 export function encodeConv(p, prev = null) {
 	const v = grow(prev, 13);
 	const rx = p.rxDgid >= 0 && p.rxDgid <= DGID_MAX ? p.rxDgid : 0;
-	const dt = p.dt & DT_MASK;
-	v[0] = (v[0] & ~(DT_MASK | NARROW)) | dt;
+	v[0] = (v[0] & ~(DT_MASK | NARROW | EXPLICIT_DEV)) | (p.dt & DT_MASK) | (p.narrow ? NARROW | EXPLICIT_DEV : 0);
 	v[1] = rx;
 	v[2] = p.txDgid === rx ? 0 : TX_DGID_SET | (p.txDgid & DGID_MAX);
 	packCall(v, 3, !p.dest || p.dest === DEST_ALL ? DEST_ALL : p.dest);
@@ -87,6 +86,7 @@ export const ysfKind = {
 	encode: encodeConv,
 	fields: () => [
 		{ key: "dt", label: "editor.ysf.dt", type: "select", options: () => [[DT_VD1, "editor.ysf.dt_vd1"], [DT_DATA_FR, "editor.ysf.dt_data"], [DT_VD2, "editor.ysf.dt_dn"], [DT_VW, "editor.ysf.dt_vw"]] },
+		{ key: "narrow", label: "editor.ysf.dev", type: "select", options: () => [[false, "editor.ysf.dev_wide"], [true, "editor.ysf.dev_narrow"]] },
 		dgidField("rxDgid", "editor.ysf.rx_dgid", { help: "editor.ysf.dgid_any" }),
 		// blank: the RX DG-ID
 		dgidField("txDgid", "editor.ysf.tx_dgid", { blank: (p) => p.rxDgid }),
