@@ -931,7 +931,9 @@ export function checkView() {
 			}
 			// redundancy: before anything is written, this browser keeps the program memory and the codec
 			if (c.progmem) {
-				const kept = await putBlob(store(firstInstall ? "progmem-before-rfoundry" : "progmem"), c.progmem);
+				// An unidentified reinstall must not replace the known factory image kept for recovery.
+				const factoryCopy = firstInstall && (boardId() !== "dm36" || !!c.analysis.codec);
+				const kept = await putBlob(store(factoryCopy ? "progmem-before-rfoundry" : "progmem"), c.progmem);
 				if (c.analysis.codec) await putBlob(store("slot"), c7.slotBytes(C(), boardId(), c.analysis.codec));
 				await saveBundle();
 				say("saved", "ok", t(kept ? "flash.c7.check.saved_both" : "flash.c7.check.saved_download", { name: c.backupName }));
@@ -1003,7 +1005,18 @@ export function checkView() {
 			}
 		});
 		// the way to a codec: pick a file, or go on without one. Drawn again, with a fresh picker, under a pick that gave none
-		const action = () => d ? null : h("div", { class: "notice action" }, h("strong", {}, t("flash.c7.codec.action")), h("p", {}, codecActionText()), makePick(),
+		const dm36Recovery = boardId() === "dm36" && !d ? button(t("flash.dm36.saved_codec"), async () => {
+			try {
+				const dump = await getBlob(store("progmem-before-rfoundry"));
+				const codec = await backupCodec(dump, C(), boardId());
+				if (!codec) throw new Error(t("flash.dm36.choose_backup"));
+				c.fileCodec = codec;
+				await decideView();
+			} catch (error) {
+				fill(status, notice(error.message, "bad"), action());
+			}
+		}) : null;
+		const action = () => d ? null : h("div", { class: "notice action" }, h("strong", {}, t("flash.c7.codec.action")), h("p", {}, codecActionText()), dm36Recovery, makePick(),
 			h("p", { class: "small" }, h("a", { href: "#", onclick: async (e) => { e.preventDefault(); S().c7none = true; await decideView(); } }, t("flash.c7.codec.without"))));
 		fill(status, untriedOffer(c), action(),
 			d && d.mode === "none" ? noCodecNotice(c.analysis?.notRead) : null,
@@ -1023,6 +1036,7 @@ export function checkView() {
 	// Why no codec was found, and what to select instead. A stock radio whose codec is a build without a recipe is
 	// named, so the message says that the backup is fine and only the codec needs a file
 	function codecActionText() {
+		if (boardId() === "dm36") return t("flash.dm36.choose_backup");
 		if (viaIap()) return t(`flash.factory.codec_${factoryRoute(S().radio, S().data.fb).needs}`);
 		if (c.analysis?.notRead) return t("flash.c7.codec.action_stock");
 		if (!stockRadio()) return t("flash.c7.codec.action_text");
@@ -1349,7 +1363,7 @@ export function doneView() {
 		top.set({ led: "off", screen: "rfoundry" });
 		fill(status, 
 			h("dl", { class: "kv-list" }, h("dt", {}, t("flash.now.firmware")), h("dd", {}, p.git)),
-			notice(good ? t("flash.c7.done.ready") : t("flash.c7.done.no_codec"), good ? "ok" : "bad"), good ? null : ctx.helpLink(), good ? null : reportLine(),
+			notice(!wantCodec ? t("flash.c7.done.no_codec") : good ? t("flash.c7.done.ready") : t("flash.c7.done.no_codec"), !wantCodec ? "warn" : good ? "ok" : "bad"), good ? null : ctx.helpLink(), good ? null : reportLine(),
 			// a backup taken from a radio that ran RadioFoundry holds that RadioFoundry build, not the original firmware
 			c.backupSaved ? h("p", { class: "small muted" }, t(c.rfoundry ? "flash.c7.done.backup_kept_rfoundry" : "flash.c7.done.backup_kept")) : null,
 			// not asked of the radio: any STUB command parks RadioFoundry's codec until the next restart (platform stub_region, core/stubentry)
@@ -1534,6 +1548,12 @@ export function backupView() {
 
 // ---------------------------------------------------------------------------------------------------------------
 // restore task: the program memory from a backup (the application area and the codec slot; never the bootloader)
+
+export async function backupCodec(dump, config, board) {
+	if (!dump || dump.length !== c7.totalSize(config, board)) return null;
+	const codec = await c7.locateCodec(c7.lowPart(config, dump), config, board);
+	return codec && c7.codecMap(config, codec) ? codec : null;
+}
 
 export function hasC7Backup(bundle) {
 	return !!bundle?.parts.get("c7000-progmem");
