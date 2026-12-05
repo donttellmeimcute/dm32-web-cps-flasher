@@ -1,4 +1,4 @@
-Refresh the web catalog for DM-32UV YSF hotspot settings and DM-36 receive fixes.
+Sync the DM-32UV firmware and matching YSF editor after the DM-36 catalog update.
 
 MD-UV390 5W and 10W: uv390-1aa2257b
 DM32UV: v2026.12.05-cb302f90
