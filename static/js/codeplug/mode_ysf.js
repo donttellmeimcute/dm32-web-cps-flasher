@@ -30,14 +30,6 @@ function packCall(v, off, s) {
 
 // --- Conventional channel (2) ---
 
-export const isNarrow = (dt) => dt !== DT_VW;
-
-export function setYsfParam(params, key, value) {
-	const next = { ...params, [key]: value };
-	next.narrow = isNarrow(next.dt);
-	return next;
-}
-
 export function decodeConv(b) {
 	const f = u8(b, 0);
 	let rx = u8(b, 1);
@@ -46,7 +38,7 @@ export function decodeConv(b) {
 	const dt = f & DT_MASK;
 	return {
 		dt,
-		narrow: isNarrow(dt),
+		narrow: false,
 		rxDgid: rx,
 		txDgid: (t & TX_DGID_SET) !== 0 ? t & DGID_MAX : rx,
 		// a destination of all spaces or all zeros reads as ALL
@@ -58,7 +50,7 @@ export function encodeConv(p, prev = null) {
 	const v = grow(prev, 13);
 	const rx = p.rxDgid >= 0 && p.rxDgid <= DGID_MAX ? p.rxDgid : 0;
 	const dt = p.dt & DT_MASK;
-	v[0] = (v[0] & ~7) | dt | (isNarrow(dt) ? NARROW : 0);
+	v[0] = (v[0] & ~(DT_MASK | NARROW)) | dt;
 	v[1] = rx;
 	v[2] = p.txDgid === rx ? 0 : TX_DGID_SET | (p.txDgid & DGID_MAX);
 	packCall(v, 3, !p.dest || p.dest === DEST_ALL ? DEST_ALL : p.dest);
@@ -90,8 +82,7 @@ export const ysfKind = {
 	defaultTx: true,
 	recordFields: [],
 	flags: {},
-	newParams: () => ({ dt: DT_VD1, narrow: true, rxDgid: 0, txDgid: 0, dest: DEST_ALL }),
-	setParam: setYsfParam,
+	newParams: () => ({ dt: DT_VD1, narrow: false, rxDgid: 0, txDgid: 0, dest: DEST_ALL }),
 	decode: decodeConv,
 	encode: encodeConv,
 	fields: () => [
