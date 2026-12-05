@@ -15,7 +15,7 @@ SOURCE = Path(__file__).resolve().parent
 DM32_REPO = "https://github.com/donttellmeimcute/DM32-nxdn-p25.git"
 DM32_REV = "f72c12bdd51845379db373ddcb5a7e7f4395e67c"
 RADIOFOUNDRY_REV = "e89121e97a314f0ddd0475f848713ba10710d7db"
-VERSION = "v26.12b1"
+VERSION = "v26.12b2"
 SUBMODULES = ("cmsis-core", "cmsis-device-f4", "stm32f4xx-hal-driver", "tinyusb")
 MODES = {
     "FM", "DMR", "P25", "NXDN", "YSF", "M17", "DSTAR", "APRS", "MDC1200",
@@ -50,6 +50,7 @@ prepare(Path(sys.argv[1]), dstar=True)
     run("git", "submodule", "update", "--init", "--depth=1", "--jobs", str(jobs),
         *(f"third_party/{name}" for name in SUBMODULES), cwd=tree)
     run("git", "apply", SOURCE / "port.patch", cwd=tree)
+    run("git", "apply", SOURCE / "ysf-hotspot-profile.patch", cwd=tree)
     run("git", "fetch", "-q", "--depth=1", dm32, DM32_REV, cwd=tree)
 
     env = {name: value for name, value in os.environ.items()

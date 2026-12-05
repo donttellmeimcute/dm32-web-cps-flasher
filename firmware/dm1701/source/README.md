@@ -6,6 +6,8 @@ La imagen incluye FM, DMR (con Tier III), P25 fase 1 (con seguimiento troncal en
 
 El AT1846S carece de recepción AM aeronáutica y el DM-1701 carece de receptor de FM comercial. M17 usa Codec 2 de punto fijo para ajustarse a la RAM. Para M17 y D-STAR, el HR_C6000 aproxima los pulsos de transmisión con el filtro de DMR. La compilación omite la red USB, SFR y el hotspot de dúplex dividido para dejar memoria disponible. Conserva USB CDC para CPS y el hotspot convencional.
 
+YSF usa un canal de 12.5 kHz para V/D-1, DN, VW y Data FR. El selector muestra una sola opción YSF. Los canales guardados toman el perfil de desviación normal aunque se hayan programado como Narrow.
+
 ## Instalación
 
 1. Exporta el codeplug con el CPS y guarda el archivo de firmware de fábrica de tu DM-1701 para poder restaurarlo.
@@ -15,7 +17,7 @@ El AT1846S carece de recepción AM aeronáutica y el DM-1701 carece de receptor 
 
 ## Compilación
 
-Ejecuta estos comandos desde la raíz del flasher con Git, Python 3.11+, Make y Arm GNU Toolchain con newlib. La imagen de esta versión se compiló con GCC 14.2.1.
+Ejecuta estos comandos desde la raíz del flasher con Git, Python 3.11+, Make y Arm GNU Toolchain con newlib. La imagen de esta versión se compiló con Arm GNU Toolchain 14.3.Rel1.
 
 ```sh
 python3 firmware/dm1701/source/build.py --out dist/dm1701
@@ -23,6 +25,6 @@ cd dist/dm1701
 sha256sum --check SHA256SUMS
 ```
 
-La compilación usa DM32-nxdn-p25 en `f72c12bd`, RadioFoundry en `e89121e9` y el parche de este directorio. Los cambios de las pilas y el decodificador de punto fijo se adaptaron del port MD-UV390 de XE1POC. El enlazador limita la aplicación a los sectores 3–9. El empaquetado valida los rangos y excluye los sectores 10–11 del códec. [Parche del port](port.patch)
+La compilación usa DM32-nxdn-p25 en `f72c12bd`, RadioFoundry en `e89121e9` y los parches de este directorio. Los cambios de las pilas y el decodificador de punto fijo se adaptaron del port MD-UV390 de XE1POC. El enlazador limita la aplicación a los sectores 3–9. El empaquetado valida los rangos y excluye los sectores 10–11 del códec. [Parche del port](port.patch)
 
 [Fuente DM32-nxdn-p25](https://github.com/donttellmeimcute/DM32-nxdn-p25/tree/f72c12bdd51845379db373ddcb5a7e7f4395e67c) · [RadioFoundry](https://github.com/RadioFoundry/RadioFoundry/tree/e89121e97a314f0ddd0475f848713ba10710d7db) · [Port MD-UV390](https://github.com/donttellmeimcute/MD-UV390-firmware/tree/64dc6a14)
