@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { verify } from "../static/js/flasher/manifest.js";
-import { bootloaderModel, target } from "../static/js/flasher/c7000.js";
+import { bootloaderModel, decide, parseSlot, sigBytes, target } from "../static/js/flasher/c7000.js";
 
 import { backupCodec, voiceModes } from "../static/js/flasher/c7000ui.js";
-import { crc32, sha256 } from "../static/js/flasher/bytes.js";
+import { crc32, le32, sha256, u32le } from "../static/js/flasher/bytes.js";
 
 const data = (path) => readFile(new URL("../" + path, import.meta.url));
 const json = async (path) => JSON.parse(await data(path));
@@ -77,3 +77,39 @@ test("post-install voice mode list follows the selected firmware", () => {
 	assert.equal(voiceModes("FM,AM_RX,DMR,P25,NXDN,YSF,DSTAR,M17"), "FM, AM (RX), DMR, P25, NXDN, YSF, D-STAR, M17");
 	assert.equal(voiceModes("HOTSPOT_M17"), "");
 });
+
+for (const stock of dm36.c7000.profiles) {
+	test(`DM36 tag ${stock.tag} packs and reads back in the shipped firmware's RAM window`, async () => {
+		const c = structuredClone(registry.c7000);
+		const p = structuredClone(stock);
+		const m = structuredClone(Object.values(dm36.c7000.codec_maps).find(map => map.code.sha256 === p.code_sha256));
+		const code = new Uint8Array(p.code_len), tables = new Uint8Array(p.tables_len);
+		code.set(sigBytes(c));
+		for (const r of m.self_refs) code.set(le32(r.value), r.off);
+		for (const r of m.table_refs) code.set(le32(r.target), r.off);
+		p.code_sha256 = m.code.sha256 = await sha256(code);
+		p.tables_sha256 = m.table_windows[0].sha256 = await sha256(tables);
+		const expected = code.slice();
+		const tabRam = p.slot_tables_ram ?? p.tables_ram;
+		for (const r of m.table_refs) expected.set(le32(tabRam + r.target - p.tables_ram), r.off);
+		if (p.slot_tables_ram) p.slot_code_sha256 = await sha256(expected);
+		c.profiles = [p];
+		c.codec_maps = { [m.profile]: m };
+		const dump = new Uint8Array(c.progmem_size);
+		dump.set(code, m.code.flash - c.progmem_base);
+		dump.set(tables, m.table_windows[0].flash - c.progmem_base);
+		const got = await backupCodec(dump, c, "dm36");
+		const { slot } = await decide(c, "dm36", { flashCodec: got });
+		assert.deepEqual(got.code, code);
+		assert.deepEqual(slot.slice(c.slot_header, c.slot_header + code.length), expected);
+		assert.equal(u32le(slot, 28), tabRam);
+		assert.ok(tabRam >= c.boards.dm36.tables[0] && tabRam + tables.length <= c.boards.dm36.tables[1]);
+		assert.equal((await parseSlot(c, "dm36", slot)).tag, p.tag);
+		if (p.slot_tables_ram) {
+			assert.ok(p.tables_ram + tables.length > c.boards.dm36.tables[1]);
+			p.slot_code_sha256 = p.code_sha256;
+			assert.equal(await parseSlot(c, "dm36", slot), null);
+			await assert.rejects(decide(c, "dm36", { fileCodec: got }), /relocated codec/);
+		}
+	});
+}

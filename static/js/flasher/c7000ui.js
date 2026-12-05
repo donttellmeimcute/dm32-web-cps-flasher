@@ -19,15 +19,15 @@ import { h, t, notice, button, panel, progressBar, logBox, download, filePicker,
 import { hex, sha256, sleep } from "./bytes.js?v=c16ffd9bbf";
 import { SerialStream, Link, CableError, probe, serialSupported, serialApi, knownRadioPort, grantedPorts } from "./link.js?v=c16ffd9bbf";
 import { Stub, stubImages, univForBoard, StubError, DONE_LED, MEM, ROM_REPEAT, hasRomFlag } from "./stub.js?v=c16ffd9bbf";
-import * as c7 from "./c7000.js?v=5d5875b733";
-import { openVendorFile, describe as describeVendorFile, analysisCandidate, whyNot } from "./vendorfile.js?v=a89a3b4a5e";
+import * as c7 from "./c7000.js?v=368136dfde";
+import { openVendorFile, describe as describeVendorFile, analysisCandidate, whyNot } from "./vendorfile.js?v=cb0e34e218";
 import { pickProblem } from "./explain.js?v=c16ffd9bbf";
-import { upgradeSlot } from "./c7000v1.js?v=20f1a49ffe";
+import { upgradeSlot } from "./c7000v1.js?v=db2b38a2df";
 import { radioTop, hasNoScreen } from "./radiotop.js?v=c16ffd9bbf";
 import { putBlob, getBlob } from "./codecsave.js?v=c16ffd9bbf";
 import { makeBundle, describeFirmware, bundleName } from "./backup.js?v=c16ffd9bbf";
 import { register } from "./backends.js?v=c16ffd9bbf";
-import { makeStockRoutes, variantVerdict, noCodecNotice } from "./iapui.js?v=af33b77513";
+import { makeStockRoutes, variantVerdict, noCodecNotice } from "./iapui.js?v=37761d2ae5";
 import { confirmNoCodec } from "./nocodec.js?v=c16ffd9bbf";
 import { versionText, writable } from "./variant.js?v=c16ffd9bbf";
 import { Usmart, stockVersion, stockName } from "./usmart.js?v=c16ffd9bbf";
@@ -36,7 +36,7 @@ import { BfLoader } from "./bfloader.js?v=c16ffd9bbf";
 import { errorNotice, reportLine, reportButton } from "../report.js?v=c16ffd9bbf";
 import * as diag from "../diag.js?v=c16ffd9bbf";
 import { fromSerialInfo, isCh340 } from "./adapter.js?v=c16ffd9bbf";
-import * as crumbs from "./trail.js?v=609aacd439";
+import * as crumbs from "./trail.js?v=6d70cf1a47";
 
 // USB-serial chips found in programming cables (tools/serial_loader.py USB_SERIAL), for the port chooser
 export const CABLES = [0x0403, 0x1A86, 0x10C4, 0x067B].map((usbVendorId) => ({ usbVendorId }));
