@@ -24,7 +24,7 @@ test("DM-1701 experimental release has all compatible modes and preserves its co
 	assert.equal(manifest.image.sha256, release.sha256);
 	assert.equal(manifest.features, release.features);
 	const modes = new Set(manifest.features.split(","));
-	for (const mode of ["FM", "DMR", "P25", "NXDN", "YSF", "M17", "DSTAR", "APRS", "MDC1200",
+	for (const mode of ["FM", "DMR", "P25", "NXDN", "YSF", "M17", "DSTAR", "DSTAR_TX_EQ", "APRS", "MDC1200",
 		"CW", "MONITOR_SCAN", "RSSI_GRAPH", "SATELLITE_TLE", "P25_DES", "NXDN_SCRAMBLER"]) assert.ok(modes.has(mode), mode);
 	assert.ok(!modes.has("AM_RX") && !modes.has("BCAST_FM"));
 

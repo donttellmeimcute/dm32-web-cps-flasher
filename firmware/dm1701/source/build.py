@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 lyra XE1POC
 """Build and package the experimental DM-1701 firmware without AMBE."""
 
 import argparse
@@ -15,11 +16,17 @@ SOURCE = Path(__file__).resolve().parent
 DM32_REPO = "https://github.com/donttellmeimcute/DM32-nxdn-p25.git"
 DM32_REV = "f72c12bdd51845379db373ddcb5a7e7f4395e67c"
 RADIOFOUNDRY_REV = "e89121e97a314f0ddd0475f848713ba10710d7db"
-VERSION = "v26.12b2"
+VERSION = "v26.12b3"
+SHARED_ENHANCEMENTS_REV = "82dc0e338316430a7db650a18bfd5a26917e370d"
+PATCHES = (
+    "port.patch", "ysf-hotspot-profile.patch",
+    "black-orange-theme.patch", "dstar-tx-eq.patch",
+)
 SUBMODULES = ("cmsis-core", "cmsis-device-f4", "stm32f4xx-hal-driver", "tinyusb")
 MODES = {
     "FM", "DMR", "P25", "NXDN", "YSF", "M17", "DSTAR", "APRS", "MDC1200",
     "CW", "MONITOR_SCAN", "RSSI_GRAPH", "SATELLITE_TLE", "P25_DES", "NXDN_SCRAMBLER",
+    "DSTAR_TX_EQ", "UI_COLOR",
 }
 
 
@@ -49,8 +56,8 @@ prepare(Path(sys.argv[1]), dstar=True)
 """, tree, RADIOFOUNDRY_REV, cwd=dm32)
     run("git", "submodule", "update", "--init", "--depth=1", "--jobs", str(jobs),
         *(f"third_party/{name}" for name in SUBMODULES), cwd=tree)
-    run("git", "apply", SOURCE / "port.patch", cwd=tree)
-    run("git", "apply", SOURCE / "ysf-hotspot-profile.patch", cwd=tree)
+    for patch in PATCHES:
+        run("git", "apply", "--binary", SOURCE / patch, cwd=tree)
     run("git", "fetch", "-q", "--depth=1", dm32, DM32_REV, cwd=tree)
 
     env = {name: value for name, value in os.environ.items()
@@ -75,12 +82,21 @@ def main():
     parser.add_argument("--cross", default=os.environ.get("CROSS", "arm-none-eabi-"))
     parser.add_argument("--jobs", type=int, default=min(os.cpu_count() or 2, 8))
     parser.add_argument("--out", type=Path, default=Path("dist"))
+    parser.add_argument("--work", type=Path,
+                        help="Retain the prepared source and build files in this empty directory")
     args = parser.parse_args()
     compiler = shutil.which(f"{args.cross}gcc")
     if compiler is None:
         parser.error(f"{args.cross}gcc is missing")
     if args.jobs < 1:
         parser.error("--jobs must be positive")
+    if args.work is not None:
+        work = args.work.resolve()
+        work.mkdir(parents=True, exist_ok=True)
+        if any(work.iterdir()):
+            parser.error(f"{work} must be empty before the build")
+        build(work, args.out.resolve(), str(Path(compiler).absolute()), args.jobs)
+        return
     with TemporaryDirectory(prefix="dm1701-") as work:
         build(Path(work), args.out.resolve(), str(Path(compiler).absolute()), args.jobs)
 
