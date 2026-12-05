@@ -1,0 +1,5 @@
+Refresh the web catalog for the published D-STAR tone and Black/orange updates.
+
+MD-UV390 5W and 10W: uv390-1aa2257b
+DM36: dm36-bringup-cfb60c95
+DM1701: v26.12b3
