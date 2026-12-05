@@ -1,5 +1,6 @@
-Refresh the web catalog for the published D-STAR tone and Black/orange updates.
+Refresh the web catalog for DM-32UV YSF hotspot settings and DM-36 receive fixes.
 
 MD-UV390 5W and 10W: uv390-1aa2257b
-DM36: dm36-bringup-cfb60c95
+DM32UV: v2026.12.05-cb302f90
+DM36: dm36-bringup-840c67d6
 DM1701: v26.12b3
