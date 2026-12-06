@@ -1,8 +1,7 @@
 Sync the published DMR Tier III transmit fixes and their matching editor.
 
+DM32UV: v2026.12.06-46a1338e (all mode variants; CI 47591701435 passed)
 DM36: dm36-bringup-860ff29d
 MD-UV390 5W and 10W: uv390-b3150d30
 DM1701: v26.12b4
 MD9600 / RT90: v26.12b4
-
-DM32: automated release for 46a1338e is still packaging its mode variants.
