@@ -223,5 +223,6 @@
  "editor.problem.dstar_rpt_format": "Enter a callsign followed by its module letter, for example N0CALL B.",
  "editor.band.low_fm": "Receive-only FM (66–88 MHz). Select 12.5 kHz or 25 kHz under Bandwidth.",
  "editor.problem.listen_dmr_low_fm": "The 66–88 MHz band receives in FM. Set the mode to FM.",
- "editor.problem.listen_tx_low_fm": "The 66–88 MHz band is receive-only. Turn on RX Only."
+ "editor.problem.listen_tx_low_fm": "The 66–88 MHz band is receive-only. Turn on RX Only.",
+	"flash.dm36.choose_backup": "Select your pre-installation DM-36 backup ZIP or its program-memory.bin (DM36.NRFB.01.015, DM36.NRFB.01.020 or DM36.NRFB.01.026). The flasher checks the codec and tables. A backup taken after installing without AMBE cannot supply the missing codec."
 }

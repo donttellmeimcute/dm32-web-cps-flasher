@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { verify } from "../static/js/flasher/manifest.js";
-import { bootloaderModel, decide, parseSlot, sigBytes, target } from "../static/js/flasher/c7000.js";
+import { analyze, bootloaderModel, codecFromFile, decide, parseSlot, sigBytes, target } from "../static/js/flasher/c7000.js";
 
 import { backupCodec, voiceModes } from "../static/js/flasher/c7000ui.js";
 import { crc32, le32, sha256, u32le } from "../static/js/flasher/bytes.js";
@@ -17,6 +17,8 @@ const catalog = await json("data/releases.json");
 const board = radios.radios.find((r) => r.id === "dm36");
 Object.assign(registry.boards, dm36.boards);
 Object.assign(registry.c7000.boards, dm36.c7000.boards);
+registry.c7000.profiles.push(...dm36.c7000.profiles);
+Object.assign(registry.c7000.codec_maps, dm36.c7000.codec_maps);
 
 test("DM36 has a checked experimental image and keeps the bootloader and codec slot outside its write", async () => {
 	assert.equal(board.flash.experimental, true);
@@ -113,3 +115,48 @@ for (const stock of dm36.c7000.profiles) {
 		}
 	});
 }
+
+// The factory dump belongs to the radio owner and is never a repository fixture.
+// DM36_NRFB_015_DUMP=/path/to/program-memory.bin node --test generator/dm36-release.test.mjs
+test("DM36 NRFB.01.015 factory backup installs its own codec and survives a readback", {
+	skip: !process.env.DM36_NRFB_015_DUMP && "set DM36_NRFB_015_DUMP to a local factory backup",
+}, async () => {
+	const program = new Uint8Array(await readFile(process.env.DM36_NRFB_015_DUMP));
+	const originalSha = await sha256(program);
+	const c = registry.c7000;
+	assert.equal(program.length, c.boards.dm36.progmem_size);
+	assert.equal(bootloaderModel(c, program), "dm36");
+	const found = await analyze(program, c, "dm36");
+	assert.equal(found.firmware, "stock");
+	assert.equal(found.otherCodec, false);
+	assert.equal(found.codec.profile.tag, 15);
+	assert.equal(found.codec.codeAddr, 0xc5ca8);
+	assert.equal(found.codec.tablesAddr, 0x714ac);
+	assert.equal(found.codec.codeSha, "6be78673da8da146f9f495fce15b69a2f8b7345081f2822a1daf8d5493809ed8");
+	const picked = await codecFromFile(program, c, "dm36");
+	assert.deepEqual(picked.code, found.codec.code);
+	assert.deepEqual(picked.tables, found.codec.tables);
+	const install = await decide(c, "dm36", { flashCodec: found.codec });
+	assert.equal(install.mode, "write");
+	assert.equal(install.tag, 15);
+	assert.deepEqual((await decide(c, "dm36", { fileCodec: picked })).slot, install.slot);
+	assert.equal((await parseSlot(c, "dm36", install.slot)).tag, 15);
+	// Exercise the exact published image's write range, without opening a device.
+	const release = catalog.releases.find(r => r.board === "dm36");
+	const [start, bytes] = target(c, "dm36", await data(release.image), install.slot);
+	const after = program.slice();
+	after.set(bytes, start);
+	assert.equal(start, 0xc000);
+	assert.deepEqual(after.slice(0, start), program.slice(0, start));
+	const readback = await analyze(after, c, "dm36");
+	assert.equal(readback.firmware, "rfoundry");
+	assert.equal(readback.slot.tag, 15);
+	assert.equal((await decide(c, "dm36", { slotInFlash: readback.slotBytes })).mode, "keep");
+	assert.equal(await backupCodec(program, c, "dm32"), null);
+	for (const at of [found.codec.codeAddr + 0x500, found.codec.tablesAddr + found.codec.tables.length - 1]) {
+		const damaged = program.slice();
+		damaged[at] ^= 1;
+		assert.equal(await backupCodec(damaged, c, "dm36"), null);
+	}
+	assert.equal(await sha256(program), originalSha);
+});

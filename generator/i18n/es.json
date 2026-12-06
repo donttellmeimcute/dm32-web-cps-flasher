@@ -223,5 +223,6 @@
  "editor.problem.dstar_rpt_format": "Escribe el indicativo seguido de la letra del módulo, por ejemplo N0CALL B.",
  "editor.band.low_fm": "FM de solo recepción (66–88 MHz). Selecciona 12.5 kHz o 25 kHz en Ancho de banda.",
  "editor.problem.listen_dmr_low_fm": "La banda de 66–88 MHz recibe en FM. Cambia el modo a FM.",
- "editor.problem.listen_tx_low_fm": "La banda de 66–88 MHz es de solo recepción. Activa Solo RX."
+ "editor.problem.listen_tx_low_fm": "La banda de 66–88 MHz es de solo recepción. Activa Solo RX.",
+	"flash.dm36.choose_backup": "Selecciona el ZIP del DM-36 previo a la instalación o su program-memory.bin (DM36.NRFB.01.015, DM36.NRFB.01.020 o DM36.NRFB.01.026). Se verifican el códec y las tablas. Un respaldo posterior a una instalación sin AMBE no contiene el códec perdido."
 }
