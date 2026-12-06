@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: MIT
+// Copyright (c) 2026 lyra XE1POC (changes)
 
 const modules = [
 	["p25", "P25"], ["nxdn", "NXDN"], ["ysf", "YSF (System Fusion)"], ["m17", "M17"],
 	["dstar", "D-STAR"], ["aprs", "APRS"], ["mdc1200", "MDC-1200"], ["rssi-graph", "RSSI"],
-	["monitor-scan", "Monitor Scan", true], ["cw", "CW", true], ["satellite", "Satellite", true],
+	["monitor-scan", "Frequency Scan", true], ["cw", "Morse", true], ["satellite", "Satellite", true],
 ];
 
 const feature = (id) => id === "satellite" ? "SATELLITE_TLE" : id.toUpperCase().replaceAll("-", "_");
 const featureSet = (value) => new Set(Array.isArray(value) ? value : String(value ?? "").split(","));
 
-// Old firmware doesn't know these options. Updates keep a tool on only when
-// the connected build reports it on. New custom selections leave experimental modules off.
+// A new installation includes the two signal tools. A custom upgrade preserves
+// the exact switches reported by its image, including explicitly omitted tools.
 export function moduleOmissions(off, features) {
+	if (off === undefined && features === undefined) return new Set(["satellite"]);
 	const disabled = featureSet(off);
 	const enabled = featureSet(features);
 	return new Set(modules
@@ -45,9 +47,9 @@ export function customFirmwareRelease(releases, omitted) {
 
 export function localBuildCommand(omitted) {
 	const command = ["python3 tools/build_current.py"];
-	for (const [id, , experimental] of modules) {
-		if (experimental && !omitted.has(id)) command.push(`--with ${id}`);
-		if (!experimental && omitted.has(id)) command.push(`--without ${id}`);
+	for (const [id] of modules) {
+		if (id === "satellite" && !omitted.has(id)) command.push(`--with ${id}`);
+		if (id !== "satellite" && omitted.has(id)) command.push(`--without ${id}`);
 	}
 	return command.join(" ");
 }

@@ -66,7 +66,7 @@ shutil.copy(os.path.join(HERE, "build_dm32.py"), os.path.join(SITE, "build_dm32.
 shutil.copy(os.path.join(HERE, "..", "estadisticas", "index.html"), os.path.join(SITE, "templates", "visit-stats.html"))
 
 # Site-specific assets copied into the scratch tree before generation.
-for rel in ("img/lyra.png", "img/favicon-lyra.png", "css/tokens.css", "css/site.css", "js/visit-counter.js"):
+for rel in ("img/lyra.png", "img/favicon-lyra.png", "css/tokens.css", "css/site.css", "js/visit-counter.js", "js/flasher/custommodes.js"):
 	shutil.copy(os.path.join(HERE, "..", "static", rel), os.path.join(SITE, "static", rel))
 
 # the codeplug editor's practice radio is a DM-32UV (the only radio in radios.json here)
