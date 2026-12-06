@@ -1,0 +1,1077 @@
+diff --git a/boards/md9600/config.mk b/boards/md9600/config.mk
+--- a/boards/md9600/config.mk
++++ b/boards/md9600/config.mk
+@@ -67,3 +67,6 @@
+ # The maximal configuration leaves the other languages and their fonts (about 110 KB) out of its flash check.
+ CONFIG_RX_EXT ?= n
+ BOARD_NOT_WRITTEN += RX_EXT	# no receive range in its chip documents (a PLL and an IF chain, no single receiver chip)
++
++# Legacy ARC4 on P25 Phase 1 channels.
++CONFIG_P25_ADP ?= $(CONFIG_P25)
+diff --git a/config/features.mk b/config/features.mk
+--- a/config/features.mk
++++ b/config/features.mk
+@@ -344,6 +344,7 @@
+ # channel grants followed, and where the system allows it registration, voice requests and transmit on the grant
+ # (core/p25/p25_follow.c, docs/spec/p25-trunking.md). Needs P25
+ CONFIG_P25_TRUNK ?= $(CONFIG_P25)
++CONFIG_P25_ADP ?= n
+ # the GPS status screen: satellites on a sky plot and signal bars, fix quality, grid locator (core/position/nmea_sky.c,
+ # core/ui/ui_gps.c, docs/spec/position.md 3). Needs GPS; off, Tools > Position is a page of text
+ CONFIG_GPS_SKY ?= $(CONFIG_GPS)
+@@ -355,7 +356,7 @@
+ 
+ FEATURES := USB_SERIAL_REQUEST FM SUBTONE DMR DMR_PRIVACY DMR_AES DMR_TALKER_ALIAS DMR_GPS DMR_SMS DMR_TMS DMR_ARS DMR_LRRP DMR_SIGNALING DMR_EMERGENCY DMR_ROAMING DMR_TRUNK DMR_TRUNK_TX DMR_TRUNK_SUPL DMR_TRUNK_GW VOICE_CAPTURE DMR_IP_GATEWAY ZONE_SHARE DMR_UDP_COMPRESS NET_TCP NET_KISS NET_HTTP NET_HTTP_GZIP NET_WEBCTL NET_RIGCTL NET_APRSIS NET_USRP MDNS TFTP TFTP_IDDB IDDB_COMPACT DMR_CONTROL_STATION SNMP SFR SFR_DUALPATH_RX SFR_CWID TASK_STACKS \
+ 	USB HOSTLINK USB_NETWORK NET_PPP HOTSPOT HOTSPOT_SPLIT DEBUGLINK DEBUGLINK_DMRIP CPS_OPENFW CPS_FAST VFO VFO_FM VFO_DMR DIAG BACKLIGHT_TEST FONT_XL FONT_AA FONT_BIG LANG_ES LANG_IT LANG_FR LANG_ZH CJK_GLYPHS LANG_DEFAULT_ES LANG_DEFAULT_IT LANG_DEFAULT_FR LANG_DEFAULT_ZH UI_COLOR UI_SETTINGS SCAN DUAL_WATCH BEEP SIG_TONES FM_TX_TONES DTMF \
+-	RX_EXT VOX REF_TRIM BATTERY_SAVE VIBRATE GPS AUDIO_PROBE STUB_ENTRY NAND_STORAGE CRASH_LOG CRASH_SCREEN CRASH_REPORT WATCHDOG SUPPORT_INFO FAULT_TRACE AM_RX BCAST_FM APRS APRS_AFSK APRS_DMR APRS_RX APRS_IGATE GPS_SKY SATELLITE_TLE KEY_ASSIGN CHANNEL_LIST CHANNEL_EDIT ZONE_EDIT CONTACT_EDIT VOLUME_BAR P25 P25_TRUNK NXDN NXDN_SCRAMBLER AIR_RAW MBE2400
++	RX_EXT VOX REF_TRIM BATTERY_SAVE VIBRATE GPS AUDIO_PROBE STUB_ENTRY NAND_STORAGE CRASH_LOG CRASH_SCREEN CRASH_REPORT WATCHDOG SUPPORT_INFO FAULT_TRACE AM_RX BCAST_FM APRS APRS_AFSK APRS_DMR APRS_RX APRS_IGATE GPS_SKY SATELLITE_TLE KEY_ASSIGN CHANNEL_LIST CHANNEL_EDIT ZONE_EDIT CONTACT_EDIT VOLUME_BAR P25 P25_TRUNK P25_ADP NXDN NXDN_SCRAMBLER AIR_RAW MBE2400
+ 
+ # The panel's width in pixels: the display class the board's board.toml names (hardware.gallery = "160x128", the width
+ # first). Empty when it names none, which counts as a narrow panel
+diff --git a/core/config.h b/core/config.h
+--- a/core/config.h
++++ b/core/config.h
+@@ -357,6 +357,9 @@
+ #endif
+ // P25 trunked: the codec of its systems and channels (docs/spec/p25-codeplug.md 3), the control channel decoded, voice
+ // channel grants followed and, where the system allows it, registration and transmit on a grant (core/p25/p25_follow.c)
++#ifndef CONFIG_P25_ADP
++#define CONFIG_P25_ADP 0
++#endif
+ #ifndef CONFIG_P25_TRUNK
+ #define CONFIG_P25_TRUNK		0
+ #endif
+diff --git a/core/crypto/arc4.h b/core/crypto/arc4.h
+new file mode 100644
+--- /dev/null
++++ b/core/crypto/arc4.h
+@@ -0,0 +1,38 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2026 lyra XE1POC
++#ifndef RFOUNDRY_ARC4_H
++#define RFOUNDRY_ARC4_H
++
++#include <stdint.h>
++
++// Generate a slice of the ARC4-drop256 stream. The caller supplies the protocol's key/MI layout.
++static inline void arc4_drop256(const uint8_t *seed, unsigned seed_len, unsigned skip,
++                                uint8_t *out, unsigned length)
++{
++	uint8_t s[256], j = 0;
++	for (unsigned i = 0; i < sizeof s; i++)
++		s[i] = (uint8_t)i;
++	for (unsigned i = 0, k = 0; i < sizeof s; i++) {
++		uint8_t x = s[i];
++		j = (uint8_t)(j + x + seed[k]);
++		s[i] = s[j];
++		s[j] = x;
++		if (++k == seed_len)
++			k = 0;
++	}
++	j = 0;
++	unsigned discard = 256u + skip;
++	for (unsigned n = 0; n < discard + length; n++) {
++		uint8_t i = (uint8_t)(n + 1), x = s[i];
++		j = (uint8_t)(j + x);
++		uint8_t y = s[j];
++		s[i] = y;
++		s[j] = x;
++		if (n >= discard)
++			*out++ = s[(uint8_t)(x + y)];
++	}
++	volatile uint8_t *wipe = s;
++	for (unsigned i = 0; i < sizeof s; i++)
++		wipe[i] = 0;
++}
++#endif
+diff --git a/core/hostlink/build_info.c b/core/hostlink/build_info.c
+--- a/core/hostlink/build_info.c
++++ b/core/hostlink/build_info.c
+@@ -25,10 +25,15 @@
+ const char *build_start_now(void) { return lang_code(lang_find(0)); }
+ 
+ // The air-framed modes, each only where the board runs it (build_modes_now)
++#if CONFIG_P25_ADP
++#define P25_ADP_FEATURE "P25_ADP,"
++#else
++#define P25_ADP_FEATURE ""
++#endif
+ #if CONFIG_P25_TRUNK
+-#define P25_FEATURES	"P25,P25_TRUNK,"
++#define P25_FEATURES	"P25,P25_TRUNK," P25_ADP_FEATURE
+ #elif CONFIG_P25
+-#define P25_FEATURES	"P25,"
++#define P25_FEATURES	"P25," P25_ADP_FEATURE
+ #endif
+ #if CONFIG_P25 && CONFIG_NXDN
+ static const char modes_both[] = P25_FEATURES "NXDN,";
+diff --git a/core/p25/p25.h b/core/p25/p25.h
+--- a/core/p25/p25.h
++++ b/core/p25/p25.h
+@@ -1,5 +1,6 @@
+ // SPDX-License-Identifier: MIT
+ // Copyright (c) 2026 The RadioFoundry Authors
++// Copyright (c) 2026 lyra XE1POC (changes)
+ // P25 Phase 1 (TIA-102.BAAA-A, the FDMA common air interface) at the frame level: the data units of a conventional
+ // voice call as they are on air, their fields and their FEC. docs/spec/p25.md.
+ //
+@@ -13,6 +14,13 @@
+ 
+ #include "../config.h"
+ #include "../air/air_framer.h"
++#if CONFIG_P25_ADP
++#include "p25_adp.h"
++#define P25_MI_CIPHER_BYTES 8
++uint8_t p25_cipher_key_bytes(uint8_t alg);
++void p25_mi_next(uint8_t mi[P25_MI_CIPHER_BYTES]);
++bool p25_mi_valid(const uint8_t mi[P25_MI_CIPHER_BYTES]);
++#endif
+ 
+ // Data unit IDs (table 8-4)
+ #define P25_DUID_HDU		0x0
+@@ -57,6 +65,7 @@
+ #define P25_ES_BYTES		12	// MI 9, ALGID 1, KID 2
+ #define P25_HDR_BYTES		15	// MI 9, MFID 1, ALGID 1, KID 2, TGID 2
+ #define P25_ALGID_CLEAR		0x80
++#define P25_ALGID_ADP		0xAA
+ 
+ // The unit's length in symbols for a data unit ID; 0 for one whose length is not fixed (a packet) or not known
+ uint16_t p25_unit_syms(uint8_t duid);
+@@ -105,6 +114,7 @@
+ // Link control words of conventional voice (5.5): a group call (LCF 0x00) and a unit to unit call (LCF 0x03)
+ #define P25_LCF_GROUP		0x00
+ #define P25_LCF_UNIT		0x03
++#define P25_SERVICE_ENCRYPTED	0x40
+ #define P25_TGID_EVERYONE	0xFFFFu	// the talk group every radio takes
+ typedef struct {
+ 	uint8_t lcf;
+@@ -129,6 +139,7 @@
+ 	uint16_t nsyms;
+ 	const uint8_t *air;	// the unit as received, valid during the callback
+ } p25_rx_unit_t;
++
+ // An LDU1's or TDULC's link control names a blocked system (p25_wacn_no_tx, p25_sysid_no_tx): the network status
+ // broadcast's WACN or system ID, or the RFSS status broadcast's system ID (TIA-102.AABF-D 7.3.16, 7.3.17, 7.3.28:
+ // LCO 35, 36 or 41, standard format, not protected). False for another unit or link control, or one undecodable
+@@ -162,8 +173,10 @@
+ 	bool have_lc;		// lc is from the air (the header alone gives only a talk group, in lc.tgid)
+ 	p25_lc_t lc;
+ 	bool have_alg;		// algid and kid are from the air
+-	uint8_t algid;		// P25_ALGID_CLEAR, or the call is encrypted: its voice is not handed on
++	uint8_t algid;		// P25_ALGID_CLEAR, or the call is encrypted: its voice is not handed on unless decrypt
+ 	uint16_t kid;
++	bool decrypt;		// the algorithm, key id and message indicator are known: the call layer
++				// hands its voice on decrypted (CONFIG_P25_ADP)
+ 	int16_t rssi_dbm;
+ } p25_call_t;
+ 
+@@ -192,10 +205,22 @@
+ 	bool active;
+ 	p25_call_t call;
+ 	p25_call_stats_t stats;
++#if CONFIG_P25_ADP
++	const uint8_t *enc_key;	// key for calls that match the algorithm and KID, or NULL
++	uint16_t enc_kid;
++	uint8_t enc_alg;
++	uint8_t mi[P25_MI_CIPHER_BYTES];	// the indicator of the voice superframe in hand
++	bool mi_valid;
++	p25_adp_t adp;		// the keystream of the LDU in hand
++#endif
+ } p25_call_rx_t;
+ 
+ // nac as p25_rx_init. Hand &c->rx to air_framer_init as the mode's context
+ void p25_call_rx_init(p25_call_rx_t *c, uint16_t nac, const p25_call_sink_t *sink, void *ctx);
++#if CONFIG_P25_ADP
++// The key for calls with this algorithm and key id, valid while set. NULL keeps them muted.
++void p25_call_rx_set_key(p25_call_rx_t *c, const uint8_t *key, uint16_t kid, uint8_t alg);
++#endif
+ 
+ // Transmit: header, LDU1 and LDU2 in turn, a terminator. The units go out symbol by symbol as their voice frames
+ // come in, so the voice is on air a frame or two after the encoder made it
+@@ -209,9 +234,21 @@
+ 	bool ending;
+ 	uint16_t nsyms, ready, sent;	// of the unit in hand: its length, how far it is final, how far it went out
+ 	uint8_t unit[P25_UNIT_BYTES_MAX];
++#if CONFIG_P25_ADP
++	const uint8_t *enc_key;	// the call is encrypted with this key (NULL: clear)
++	uint16_t enc_kid;
++	uint8_t enc_alg;
++	uint8_t mi[P25_MI_CIPHER_BYTES];	// the indicator of the voice superframe in hand
++	p25_adp_t adp;		// its keystream
++#endif
+ } p25_call_tx_t;
+ 
+ void p25_call_tx_begin(p25_call_tx_t *t, uint16_t nac, const p25_lc_t *lc, uint8_t ss);
++#if CONFIG_P25_ADP
++// An encrypted call uses a supported algorithm and key id in the HDU and in every LDU2. The key stays valid for the call.
++void p25_call_tx_begin_enc(p25_call_tx_t *t, uint16_t nac, const p25_lc_t *lc, uint8_t ss, const uint8_t *key,
++			   uint16_t kid, uint8_t alg, const uint8_t mi[P25_MI_CIPHER_BYTES]);
++#endif
+ // The symbols that can go out now: n of t->unit from symbol *first. 0: waiting for a voice frame, or done
+ uint16_t p25_call_tx_ready(const p25_call_tx_t *t, uint16_t *first);
+ // n of them went out
+diff --git a/core/p25/p25_adp.h b/core/p25/p25_adp.h
+new file mode 100644
+--- /dev/null
++++ b/core/p25/p25_adp.h
+@@ -0,0 +1,37 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2026 lyra XE1POC
++#ifndef RFOUNDRY_P25_ADP_H
++#define RFOUNDRY_P25_ADP_H
++
++#include "crypto/arc4.h"
++#include <stdbool.h>
++#include <string.h>
++
++#define P25_ADP_KEY_BYTES 5
++// Nine 11-byte IMBE words with a two-byte low-speed data interval before the ninth.
++#define P25_ADP_LDU_BYTES 101
++typedef struct {
++	uint8_t mask[P25_ADP_LDU_BYTES];
++	uint8_t pos;
++} p25_adp_t;
++
++static inline void p25_adp_start(p25_adp_t *s, const uint8_t *key, const uint8_t *mi, bool ldu2)
++{
++	uint8_t seed[P25_ADP_KEY_BYTES + 8];
++	memcpy(seed, key, P25_ADP_KEY_BYTES);
++	memcpy(seed + P25_ADP_KEY_BYTES, mi, 8);
++	arc4_drop256(seed, sizeof seed, 11u + (ldu2 ? P25_ADP_LDU_BYTES : 0u), s->mask, sizeof s->mask);
++	s->pos = 0;
++	volatile uint8_t *wipe = seed;
++	for (unsigned i = 0; i < sizeof seed; i++)
++		wipe[i] = 0;
++}
++
++static inline void p25_adp_voice(p25_adp_t *s, uint8_t voice[11], bool after_lsd)
++{
++	if (after_lsd)
++		s->pos += 2;
++	for (unsigned i = 0; i < 11; i++)
++		voice[i] ^= s->mask[s->pos++];
++}
++#endif
+diff --git a/core/p25/p25_call.c b/core/p25/p25_call.c
+--- a/core/p25/p25_call.c
++++ b/core/p25/p25_call.c
+@@ -1,5 +1,6 @@
+ // SPDX-License-Identifier: MIT
+ // Copyright (c) 2026 The RadioFoundry Authors
++// Copyright (c) 2026 lyra XE1POC (changes)
+ // A conventional P25 voice call (p25.h): on receive, the units of p25_rx.c become a call with its fields and its
+ // voice frames in order; on transmit, the units are built and released symbol by symbol. Clause numbers are
+ // TIA-102.BAAA-A's.
+@@ -18,7 +19,60 @@
+ 	c->call.rssi_dbm = u->rssi_dbm;
+ 	c->active = true;
+ 	c->stats.calls++;
+-}
++#if CONFIG_P25_ADP
++	c->mi_valid = false;
++#endif
++}
++
++#if CONFIG_P25_ADP
++uint8_t p25_cipher_key_bytes(uint8_t alg)
++{
++	return alg == P25_ALGID_ADP ? P25_ADP_KEY_BYTES : 0;
++}
++
++bool p25_mi_valid(const uint8_t mi[P25_MI_CIPHER_BYTES])
++{
++	uint8_t any = 0;
++	for (unsigned i = 0; i < P25_MI_CIPHER_BYTES; i++)
++		any |= mi[i];
++	return any != 0;
++}
++
++void p25_mi_next(uint8_t mi[P25_MI_CIPHER_BYTES])
++{
++	uint64_t n = 0;
++
++	for (unsigned i = 0; i < 8; i++)
++		n = (n << 8) | mi[i];
++	for (unsigned i = 0; i < 64; i++)
++		n = (n << 1) | (((n >> 63) ^ (n >> 61) ^ (n >> 45) ^ (n >> 37) ^ (n >> 26) ^ (n >> 14)) & 1u);
++	for (unsigned i = 0; i < 8; i++)
++		mi[i] = (uint8_t)(n >> (56 - i * 8));
++}
++
++// The received algorithm and key ID must match the configured key, with the MI already known.
++static bool decrypt_ready(const p25_call_rx_t *c)
++{
++	return c->enc_key != NULL && c->call.have_alg && c->call.algid == c->enc_alg && c->call.kid == c->enc_kid &&
++	       c->mi_valid;
++}
++
++void p25_call_rx_set_key(p25_call_rx_t *c, const uint8_t *key, uint16_t kid, uint8_t alg)
++{
++	c->enc_key = p25_cipher_key_bytes(alg) ? key : NULL;
++	c->enc_kid = kid;
++	c->enc_alg = alg;
++}
++
++// HDU gives the first superframe's indicator; each LDU2 gives the following superframe's.
++static void mi_take(p25_call_rx_t *c, const uint8_t *mi)
++{
++	if (!c->mi_valid || memcmp(c->mi, mi, P25_MI_CIPHER_BYTES) != 0) {
++		memcpy(c->mi, mi, P25_MI_CIPHER_BYTES);
++		c->mi_valid = p25_mi_valid(c->mi);
++	}
++}
++#endif
+ 
+ static void call_end(p25_call_rx_t *c)
+ {
+@@ -34,6 +88,10 @@
+ 	p25_call_rx_t *c = ctx;
+ 	uint8_t buf[P25_HDR_BYTES];
+ 	bool fresh = false, changed = false;
++#if CONFIG_P25_ADP
++	uint8_t next_mi[P25_MI_CIPHER_BYTES];
++	bool have_next = false;
++#endif
+ 
+ 	c->stats.units++;
+ 	if (p25_unit_sys_no_tx(u))
+@@ -54,6 +112,10 @@
+ 			c->call.kid = (uint16_t)(buf[11] << 8 | buf[12]);
+ 			c->call.lc.mfid = buf[9];
+ 			c->call.lc.tgid = (uint16_t)(buf[13] << 8 | buf[14]);
++#if CONFIG_P25_ADP
++			if (p25_cipher_key_bytes(c->call.algid))
++				mi_take(c, buf);	// the first superframe's indicator
++#endif
+ 		}
+ 		break;
+ 	case P25_DUID_LDU1:
+@@ -73,6 +135,11 @@
+ 					changed = true;
+ 				c->call.lc = lc;
+ 				c->call.have_lc = true;
++				if (!c->call.have_alg && (raw[2] & P25_SERVICE_ENCRYPTED)) {
++					// A late LDU1 can announce encryption but cannot identify the algorithm until LDU2.
++					c->call.algid = 0;
++					changed = true;
++				}
+ 			}
+ 		} else {
+ 			uint8_t es[P25_ES_BYTES];
+@@ -82,11 +149,21 @@
+ 			} else {
+ 				uint16_t kid = (uint16_t)(es[10] << 8 | es[11]);
+ 
+-				if (!c->call.have_alg || es[9] != c->call.algid || kid != c->call.kid)
++				if (!c->call.have_alg || es[9] != c->call.algid || kid != c->call.kid) {
+ 					changed = true;
++#if CONFIG_P25_ADP
++					c->mi_valid = false;
++#endif
++				}
+ 				c->call.have_alg = true;
+ 				c->call.algid = es[9];
+ 				c->call.kid = kid;
++#if CONFIG_P25_ADP
++				if (p25_cipher_key_bytes(es[9])) {
++					memcpy(next_mi, es, sizeof next_mi);
++					have_next = true;
++				}
++#endif
+ 			}
+ 		}
+ 		break;
+@@ -99,6 +176,12 @@
+ 	}
+ 	if (u->rssi_dbm)
+ 		c->call.rssi_dbm = u->rssi_dbm;
++#if CONFIG_P25_ADP
++	if (c->call.decrypt != decrypt_ready(c)) {
++		c->call.decrypt = decrypt_ready(c);
++		changed = true;
++	}
++#endif
+ 	if (fresh) {
+ 		if (c->sink->start)
+ 			c->sink->start(&c->call, c->ctx);
+@@ -109,12 +192,27 @@
+ 		return;
+ 	// Encrypted voice decodes to noise: it stays here. (A late entry learns the algorithm with its first LDU2;
+ 	// an LDU1 before that is taken as clear, as a call without encryption sync is)
+-	if (c->call.algid != P25_ALGID_CLEAR)
+-		return;
++#if CONFIG_P25_ADP
++	bool encrypted = false;
++#endif
++	if (c->call.algid != P25_ALGID_CLEAR) {
++#if CONFIG_P25_ADP
++		if (!c->call.decrypt)
++			goto next_sync;
++		p25_adp_start(&c->adp, c->enc_key, c->mi, u->duid == P25_DUID_LDU2);
++		encrypted = true;
++#else
++		return;
++#endif
++	}
+ 	for (uint8_t n = 0; n < P25_VOICE_FRAMES; n++) {
+ 		uint8_t imbe[P25_IMBE_BYTES];
+ 		int errs = p25_ldu_voice_get(u->air, n, imbe);
+ 
++#if CONFIG_P25_ADP
++		if (encrypted)
++			p25_adp_voice(&c->adp, imbe, n == P25_VOICE_FRAMES - 1);
++#endif
+ 		c->stats.voice++;
+ 		c->stats.voice_bits += (uint32_t)P25_VOICE_ERRS_TOTAL(errs);
+ 		if (P25_VOICE_ERRS_BAD(errs))
+@@ -122,6 +220,13 @@
+ 		if (c->sink->voice)
+ 			c->sink->voice(imbe, (uint8_t)errs, c->ctx);
+ 	}
++#if CONFIG_P25_ADP
++next_sync:
++	if (have_next)
++		mi_take(c, next_mi);
++	else if (encrypted && u->duid == P25_DUID_LDU2)
++		p25_mi_next(c->mi);		// the next LDU1 and LDU2 use the next indicator
++#endif
+ }
+ 
+ static void on_lost(void *ctx)
+@@ -147,9 +252,17 @@
+ 	t->sent = 0;
+ 	t->nvoice = 0;
+ 	if (state == TX_HDU) {
+-		uint8_t hdr[P25_HDR_BYTES] = { 0 };	// no message indicator: clear voice
++		uint8_t hdr[P25_HDR_BYTES] = { 0 };	// clear voice: no message indicator
+ 
+ 		hdr[10] = P25_ALGID_CLEAR;
++#if CONFIG_P25_ADP
++		if (t->enc_key != NULL) {
++			memcpy(hdr, t->mi, P25_MI_CIPHER_BYTES);	// (the ninth octet of the indicator is 0)
++			hdr[10] = t->enc_alg;
++			hdr[11] = (uint8_t)(t->enc_kid >> 8);
++			hdr[12] = (uint8_t)t->enc_kid;
++		}
++#endif
+ 		hdr[13] = (uint8_t)(t->tgid >> 8);
+ 		hdr[14] = (uint8_t)t->tgid;
+ 		t->nsyms = t->ready = P25_HDU_SYMS;
+@@ -165,13 +278,32 @@
+ 		p25_unit_begin(t->unit, t->nsyms, t->nac, state == TX_LDU1 ? P25_DUID_LDU1 : P25_DUID_LDU2, t->ss);
+ 		if (state == TX_LDU1) {
+ 			p25_ldu_lc_put(t->unit, t->lc);
++#if CONFIG_P25_ADP
++			if (t->enc_key != NULL)
++				p25_adp_start(&t->adp, t->enc_key, t->mi, false);
++#endif
+ 		} else {
+ 			uint8_t es[P25_ES_BYTES] = { 0 };
+ 
+ 			es[9] = P25_ALGID_CLEAR;
++#if CONFIG_P25_ADP
++			if (t->enc_key != NULL) {
++				memcpy(es, t->mi, P25_MI_CIPHER_BYTES);
++				p25_mi_next(es);	// synchronization for the following superframe
++				es[9] = t->enc_alg;
++				es[10] = (uint8_t)(t->enc_kid >> 8);
++				es[11] = (uint8_t)t->enc_kid;
++				p25_adp_start(&t->adp, t->enc_key, t->mi, true);
++			}
++#endif
+ 			p25_ldu_es_put(t->unit, es);
+ 		}
+-		p25_ldu_lsd_put(t->unit, lsd);
++#if CONFIG_P25_ADP
++		if (t->enc_key && t->enc_alg == P25_ALGID_ADP)
++			p25_ldu_lsd_put(t->unit, &t->adp.mask[8 * P25_IMBE_BYTES]);
++		else
++#endif
++			p25_ldu_lsd_put(t->unit, lsd);
+ 	} else if (state == TX_TERM) {
+ 		t->nsyms = t->ready = P25_TDU_SYMS;
+ 		p25_unit_begin(t->unit, t->nsyms, t->nac, P25_DUID_TDU, t->ss);
+@@ -210,6 +342,10 @@
+ 		tx_unit(t, t->ending ? TX_TERM : TX_LDU2);
+ 		break;
+ 	case TX_LDU2:
++#if CONFIG_P25_ADP
++		if (t->enc_key != NULL)
++			p25_mi_next(t->mi);		// the next LDU1 and LDU2 use the next indicator
++#endif
+ 		tx_unit(t, t->ending ? TX_TERM : TX_LDU1);
+ 		break;
+ 	default:
+@@ -218,6 +354,24 @@
+ 	}
+ }
+ 
++#if CONFIG_P25_ADP
++void p25_call_tx_begin_enc(p25_call_tx_t *t, uint16_t nac, const p25_lc_t *lc, uint8_t ss, const uint8_t *key,
++			   uint16_t kid, uint8_t alg, const uint8_t mi[P25_MI_CIPHER_BYTES])
++{
++	memset(t, 0, sizeof *t);
++	t->enc_key = key;
++	t->enc_kid = kid;
++	t->enc_alg = alg;
++	memcpy(t->mi, mi, P25_MI_CIPHER_BYTES);
++	t->nac = nac;
++	t->ss = ss;
++	t->tgid = lc->lcf == P25_LCF_GROUP ? lc->tgid : 0;
++	p25_lc_build(lc, t->lc);
++	t->lc[2] |= P25_SERVICE_ENCRYPTED;
++	tx_unit(t, TX_HDU);
++}
++#endif
++
+ bool p25_call_tx_wants_voice(const p25_call_tx_t *t)
+ {
+ 	return (t->state == TX_LDU1 || t->state == TX_LDU2) && t->nvoice < P25_VOICE_FRAMES;
+@@ -225,9 +379,19 @@
+ 
+ void p25_call_tx_voice(p25_call_tx_t *t, const uint8_t imbe[P25_IMBE_BYTES])
+ {
++	uint8_t framed[P25_IMBE_BYTES];
++
+ 	if (!p25_call_tx_wants_voice(t))
+ 		return;
+-	p25_ldu_voice_put(t->unit, t->nvoice, imbe);
++	memcpy(framed, imbe, sizeof framed);
++#if CONFIG_P25_ADP
++	if (t->enc_key != NULL) {
++		framed[P25_IMBE_BYTES - 1] = (uint8_t)((framed[P25_IMBE_BYTES - 1] & 0xfeu) |
++			((t->nvoice + (t->state == TX_LDU2)) & 1u));
++		p25_adp_voice(&t->adp, framed, t->nvoice == P25_VOICE_FRAMES - 1);
++	}
++#endif
++	p25_ldu_voice_put(t->unit, t->nvoice, framed);
+ 	t->nvoice++;
+ 	t->ready = p25_ldu_voice_sym(t->nvoice);
+ }
+diff --git a/core/p25/p25_codeplug.c b/core/p25/p25_codeplug.c
+--- a/core/p25/p25_codeplug.c
++++ b/core/p25/p25_codeplug.c
+@@ -42,12 +42,16 @@
+ 	}
+ 	out->rx_nac = rx;
+ 	out->tx_nac = tx;
++	out->encryption = len > 5 ? b[5] : 0;
++	out->kid = rd16(b, len, 6);
+ }
+ 
+ void p25_conv_encode(const p25_conv_t *c, uint8_t out[P25_CP_CONV_LEN])
+ {
+ 	out[0] = c->squelch == P25_SQUELCH_SELECTIVE ? P25_SQUELCH_SELECTIVE : P25_SQUELCH_NORMAL;
+ 	uint16_t tx_dflt = c->rx_nac == P25_NAC_ANY ? P25_NAC_DEFAULT : c->rx_nac;
++	out[5] = c->encryption;
++	wr16(out + 6, c->kid);
+ 	wr16(&out[1], c->rx_nac == P25_NAC_DEFAULT ? 0u : (uint16_t)(P25_CP_NAC_SET | (c->rx_nac & 0x0FFFu)));
+ 	wr16(&out[3], c->tx_nac == tx_dflt ? 0u : (uint16_t)(P25_CP_NAC_SET | (c->tx_nac & 0x0FFFu)));
+ }
+@@ -247,8 +251,11 @@
+ 	bool unit;
+ 	talk_target(ch, &tg, &unit);
+ 	out->talk_group = unit ? (uint16_t)P25_CP_TG_DEFAULT : (uint16_t)tg;
+-	uint8_t p[1 + CODEPLUG_TAG_HEAD_MAX];
+-	int n = codeplug_tag_params(number, ch, p, 1);
++	uint8_t p[3 + CODEPLUG_TAG_HEAD_MAX];
++	int n = codeplug_tag_params(number, ch, p, 3);
++	out->rx_adp = n >= 3 && (p[0] & 10u) == 10u;
++	out->rx_kid = out->rx_adp ? rd16(p, n, 1) : 0;
++	out->listen_only |= n > 0 && (p[0] & 2u) != 0;
+ 	out->follow_all = n >= 1 && (p[0] & P25_TCH_FOLLOW_ALL) != 0;
+ 	if ((t.flags & P25_TAG_NO_FALLBACK) == 0) {
+ 		bool own = (t.flags & CODEPLUG_TAG_FALLBACK) != 0;
+diff --git a/core/p25/p25_codeplug.h b/core/p25/p25_codeplug.h
+--- a/core/p25/p25_codeplug.h
++++ b/core/p25/p25_codeplug.h
+@@ -25,12 +25,14 @@
+ #define P25_CP_UNIT_MAX		0xFFFFFEu
+ 
+ // A conventional channel's parameter block (2)
+-#define P25_CP_CONV_LEN		5u
++#define P25_CP_CONV_LEN		8u
+ enum { P25_SQUELCH_NORMAL, P25_SQUELCH_SELECTIVE };
+ typedef struct {
+ 	uint16_t rx_nac;	// P25_NAC_ANY: every NAC
+ 	uint16_t tx_nac;
+ 	uint8_t squelch;	// P25_SQUELCH_*
++	uint8_t encryption;	// bit 0 requires encryption; bit 2 selects ADP
++	uint16_t kid;
+ } p25_conv_t;
+ 
+ // Decode len bytes of a block (a short one, or none, takes the defaults); never fails: a value out of range is read as
+@@ -124,6 +126,8 @@
+ 	uint16_t iden_set;		// bit n: identifier n programmed
+ 	p25_iden_t iden[P25_CP_IDEN_MAX];
+ 	uint16_t talk_group;
++	bool rx_adp;
++	uint16_t rx_kid;
+ 	bool follow_all;
+ 	uint16_t fallback;		// channel number, 0 = none
+ } p25_trunk_cfg_t;
+diff --git a/core/p25/p25_engine.c b/core/p25/p25_engine.c
+--- a/core/p25/p25_engine.c
++++ b/core/p25/p25_engine.c
+@@ -1,5 +1,6 @@
+ // SPDX-License-Identifier: MIT
+ // Copyright (c) 2026 The RadioFoundry Authors
++// Copyright (c) 2026 lyra XE1POC (changes)
+ // P25 conventional voice on a channel (p25_engine.h).
+ #include "p25_engine.h"
+ 
+@@ -33,7 +34,7 @@
+ 
+ static void rx_fields(p25_engine_t *e, const p25_call_t *c, bool start)
+ {
+-	bool play = wanted(e, c) && c->algid == P25_ALGID_CLEAR;
++	bool play = wanted(e, c) && (c->algid == P25_ALGID_CLEAR || c->decrypt);
+ 
+ #if CONFIG_P25_TRUNK
+ 	if (e->hooks.rx_call)
+@@ -173,6 +174,9 @@
+ 	e->hooks = *hooks;
+ 	e->ctx = ctx;
+ 	p25_call_rx_init(&e->rx, cfg->rx_nac, &sink, e);
++#if CONFIG_P25_ADP
++	p25_call_rx_set_key(&e->rx, cfg->enc_key, cfg->enc_kid, cfg->enc_alg);
++#endif
+ #if CONFIG_P25_TRUNK
+ 	e->rx.rx.trunk = cfg->trunk;
+ #endif
+@@ -201,6 +205,9 @@
+ {
+ 	e->cfg = *cfg;
+ 	e->rx.rx.nac = cfg->rx_nac;
++#if CONFIG_P25_ADP
++	p25_call_rx_set_key(&e->rx, cfg->enc_key, cfg->enc_kid, cfg->enc_alg);
++#endif
+ #if CONFIG_P25_TRUNK
+ 	e->rx.rx.trunk = cfg->trunk;
+ #endif
+@@ -216,7 +223,22 @@
+ 	if (air_session_tx_state(&e->session) == AIR_TX_IDLE) {
+ 		lc.src = e->cfg.unit_id;
+ 		e->tx_stop = e->tx_ended = false;
+-		p25_call_tx_begin(&e->tx, e->cfg.tx_nac, &lc, e->cfg.talkaround ? P25_SS_TALKAROUND : P25_SS_UNKNOWN);
++		if (e->cfg.enc_tx) {
++#if CONFIG_P25_ADP
++			uint8_t mi[P25_MI_CIPHER_BYTES];
++
++			// Encryption asked for and not possible: nothing goes out, in the clear least of all
++			if (e->cfg.enc_key == NULL || !p25_cipher_key_bytes(e->cfg.enc_alg) ||
++			    !e->hooks.tx_mi || !e->hooks.tx_mi(mi, e->ctx) || !p25_mi_valid(mi))
++				return false;
++			p25_call_tx_begin_enc(&e->tx, e->cfg.tx_nac, &lc, e->cfg.talkaround ? P25_SS_TALKAROUND : P25_SS_UNKNOWN,
++					      e->cfg.enc_key, e->cfg.enc_kid, e->cfg.enc_alg, mi);
++#else
++			return false;
++#endif
++		} else {
++			p25_call_tx_begin(&e->tx, e->cfg.tx_nac, &lc, e->cfg.talkaround ? P25_SS_TALKAROUND : P25_SS_UNKNOWN);
++		}
+ 	}
+ 	return air_session_tx_prime(&e->session);
+ }
+diff --git a/core/p25/p25_engine.h b/core/p25/p25_engine.h
+--- a/core/p25/p25_engine.h
++++ b/core/p25/p25_engine.h
+@@ -1,5 +1,6 @@
+ // SPDX-License-Identifier: MIT
+ // Copyright (c) 2026 The RadioFoundry Authors
++// Copyright (c) 2026 lyra XE1POC (changes)
+ // P25 conventional voice on a channel (docs/spec/p25.md 6): the call layer (p25.h) on an air interface session
+ // (core/air/air_session.h). The radio core begins it on a P25 channel and ends it on leaving; in between it
+ // receives calls, hands their voice frames to a sink, and transmits when the radio core says so. No RTOS call:
+@@ -20,6 +21,11 @@
+ 	// Transmit, from the provider's task: the next encoded voice frame, false when none is ready. NULL: every
+ 	// frame is `silence`
+ 	bool (*tx_voice)(uint8_t imbe[P25_IMBE_BYTES], void *ctx);
++#if CONFIG_P25_ADP
++	// An encrypted transmission is about to start (cfg.enc_tx), from the task that starts it: a fresh message
++	// indicator, one never used before with the key. False: none can be made, PTT is refused
++	bool (*tx_mi)(uint8_t mi[P25_MI_CIPHER_BYTES], void *ctx);
++#endif
+ #if CONFIG_P25_TRUNK
+ 	// A trunked channel (cfg.trunk), from the provider's task: every unit taken, trunking signaling included, and
+ 	// every call's fields as they come in, played or not (a trunking follower, p25_follow.h, takes both)
+@@ -38,6 +44,12 @@
+ 	p25_lc_t tx_lc;		// what we call: a talk group or a unit (src is set from unit_id)
+ 	bool talkaround;	// status symbols say direct (P25_SS_TALKAROUND); else unknown, as to a repeater
+ 	const uint8_t *silence;	// a voice frame of silence (P25_IMBE_BYTES), from the vocoder
++	bool enc_tx;		// refuse PTT if this channel requires encryption and cannot encrypt
++#if CONFIG_P25_ADP
++	const uint8_t *enc_key;	// this channel's traffic key, valid while the engine runs, or NULL
++	uint16_t enc_kid;
++	uint8_t enc_alg;
++#endif
+ #if CONFIG_P25_TRUNK
+ 	bool trunk;		// trunking signaling is received too (a control channel, or a voice channel it granted)
+ #endif
+diff --git a/core/radio/radio_p25.c b/core/radio/radio_p25.c
+--- a/core/radio/radio_p25.c
++++ b/core/radio/radio_p25.c
+@@ -8,6 +8,8 @@
+ #include "board.h"
+ #include "radio/radio_p25.h"
+ #include "p25/p25_codeplug.h"
++#include "codeplug/codeplug_records.h"
++#include "codeplug/codeplug_tag.h"
+ #include "codeplug/codeplug_modes.h"
+ #include "radio/radio_bands.h"
+ #if CONFIG_IMBE
+@@ -49,6 +51,9 @@
+ // trunked channel the follower too, and its set-up as the codeplug gives it, read before the voice path starts
+ typedef struct {
+ 	p25_engine_t eng;
++#if CONFIG_P25_ADP
++	uint8_t adp_key[P25_ADP_KEY_BYTES];
++#endif
+ #if CONFIG_P25_TRUNK
+ 	p25_trunk_t trunk;
+ 	union {
+@@ -199,6 +204,11 @@
+ 		// us; a channel that calls a unit or everyone keeps only the last two
+ 		cfg->rx_nac = cc.conv.rx_nac;
+ 		cfg->tx_nac = cc.conv.tx_nac;
++		cfg->enc_tx = (cc.conv.encryption & 1u) != 0;
++#if CONFIG_P25_ADP
++		cfg->enc_alg = (cc.conv.encryption & 7u) == 5u ? P25_ALGID_ADP : 0;
++		cfg->enc_kid = cc.conv.kid;
++#endif
+ 		if (cc.conv.squelch == P25_SQUELCH_SELECTIVE)
+ 			cfg->rx_tgid = cc.target_unit ? (uint16_t)P25_TGID_EVERYONE : (uint16_t)cc.target;
+ 		cfg->unit_id = (set.unit_id != 0 ? set.unit_id : cc.unit_id) & 0xFFFFFFu;
+@@ -395,6 +405,10 @@
+ 	cfg->unit_id = c->unit_id;
+ 	talk_lc(&cfg->tx_lc, false, l->talk_group);
+ 	cfg->trunk = true;
++#if CONFIG_P25_ADP
++	cfg->enc_alg = l->rx_adp ? P25_ALGID_ADP : 0;
++	cfg->enc_kid = l->rx_kid;
++#endif
+ }
+ 
+ // Radio task: a retune the follower asked is carried out (the receiver, the engine's squelch for a group call, the
+@@ -592,6 +606,24 @@
+ }
+ #endif
+ 
++#if CONFIG_P25_ADP
++static bool tx_mi(uint8_t mi[P25_MI_CIPHER_BYTES], void *ctx)
++{
++	(void)ctx;
++	return board.system && board.system->random64 && board.system->random64(mi);
++}
++
++static void load_adp_key(p25_engine_cfg_t *cfg)
++{
++	memset(mem->adp_key, 0, sizeof mem->adp_key);
++	cfg->enc_key = NULL;
++	if (cfg->enc_alg == P25_ALGID_ADP &&
++	    codeplug_traffic_key(CODEPLUG_SYSTEM_NONE, cfg->enc_alg, cfg->enc_kid,
++	                         mem->adp_key, sizeof mem->adp_key) == sizeof mem->adp_key)
++		cfg->enc_key = mem->adp_key;
++}
++#endif
++
+ bool radio_p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id)
+ {
+ 	p25_engine_cfg_t cfg;
+@@ -649,6 +681,12 @@
+ 		p25_follow_begin(&t->f, &t->cfg, &follow_hooks, t, hal_millis());
+ 	}
+ #endif
++#if CONFIG_P25_ADP
++	load_adp_key(&cfg);
++	p25_engine_hooks_t keyed = *hooks;
++	keyed.tx_mi = tx_mi;
++	hooks = &keyed;
++#endif
+ 	if (!p25_engine_begin(&mem->eng, board.air, &cfg, hooks, NULL)) {
+ #if CONFIG_P25_TRUNK
+ 		if (trunk)
+@@ -745,6 +783,9 @@
+ 		return;		// (a trunked channel's parameters are its system's, and the follower sets the squelch)
+ 	}
+ 	radio_p25_params(ch, number, own_id, &cfg);
++#if CONFIG_P25_ADP
++	load_adp_key(&cfg);
++#endif
+ 	p25_engine_set(&mem->eng, &cfg);
+ }
+ 
+diff --git a/docs/spec/p25.md b/docs/spec/p25.md
+--- a/docs/spec/p25.md
++++ b/docs/spec/p25.md
+@@ -267,3 +267,7 @@
+ | `tests/host/radioCoreTest.c` (`radioCoreTestP25T`) | the radio core on a P25 trunked channel against a trunked site on the fake provider, receive and transmit ([p25-trunking.md](p25-trunking.md) 7) |
+ | `tests/host/uiFlowTest.c` | the mode on the home screen, the bandwidth quick action refused, the VFO mode tile, the talk line, NAC and call line (built with `CONFIG_P25`; `p25rx:` in the simulator) |
+ | `tests/hil/test_p25.py` | on the radio: the switch to P25 and back, the view and the receive load at idle; `test_p25_tx_off_air` (`--allow-rf --p25-mhz`): a 3 s over at the lowest power recorded by the SDR bench and decoded by `tools/bench/p25tool.py`: header, LDUs in turn 180 ms apart with the radio's NAC, talk group and ID, terminator, NID and voice errors, outer deviation. One HR_C7000 radio: 19 units, 153 voice frames, 0 bad, 0.06-0.13 % of the voice bits corrected, outer deviation 98-99 % of 1800 Hz (opt-in; [modem-hrc7000.md](modem-hrc7000.md) 10.3); one HR_C6000 radio: 19 units, 153 voice frames, 0 bad, no voice bit corrected, outer deviation 99-99.6 % of 1800 Hz ([modem-hrc6000.md](modem-hrc6000.md) 10.3); `test_p25_rx_from_bench` (`--allow-rf --p25-mhz`): a call the bench's 4FSK transmitter plays is received, its source and talk group shown, its voice frames counted and played (one HR_C6000 radio at -117 dBm: 72 of 72 voice frames, 1 bad); `test_p25_rx_speech` (the same): the call's voice frames are full-rate speech from `tests/data/voice`, all into the voice path, none bad, and the decoded PCM peaks as speech does (not yet run on a radio); `test_p25_stored_channel` (`--allow-codeplug-write`, nothing sent): the channel in use written over CPS as a receive-only stored P25 channel runs P25 on its own NACs, squelch and talkaround, and is plain again after the restore; `test_p25_stored_channel_tx` (`--allow-rf --allow-codeplug-write --p25-mhz`): the same channel with transmit allowed, keyed and decoded off air, carries the channel's NAC, talk group and unit ID (one HR_C6000 radio: 153 voice frames, 0 bad); `test_p25_scan_from_bench[zone|dual]` (`--allow-rf --allow-codeplug-write --p25-mhz`, the radio does not transmit): the channel in use made a stored P25 channel on the bench frequency, a zone scan or dual watch with the zone's next channel started, and the bench's calls to its NAC until it holds there (not yet run on a radio); `test_p25_trunk_follow` (`--p25-trunk-channel`, nothing sent): a stored trunked channel finds its control channel and follows a call (not yet run on a radio: it needs a live system at the rig); `test_p25_trunk_tx` (`--allow-rf --allow-codeplug-write --p25-cc-mhz --p25-cc-in-mhz --p25-voice-mhz`): the channel in use written over CPS as a trunked channel registers, affiliates and makes two calls on the grant against a control channel the bench plays; its requests and its call are decoded off air |
++
++### P25 ADP
++
++The optional P25_ADP feature supports ALGID 0xAA and five-octet keys. Program a P25 ADP key in the CPS and select its key ID on the channel. Conventional channels support transmit and receive. A keyed trunked channel is listen-only.
+diff --git a/hal/hal_system.h b/hal/hal_system.h
+--- a/hal/hal_system.h
++++ b/hal/hal_system.h
+@@ -72,6 +72,7 @@
+ 	// Optional (NULL: any image): the loaded image may run here. The STM32 refuses one that doesn't feed the IWDG
+ 	bool (*stub_image_ok)(const uint8_t *img, uint32_t len);
+ #endif
++	bool (*random64)(uint8_t out[8]);	// two hardware-generated words, false on entropy/clock failure
+ } hal_system_t;
+ 
+ #endif
+diff --git a/platform/stm32f4/sysboot.c b/platform/stm32f4/sysboot.c
+--- a/platform/stm32f4/sysboot.c
++++ b/platform/stm32f4/sysboot.c
+@@ -145,7 +145,39 @@
+ }
+ #endif
+ 
++#if CONFIG_P25_ADP
++static bool random64(uint8_t out[8])
++{
++	uint32_t words[2];
++	bool ok = false;
++	RCC->AHB2ENR |= RCC_AHB2ENR_RNGEN;
++	(void)RCC->AHB2ENR;
++	RNG->CR = RNG_CR_RNGEN;
++	for (unsigned n = 0; n < 3; n++) {
++		unsigned spins = 10000;
++		uint32_t status;
++		do {
++			status = RNG->SR;
++			if (!spins-- || (status & (RNG_SR_SECS | RNG_SR_CECS | RNG_SR_SEIS | RNG_SR_CEIS)))
++				goto done;
++		} while (!(status & RNG_SR_DRDY));
++		uint32_t value = RNG->DR;
++		if (n) words[n - 1] = value; // discard the first value after enabling the RNG
++	}
++	ok = words[0] != words[1];
++	if (ok) memcpy(out, words, sizeof words);
++done:
++	RNG->CR = 0;
++	RNG->SR = 0;
++	RCC->AHB2ENR &= ~RCC_AHB2ENR_RNGEN;
++	return ok;
++}
++#endif
++
+ const hal_system_t stm32_system = {
++#if CONFIG_P25_ADP
++	.random64 = random64,
++#endif
+ 	.chip = chip,
+ 	.read = read,
+ 	.mem_window = mem_window,
+diff --git a/tests/host/Makefile b/tests/host/Makefile
+--- a/tests/host/Makefile
++++ b/tests/host/Makefile
+@@ -131,6 +131,10 @@
+ TESTS   += p25EngineTest
+ p25EngineTest: p25EngineTest.c $(CORE)/p25/p25_engine.c $(CORE)/p25/p25_engine.h $(CORE)/air/air_session.c $(CORE)/air/air_session.h $(CORE)/air/air_framer.c $(P25) $(FEC)
+ 	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -o $@ p25EngineTest.c $(CORE)/p25/p25_engine.c $(CORE)/air/air_session.c $(CORE)/air/air_framer.c $(P25) $(FEC)
++
++TESTS += p25EngineTestAdp
++p25EngineTestAdp: p25EngineTest.c $(CORE)/p25/p25_engine.c $(CORE)/p25/p25_engine.h $(CORE)/air/air_session.c $(CORE)/air/air_session.h $(CORE)/air/air_framer.c $(P25) $(FEC)
++	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -DCONFIG_P25_ADP=1 -DCONFIG_P25=1 -o $@ p25EngineTest.c $(CORE)/p25/p25_engine.c $(CORE)/air/air_session.c $(CORE)/air/air_framer.c $(P25) $(FEC)
+ 
+ # NXDN frames, their FEC and calls through the framer (core/nxdn); the engine on two made-up providers
+ NXDN    := $(CORE)/nxdn/nxdn_frame.c $(CORE)/nxdn/nxdn_rx.c $(CORE)/nxdn/nxdn_call.c
+diff --git a/tests/host/p25CodeplugTest.c b/tests/host/p25CodeplugTest.c
+--- a/tests/host/p25CodeplugTest.c
++++ b/tests/host/p25CodeplugTest.c
+@@ -98,10 +98,10 @@
+ 			p25_conv_decode(b, unhex(w[1], b, sizeof b), &c);
+ 			CHECK(c.rx_nac == h(w[2]) && c.tx_nac == h(w[3]) && c.squelch == h(w[4]));
+ 		} else if (strcmp(w[0], "p25enc") == 0) {
+-			p25_conv_t c = { (uint16_t)h(w[1]), (uint16_t)h(w[2]), (uint8_t)h(w[3]) };
++			p25_conv_t c = { (uint16_t)h(w[1]), (uint16_t)h(w[2]), (uint8_t)h(w[3]), 0, 0 };
+ 			uint8_t e[P25_CP_CONV_LEN];
+ 			p25_conv_encode(&c, e);
+-			CHECK(unhex(w[4], b, sizeof b) == P25_CP_CONV_LEN && memcmp(e, b, P25_CP_CONV_LEN) == 0);
++			CHECK(unhex(w[4], b, sizeof b) == 5 && memcmp(e, b, 5) == 0 && !e[5] && !e[6] && !e[7]);
+ 		} else if (strcmp(w[0], "p25unit") == 0) {
+ 			int len = unhex(w[1], b, sizeof b);
+ 			CHECK(p25_unit_id_decode(b, len == 0 ? -1 : len, h(w[2])) == h(w[3]));
+@@ -154,7 +154,7 @@
+ 	CHECK(codeplug_set_dmr_id(1234567));
+ 	channel_t c = make("P25 Ops", 453100000, 458100000);
+ 	CHECK(codeplug_set_channel(10, &c));
+-	p25_conv_t pc = { 0x34, 0x293, P25_SQUELCH_SELECTIVE };
++	p25_conv_t pc = { 0x34, 0x293, P25_SQUELCH_SELECTIVE, 0, 0 };
+ 	uint8_t blk[P25_CP_CONV_LEN];
+ 	p25_conv_encode(&pc, blk);
+ 	codeplug_tag_t t = { .kind = CODEPLUG_KIND_P25, .system = CODEPLUG_SYSTEM_NONE, .flags = CODEPLUG_TAG_TX };
+@@ -204,7 +204,7 @@
+ 	c.mode = RADIO_MODE_P25;	// as the radio core runs it
+ 	c.rx_only = false;
+ 	c.contact = 0;
+-	p25_conv_t pc = { 0x2A0, 0x2A1, P25_SQUELCH_SELECTIVE };
++	p25_conv_t pc = { 0x2A0, 0x2A1, P25_SQUELCH_SELECTIVE, 0, 0 };
+ 	// Over a plain channel with a stale tag of another kind at the number: the tag is replaced
+ 	channel_t old = make("Old", 453100000, 453100000);
+ 	CHECK(codeplug_set_channel(30, &old));
+@@ -246,7 +246,7 @@
+ 	strcpy(r.name, "Kept");
+ 	r.rx_only = false;
+ 	r.mode = RADIO_MODE_P25;
+-	p25_conv_t ed = { 0x123, 0x124, P25_SQUELCH_NORMAL };
++	p25_conv_t ed = { 0x123, 0x124, P25_SQUELCH_NORMAL, 0, 0 };
+ 	CHECK(p25_conv_save(33, &r, &ed));
+ 	CHECK(codeplug_channel(33, &r) && r.kind == CODEPLUG_KIND_P25 && r.system == 2 && !r.rx_only &&
+ 	      r.mode == RADIO_MODE_DMR && strcmp(r.name, "Kept") == 0);
+diff --git a/tests/host/p25EngineTest.c b/tests/host/p25EngineTest.c
+--- a/tests/host/p25EngineTest.c
++++ b/tests/host/p25EngineTest.c
+@@ -174,8 +174,8 @@
+ 	memcpy(imbe, x->enc[x->enc_taken++], P25_IMBE_BYTES);
+ 	return true;
+ }
+-static const p25_engine_hooks_t hooks = { h_start, h_update, h_voice, h_end, h_tx_voice };
+-static const p25_engine_hooks_t hooks_no_enc = { h_start, h_update, h_voice, h_end, NULL };
++static const p25_engine_hooks_t hooks = { .rx_start = h_start, .rx_update = h_update, .rx_voice = h_voice, .rx_end = h_end, .tx_voice = h_tx_voice };
++static const p25_engine_hooks_t hooks_no_enc = { .rx_start = h_start, .rx_update = h_update, .rx_voice = h_voice, .rx_end = h_end, .tx_voice = NULL };
+ 
+ static void encode(radio_t *x, uint8_t n)
+ {
+@@ -372,9 +372,137 @@
+ 	p25_engine_end(&r[1].e);
+ }
+ 
++#if CONFIG_P25_ADP
++static int voice_memcmp(const uint8_t *a, const uint8_t *b, size_t n)
++{
++	if (n != P25_IMBE_BYTES)
++		return memcmp(a, b, n);
++	if (memcmp(a, b, n - 1) != 0)
++		return 1;
++	return (a[n - 1] & 0xFEu) != (b[n - 1] & 0xFEu);
++}
++static uint8_t mi_calls;
++static bool h_tx_mi(uint8_t mi[P25_MI_CIPHER_BYTES], void *ctx)
++{
++	(void)ctx;
++	for (uint8_t k = 0; k < P25_MI_CIPHER_BYTES; k++)
++		mi[k] = (uint8_t)(0x31 + 7 * k + 13 * mi_calls);
++	mi_calls++;
++	return true;
++}
++static const p25_engine_hooks_t hooks_adp = { .rx_start = h_start, .rx_update = h_update, .rx_voice = h_voice,
++					      .rx_end = h_end, .tx_voice = h_tx_voice, .tx_mi = h_tx_mi };
++
++static uint16_t heard_in_order(void)
++{
++	uint16_t ok = 0;
++
++	for (uint16_t i = 0, k = 0; i < r[1].nvoice; i++) {
++		if (!voice_memcmp(r[1].voice[i], silence, P25_IMBE_BYTES))
++			continue;
++		if (k < r[0].enc_made && !voice_memcmp(r[1].voice[i], r[0].enc[k], P25_IMBE_BYTES))
++			ok++;
++		k++;
++	}
++	return ok;
++}
++
++
++static void testAdp(void)
++{
++	static const uint8_t key[P25_ADP_KEY_BYTES] = { 0x01, 0x23, 0x45, 0x67, 0x89 };
++	static const uint8_t iv[P25_MI_CIPHER_BYTES] = { 0x01, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF };
++	// Independent OpenSSL RC4_set_key (13 bytes), zero input, offsets 267/357 and 368/458.
++	static const uint8_t expected[2][2][P25_IMBE_BYTES] = {
++		{ { 0x79, 0x8F, 0x85, 0x6F, 0x4C, 0x4E, 0x4A, 0xD6, 0x2C, 0xC9, 0x80 },
++		  { 0xC4, 0x8C, 0x29, 0xA7, 0x72, 0x2E, 0x75, 0x81, 0x49, 0x58, 0x4C } },
++		{ { 0x10, 0xF2, 0x5E, 0xCC, 0x23, 0x28, 0xE8, 0x21, 0x17, 0x10, 0x2F },
++		  { 0x6B, 0xBA, 0x46, 0xD0, 0xEF, 0x96, 0xDD, 0xAE, 0x72, 0x42, 0x84 } }
++	};
++	const p25_lc_t lc = { .lcf = P25_LCF_GROUP, .tgid = 77 };
++	static const uint8_t zero[P25_IMBE_BYTES];
++	uint8_t hdu[P25_HDR_BYTES], es[P25_ES_BYTES], imbe[P25_IMBE_BYTES], mi[P25_MI_CIPHER_BYTES];
++	p25_call_tx_t call;
++	uint16_t first;
++
++	p25_call_tx_begin_enc(&call, 0x293, &lc, P25_SS_UNKNOWN, key, 0x4321, P25_ALGID_ADP, iv);
++	CHECK(p25_hdu_get(call.unit, hdu) == 0 && memcmp(hdu, iv, sizeof iv) == 0 && hdu[8] == 0 &&
++	      hdu[10] == P25_ALGID_ADP && hdu[11] == 0x43 && hdu[12] == 0x21, "ADP header");
++	p25_call_tx_sent(&call, p25_call_tx_ready(&call, &first));
++	for (unsigned ldu = 0; ldu < 2; ldu++) {
++		for (unsigned n = 0; n < P25_VOICE_FRAMES; n++)
++			p25_call_tx_voice(&call, zero);
++		for (unsigned n = 0; n < P25_VOICE_FRAMES; n += P25_VOICE_FRAMES - 1) {
++			CHECK(p25_ldu_voice_get(call.unit, n, imbe) == 0 &&
++			      memcmp(imbe, expected[ldu][n != 0], sizeof imbe) == 0,
++			      "ADP on-air vector LDU%u frame %u", ldu + 1, n);
++		}
++		if (ldu == 0) {
++			uint8_t link[P25_LC_BYTES];
++			CHECK(p25_ldu_lc_get(call.unit, link) == 0 && (link[2] & P25_SERVICE_ENCRYPTED), "ADP link control protection flag");
++			p25_call_tx_sent(&call, p25_call_tx_ready(&call, &first));
++		}
++	}
++	memcpy(mi, iv, sizeof mi);
++	p25_mi_next(mi);
++	CHECK(p25_ldu_es_get(call.unit, es) == 0 && memcmp(es, mi, sizeof mi) == 0 && es[8] == 0 &&
++	      es[9] == P25_ALGID_ADP && es[10] == 0x43 && es[11] == 0x21, "ADP LDU2 announces next MI and key");
++
++	p25_engine_cfg_t tx = {
++		.rx_nac = 0x293, .tx_nac = 0x293, .unit_id = 1001, .silence = silence, .tx_lc = lc,
++		.enc_key = key, .enc_alg = P25_ALGID_ADP, .enc_kid = 5, .enc_tx = true,
++	};
++	p25_engine_cfg_t rx = tx;
++	rx.enc_tx = false;
++	begin(0, &tx, &hooks_adp);
++	begin(1, &rx, &hooks);
++	over(100, 0, 0);
++	CHECK(r[1].call.algid == P25_ALGID_ADP && r[1].call.decrypt &&
++	      r[1].nvoice >= 90 && heard_in_order() == r[0].enc_made, "ADP loopback across superframes");
++
++	// Join after the HDU. A valid LDU2 arms the next superframe.
++	begin(0, &tx, &hooks_adp);
++	begin(1, &rx, &hooks);
++	CHECK(p25_engine_tx_prepare(&r[0].e), "ADP late entry: prepare");
++	prov[0].keyed = true;
++	CHECK(p25_engine_tx_go(&r[0].e), "ADP late entry: go");
++	for (unsigned tick = 0; tick < 110; tick++) {
++		if (tick == 30) begin(1, &rx, &hooks);
++		if (tick < 90) encode(&r[0], (uint8_t)(1 + (tick & 1)));
++		if (tick == 90) p25_engine_tx_stop(&r[0].e);
++		step(0);
++		step(1);
++	}
++	CHECK(r[1].call.late && r[1].call.decrypt && r[1].nvoice >= 40, "ADP late entry acquires the next MI");
++	uint16_t matched = 0;
++	for (uint16_t i = 0; i < r[1].nvoice; i++) {
++		for (uint16_t k = 0; k < r[0].enc_made; k++) {
++			if (!voice_memcmp(r[1].voice[i], r[0].enc[k], P25_IMBE_BYTES)) {
++				matched++;
++				break;
++			}
++		}
++	}
++	CHECK(matched >= 40, "ADP late entry recovers transmitted frames");
++
++	rx.enc_kid++;
++	begin(0, &tx, &hooks_adp);
++	begin(1, &rx, &hooks);
++	over(30, 0, 0);
++	CHECK(r[1].starts == 0 && r[1].nvoice == 0, "ADP stays muted for a different key ID");
++	tx.enc_key = NULL;
++	begin(0, &tx, &hooks_adp);
++	CHECK(!p25_engine_tx_prepare(&r[0].e), "ADP with no key refuses PTT");
++}
++#endif
++
++
+ int main(void)
+ {
+ 	testCall();
++#if CONFIG_P25_ADP
++	testAdp();
++#endif
+ 	testSquelch();
+ 	printf("p25EngineTest: %d checks, %d failed\n", checks, failures);
+ 	return failures ? 1 : 0;

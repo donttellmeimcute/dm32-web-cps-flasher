@@ -68,3 +68,7 @@ Source and license: [RadioFoundry](https://github.com/RadioFoundry/RadioFoundry/
 The build helper and patch preserve the source files' MIT licensing and author
 notices. The AMBE codec is obtained locally from the user's radio or stock
 firmware by the flasher and is not distributed here.
+
+## P25 ADP · v26.12b7
+
+P25 ADP (ARC4-40) with a five-byte key and a 16-bit key ID. Conventional channels support transmit and receive. The P25 trunked follower uses the configured key for receive only. Select **P25 ADP (ARC4-40)** in the CPS keyring and in the channel’s encryption field.

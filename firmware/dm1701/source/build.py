@@ -17,7 +17,7 @@ SOURCE = Path(__file__).resolve().parent
 DM32_REPO = "https://github.com/donttellmeimcute/DM32-nxdn-p25.git"
 DM32_REV = "f72c12bdd51845379db373ddcb5a7e7f4395e67c"
 RADIOFOUNDRY_REV = "e89121e97a314f0ddd0475f848713ba10710d7db"
-VERSION = "v26.12b6"
+VERSION = "v26.12b7"
 # Keep the CPS build timestamp reproducible across local and CI builds.
 SOURCE_DATE_EPOCH = 1796500894
 SHARED_ENHANCEMENTS_REV = "82dc0e338316430a7db650a18bfd5a26917e370d"
@@ -25,15 +25,15 @@ PATCHES = (
     "port.patch", "ysf-hotspot-profile.patch",
     "black-orange-theme.patch", "dstar-tx-eq.patch",
     "tier3-grant-parameters.patch", "tier3-access-alignment.patch",
-    "tier3-send-completion.patch", "scanner-all-rx-bands.patch", "ysf-station-info.patch",
+    "tier3-send-completion.patch", "scanner-all-rx-bands.patch", "ysf-station-info.patch", "p25-adp.patch",
 )
-HOST_TESTS = ("ysfTest", "ysfEngineTest", "radioCoreTestYsf", "radioCoreTest", "dmrCallTest", "dmrCallTestAes", "t3AccessTest", "t3MsTest", "t3PduTest",
+HOST_TESTS = ("p25EngineTestAes", "p25CodeplugTest", "ysfTest", "ysfEngineTest", "radioCoreTestYsf", "radioCoreTest", "dmrCallTest", "dmrCallTestAes", "t3AccessTest", "t3MsTest", "t3PduTest",
               "hrc6000DmrTest", "hrc7000DmrTest", "radioFeaturesTest", "radioListenBandsTest",
               "radioListenBandsTestMonitor", "radioCoreTestMonitor", "uiSignalToolsTest", "uiFlowTest")
 SUBMODULES = ("cmsis-core", "cmsis-device-f4", "stm32f4xx-hal-driver", "tinyusb")
 MODES = {
     "FM", "DMR", "DMR_TRUNK", "DMR_TRUNK_TX", "P25", "NXDN", "YSF", "M17", "DSTAR", "APRS", "MDC1200",
-    "CW", "MONITOR_SCAN", "RSSI_GRAPH", "SATELLITE_TLE", "P25_DES", "NXDN_SCRAMBLER",
+    "CW", "MONITOR_SCAN", "RSSI_GRAPH", "SATELLITE_TLE", "P25_DES", "P25_ADP", "NXDN_SCRAMBLER",
     "DSTAR_TX_EQ", "UI_COLOR",
 }
 
