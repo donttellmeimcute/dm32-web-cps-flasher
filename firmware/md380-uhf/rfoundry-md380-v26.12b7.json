@@ -2,18 +2,18 @@
   "format": "rfoundry-release/1",
   "board": "md380",
   "board_name": "TYT MD-380",
-  "version": "v26.12b6",
+  "version": "v26.12b7",
   "git": "72242ab0",
   "git_full": "72242ab0cea6bb463863e0fa5aa0bb4f8187b548",
   "image": {
-    "file": "rfoundry-md380-vhf-v26.12b6.bin",
-    "size": 582444,
-    "sha256": "a3cdc868facabe994488081131f5986862258baf32cf52211357662cf4fb8ae3"
+    "file": "rfoundry-md380-v26.12b7.bin",
+    "size": 583848,
+    "sha256": "0a7a274eb90f53c48f2a087a417d990120cd39f339d7155fdfdff6f3e13044fc"
   },
   "ranges": [
     {
       "addr": "0x0800C000",
-      "size": 582444
+      "size": 583848
     }
   ],
   "sectors": [
@@ -456,6 +456,6 @@
   "off": "VOICE_CAPTURE,NET_PPP,DEBUGLINK_DMRIP,BACKLIGHT_TEST,FONT_AA,LANG_IT,LANG_FR,CJK_GLYPHS,LANG_DEFAULT_ES,LANG_DEFAULT_IT,LANG_DEFAULT_FR,SIG_TONES,AIR_RAW,MBE2400",
   "git_time": 1796317670,
   "build_options": {
-    "BAND": "vhf"
+    "BAND": "uhf"
   }
 }

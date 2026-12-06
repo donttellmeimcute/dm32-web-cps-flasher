@@ -2,18 +2,18 @@
   "format": "rfoundry-release/1",
   "board": "rt10",
   "board_name": "Retevis RT10",
-  "version": "v26.12b6",
+  "version": "v26.12b7",
   "git": "72242ab0",
   "git_full": "72242ab0cea6bb463863e0fa5aa0bb4f8187b548",
   "image": {
-    "file": "rfoundry-rt10-v26.12b6.bin",
-    "size": 507140,
-    "sha256": "5c4464505c34c45aa126d8a012fb0a8d65fe5e9e3baabd2e706952d82992e525"
+    "file": "rfoundry-rt10-v26.12b7.bin",
+    "size": 509172,
+    "sha256": "a34b5265a283baf74d6fe8172ca3038f540ca8d6f66f1b0f17be953c9a0b3bf7"
   },
   "ranges": [
     {
       "addr": "0x0300C000",
-      "size": 507140
+      "size": 509172
     }
   ],
   "sectors": [

@@ -2,18 +2,18 @@
   "format": "rfoundry-release/1",
   "board": "dm1801pro",
   "board_name": "Baofeng DM-1801 Pro",
-  "version": "v26.12b6",
+  "version": "v26.12b7",
   "git": "72242ab0",
   "git_full": "72242ab0cea6bb463863e0fa5aa0bb4f8187b548",
   "image": {
-    "file": "rfoundry-dm1801pro-v26.12b6.bin",
-    "size": 739528,
-    "sha256": "3b665f9be2e37ce9a7a62a31aec294c3b2c4adf9c5cd675bed169845a240e026"
+    "file": "rfoundry-dm1801pro-v26.12b7.bin",
+    "size": 741528,
+    "sha256": "92e32d30c6bfe6f9cb98aa36121f30a286ad69cd4da697da4f15a6bd4b737b6e"
   },
   "ranges": [
     {
       "addr": "0x0300C000",
-      "size": 739528
+      "size": 741528
     }
   ],
   "sectors": [

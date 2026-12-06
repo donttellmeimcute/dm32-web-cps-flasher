@@ -80,3 +80,7 @@ Host checks cover an invalid control CRC, a valid unlisted talkgroup grant, a mi
 The web flasher also offers the Radioddity DB25-D PRO, Baofeng DM-1801 Pro, Retevis RT10 and separate UHF and VHF TYT MD-380 images. Choose the band printed on a single-band MD-380. Its receiver currently supports AUTO DMR. Its P25 and NXDN receive paths are missing from this firmware. The RT10 has a channel knob and lacks a display and numeric keypad. Program an AUTO memory in the Web CPS, then select that memory on the radio.
 
 To reproduce a full build, run this directory's `build.py --board db25d`, substituting `dm1801pro`, `rt10`, `md9600`, or `md380 --band uhf` / `md380 --band vhf`. The three HR_C7000 targets use csky-elf-gcc. The MD-380 and MD-9600 use arm-none-eabi-gcc. Each release folder includes the SHA-256 manifest and the hashes of the source patches. These images passed builds and host tests. Flashing, receiver acquisition and RF silence still need measurement on the physical radio.
+
+### Entering a missing grant channel
+
+Open **Tools → AUTO system** while the radio is receiving a control channel. In **Map channel**, press OK, enter the voice frequency in MHz and press OK again. The radio stores up to eight receive mappings per control frequency, keyed by protocol and by the complete grant channel number. Selecting the same control frequency in the VFO or a saved AUTO memory uses the same entries. Existing programmed plans and broadcast identifiers still work. P25 overrides are for Phase 1 FDMA. An advertised TDMA grant remains unsupported.

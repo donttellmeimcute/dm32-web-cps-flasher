@@ -2,18 +2,18 @@
   "format": "rfoundry-release/1",
   "board": "db25d",
   "board_name": "Radioddity DB25-D PRO",
-  "version": "v26.12b6",
+  "version": "v26.12b7",
   "git": "72242ab0",
   "git_full": "72242ab0cea6bb463863e0fa5aa0bb4f8187b548",
   "image": {
-    "file": "rfoundry-db25d-v26.12b6.bin",
-    "size": 733956,
-    "sha256": "937cad9a00fa38f24cba399ba5f16f79a606ff8cb86b5cf1f7094f9a30a41ffe"
+    "file": "rfoundry-db25d-v26.12b7.bin",
+    "size": 735948,
+    "sha256": "49689fa308f69235e63fc070778f9ca8b16619508b438c6667d5a9721d838ada"
   },
   "ranges": [
     {
       "addr": "0x0300C000",
-      "size": 733956
+      "size": 735948
     }
   ],
   "sectors": [

@@ -2,18 +2,18 @@
   "format": "rfoundry-release/1",
   "board": "md9600",
   "board_name": "TYT MD-9600",
-  "version": "v26.12b6",
+  "version": "v26.12b7",
   "git": "72242ab0",
   "git_full": "72242ab0cea6bb463863e0fa5aa0bb4f8187b548",
   "image": {
-    "file": "rfoundry-md9600-v26.12b6.bin",
-    "size": 688392,
-    "sha256": "b1bf0a1ac6681f91c4d89ba4f37503b19b26069b33c96384f89cc81b1cc789a6"
+    "file": "rfoundry-md9600-v26.12b7.bin",
+    "size": 690064,
+    "sha256": "e2ce72aca9013063cf7c1d4eadefb980823524142aa5fad39ac29938f8e4d6d8"
   },
   "ranges": [
     {
       "addr": "0x0800C000",
-      "size": 688392
+      "size": 690064
     }
   ],
   "sectors": [
