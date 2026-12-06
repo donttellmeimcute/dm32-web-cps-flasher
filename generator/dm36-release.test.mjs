@@ -36,6 +36,20 @@ test("DM36 has a checked experimental image and keeps the bootloader and codec s
 	assert.ok(start + bytes.length <= dm36.c7000.boards.dm36.slot[0]);
 });
 
+test("DM36 standard firmware offers Frequency Scan, Morse and Bluetooth data", async () => {
+	const release = catalog.releases.find((r) => r.board === board.id && r.variant === "full");
+	const manifest = await json(release.manifest);
+	const enabled = new Set(release.features.split(","));
+	const configured = new Set(board.config.full);
+	for (const feature of ["MONITOR_SCAN", "CW", "BT_MODULE_TRANSPORT", "DSTAR_TX_EQ", "RX_EXT_ON"]) {
+		assert.ok(enabled.has(feature), `release is missing ${feature}`);
+		assert.ok(configured.has(feature), `DM36 flasher config is missing ${feature}`);
+	}
+	assert.equal(release.version, manifest.version);
+	assert.equal(release.git, manifest.git.slice(0, 8));
+	assert.equal(manifest.codec.included, false);
+});
+
 test("the C7000 bootloader lookup distinguishes DM36 and DM32", () => {
 	const enc = new TextEncoder();
 	assert.equal(bootloaderModel(registry.c7000, enc.encode("BFUV36-V1")), "dm36");

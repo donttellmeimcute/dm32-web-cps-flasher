@@ -534,15 +534,15 @@
    "frame_image": "static/img/radios/dm32-frame.svg",
    "frame_geometry": {
     "viewbox": [
-     0.0,
-     0.0,
-     590.0,
-     1580.0
+     0,
+     0,
+     590,
+     1580
     ],
     "screen": {
-     "x": 162.0,
-     "y": 412.0,
-     "w": 270.0,
+     "x": 162,
+     "y": 412,
+     "w": 270,
      "h": 380.45
     },
     "screen_pct": {
@@ -789,6 +789,7 @@
      "BATTERY_SAVE",
      "BCAST_FM",
      "BEEP",
+     "BT_MODULE_TRANSPORT",
      "CHANNEL_EDIT",
      "CHANNEL_LIST",
      "CONTACT_EDIT",
@@ -797,6 +798,7 @@
      "CRASH_LOG",
      "CRASH_REPORT",
      "CRASH_SCREEN",
+     "CW",
      "DEBUGLINK",
      "DIGITAL_RX_TRIM",
      "DMR",
@@ -819,6 +821,7 @@
      "DMR_TRUNK_TX",
      "DMR_UDP_COMPRESS",
      "DSTAR",
+     "DSTAR_TX_EQ",
      "DTMF",
      "DUAL_WATCH",
      "FAULT_TRACE",
@@ -837,6 +840,7 @@
      "M17_HIFI_DEC",
      "MDC1200",
      "MDNS",
+     "MONITOR_SCAN",
      "NET_KISS",
      "NET_PPP",
      "NET_TCP",
@@ -848,6 +852,7 @@
      "REF_TRIM",
      "RSSI_GRAPH",
      "RX_EXT",
+     "RX_EXT_ON",
      "SCAN",
      "SIG_TONES",
      "SPLASH_IMAGE",
@@ -890,16 +895,16 @@
    "frame_image": "static/img/radios/dm36.svg",
    "frame_geometry": {
     "viewbox": [
-     -10.0,
-     -10.0,
-     548.0,
-     968.0
+     -10,
+     -10,
+     548,
+     968
     ],
     "screen": {
-     "x": 44.0,
-     "y": 224.0,
-     "w": 440.0,
-     "h": 620.0
+     "x": 44,
+     "y": 224,
+     "w": 440,
+     "h": 620
     },
     "screen_pct": {
      "left": 9.854,
@@ -917,7 +922,7 @@
      }
     }
    },
-   "support": "Private multimode port. Target build and host tests are independent of the upstream handset checks.",
+   "support": "Experimental DM36-C7000-V2.0 port. Standard firmware includes Frequency Scan, Morse and Bluetooth data/CPS transport. Bluetooth headset audio and accessory PTT are not implemented; firmware installation remains wired. Physical startup, audio and RF checks are still pending.",
    "screens": []
   },
   {
@@ -1068,9 +1073,9 @@
     "keys": {
      "ptt": {
       "left": 1.842,
-      "top": 40.0,
+      "top": 40,
       "width": 2.105,
-      "height": 6.0
+      "height": 6
      },
      "sk1": {
       "left": 1.842,
