@@ -105,7 +105,7 @@ self.addEventListener("fetch", (e) => {{
 	if (url.origin !== location.origin) return;
 	if (url.search.includes("check=")) return;	// the editor's own freshness check
 	if (url.pathname.startsWith(new URL("static/cps/", self.registration.scope).pathname)) {{
-		// Packaged imports keep their upstream query strings. The digest identifies their bytes.
+		// The content digest identifies all module bytes; the entry point may also have a query string.
 		e.respondWith(caches.open(CACHE).then(async (c) => (await c.match(req, {{ignoreSearch: true}})) || fetch(req)));
 		return;
 	}}

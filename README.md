@@ -37,6 +37,23 @@ Ambos tienen un modo de práctica sin radio: `flash/#sim=dm32-stock` (DM-32UV co
 - El cable de programación de la DM-32UV.
 - El sitio debe servirse por `https://` o desde `localhost` (Web Serial no funciona en `file://`).
 
+## Codeplug de la DM-36 por Bluetooth (experimental)
+
+Con una compilación de DM36-firmware que incluya el controlador Bluetooth, enciende la radio normalmente y
+selecciona **Settings → Connections → Host port → Bluetooth**. En el editor web, cambia **Conexión del radio** de
+**USB / cable** a **DM36 Bluetooth (experimental)**, pulsa **Leer de la radio** y elige el dispositivo
+**ET25SE_BLE** en el selector del navegador. Después puedes editar y escribir el codeplug con el mismo editor.
+El navegador debe ofrecer Web Bluetooth y el sitio debe abrirse por HTTPS o localhost; si no está disponible,
+el editor lo indica y puedes usar el cable. Mantén la radio cerca y la página abierta durante la transferencia.
+
+La conexión es una elección temporal: tanto la radio como el editor arrancan con **Cable**. El servicio observado
+no exige emparejamiento autenticado; otros dispositivos cercanos pueden conectarse mientras esté habilitado.
+Al terminar, pulsa **Desconectar Bluetooth** y vuelve a **Host port → Cable** en la radio.
+
+Esta opción transfiere datos de codeplug. La instalación y la recuperación del firmware siguen usando el cable;
+no habilita audio de auriculares ni PTT por Bluetooth. Las pruebas automáticas cubren la transferencia y las
+desconexiones con un dispositivo simulado. Falta verificar la conexión completa en una DM-36 física.
+
 ## Modo de actualización de la DM-32UV
 
 1. Apaga la radio y conecta el cable de programación.
@@ -124,6 +141,8 @@ firmware y del ZIP del CPS, coteja la versión y la imagen declaradas por el edi
 antes de publicar ambos en el mismo commit. También regenera el editor descargable y la caché de la PWA.
 Si el firmware ya está instalado, el digest de `data/cps-release.json` permite detectar un CPS pendiente.
 Las páginas de edición cargan los módulos de la release desde `static/cps/<sha256>/js/`.
+La capa Bluetooth se aplica después de verificar el ZIP: `digest` conserva el SHA-256 de ese archivo y
+`editor_digest` identifica los módulos resultantes, incluida la adaptación local.
 
 Puedes lanzar la sincronización en Actions › Sync firmware. Para solicitarla desde el repositorio del firmware,
 configura allí `FLASHER_TOKEN` con permiso de Actions sobre el repositorio del sitio.
@@ -223,6 +242,13 @@ RadioFoundry. Static site, everything runs in the browser; Spanish at the root, 
 - **Browser:** Chrome or Edge on a desktop computer (Web Serial), over `https://` or `localhost`.
 - **Read radio:** with this project's firmware running, the editor can read the Baofeng DM-36 over a programming cable
   and the Baofeng DM-1701 and TYT MD-UV390 (5 W and 10 W Plus) over USB.
+- **DM36 Bluetooth (experimental):** with a Bluetooth-enabled DM36 firmware build, select **Settings → Connections →
+  Host port → Bluetooth** on the radio. In the web editor choose **DM36 Bluetooth (experimental)** under **Radio connection**,
+  click **Read from Radio**, then select **ET25SE_BLE**. This needs a browser with Web Bluetooth over HTTPS or localhost.
+  Keep the radio nearby and the page open. Nearby devices can connect while this host port is enabled; select **Cable**
+  on the radio when finished. Both radio and editor default to cable. Bluetooth supports codeplug data; firmware
+  installation/recovery require the cable, and headset audio/PTT are not implemented. Automated mock-device tests pass;
+  verification with a physical DM-36 is pending.
 - **Update mode:** radio off, hold PTT + SK1 while switching it on, green LED. The flasher usually only asks you to
   switch the radio off and on.
 - **AMBE policy:** no AMBE codec, no `rfoundry_dm32.codec.bin` and no Baofeng stock firmware in this repository. The

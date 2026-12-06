@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 from pathlib import Path, PurePosixPath
 from zipfile import ZipFile
+import bluetooth_cps
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = re.compile(r'(<script type="application/json" id="i18n">)(.*?)(</script>)', re.S)
@@ -27,6 +28,7 @@ def editor_page(path, packaged, digest):
     language = "en" if path.startswith("en/") else "es"
     site_strings = json.loads((ROOT / f"generator/i18n/{language}.json").read_bytes())
     strings["editor.connect.none"] = site_strings["editor.connect.none"]
+    strings.update(bluetooth_cps.strings(language))
     # Keep a translation containing '<' inside the JSON script.
     encoded = json.dumps(strings, ensure_ascii=False).replace("<", r"\u003c")
     html = CATALOG.sub(lambda m: m[1] + encoded + m[3], html)
@@ -74,12 +76,15 @@ def install(archive, version, digest):
             allowed = [dict(site_radios, radios=rows) for rows in ([dm32], [dm32, dm36_editor])]
             if packaged_radios not in allowed:
                 raise ValueError("Packaged CPS board definition differs from the site; review before publishing")
-            pages = {}
+            packaged_pages = {}
             for path in PAGES:
                 original = z.read(path).decode("utf-8")
-                pages[path] = editor_page(path, original, actual)
+                packaged_pages[path] = original
                 (stage / path).parent.mkdir(parents=True, exist_ok=True)
-                (stage / path).write_text(original, encoding="utf-8")
+                (stage / path).write_text(bluetooth_cps.translated(original, "en" if path.startswith("en/") else "es"), encoding="utf-8")
+
+        editor_digest = bluetooth_cps.apply(stage)
+        pages = {path: editor_page(path, original, editor_digest) for path, original in packaged_pages.items()}
 
         # Run the site's regressions against the exact module bytes going online.
         (stage / "data").mkdir()
@@ -87,9 +92,10 @@ def install(archive, version, digest):
         shutil.copytree(ROOT / "tests", stage / "tests")
         pin = "optional-read-pin.test.mjs"
         shutil.copy(ROOT / "generator" / pin, stage / "tests" / pin)
+        shutil.copy(ROOT / "generator/bluetooth-cps.test.mjs", stage / "tests/bluetooth-cps.test.mjs")
         subprocess.run(["node", "--test", *sorted((stage / "tests").glob("*.test.mjs"))], cwd=stage, check=True)
 
-        dest = ROOT / "static/cps" / actual
+        dest = ROOT / "static/cps" / editor_digest
         dest.mkdir(parents=True, exist_ok=True)
         shutil.copytree(stage / "static/js", dest / "js", dirs_exist_ok=True)
         for path, html in pages.items():
@@ -97,7 +103,7 @@ def install(archive, version, digest):
         for previous in dest.parent.iterdir():
             if previous != dest and re.fullmatch("[0-9a-f]{64}", previous.name) and previous.is_dir():
                 shutil.rmtree(previous)
-    state = {"version": version, "digest": digest}
+    state = {"version": version, "digest": digest, "editor_digest": f"sha256:{editor_digest}", "overlays": ["dm36-bluetooth"]}
     (ROOT / "data/cps-release.json").write_text(json.dumps(state, indent=2) + "\n")
 
 

@@ -224,5 +224,15 @@
  "editor.band.low_fm": "Receive-only FM (66–88 MHz). Select 12.5 kHz or 25 kHz under Bandwidth.",
  "editor.problem.listen_dmr_low_fm": "The 66–88 MHz band receives in FM. Set the mode to FM.",
  "editor.problem.listen_tx_low_fm": "The 66–88 MHz band is receive-only. Turn on RX Only.",
-	"flash.dm36.choose_backup": "Select your pre-installation DM-36 backup ZIP or its program-memory.bin (DM36.NRFB.01.015, DM36.NRFB.01.020 or DM36.NRFB.01.026). The flasher checks the codec and tables. A backup taken after installing without AMBE cannot supply the missing codec."
+	"flash.dm36.choose_backup": "Select your pre-installation DM-36 backup ZIP or its program-memory.bin (DM36.NRFB.01.015, DM36.NRFB.01.020 or DM36.NRFB.01.026). The flasher checks the codec and tables. A backup taken after installing without AMBE cannot supply the missing codec.",
+	"editor.connection": "Radio connection",
+	"editor.connection.cable": "USB / cable",
+	"editor.connection.bluetooth": "DM36 Bluetooth (experimental)",
+	"editor.bluetooth.help": "On your DM36 select Settings → Connections → Host port → Bluetooth, then choose Read from Radio and select ET25SE_BLE. Keep the radio nearby and the page open. Nearby devices can connect while this host port is enabled; select Cable on the radio when finished.",
+	"editor.bluetooth.disconnect": "Disconnect Bluetooth",
+	"editor.bluetooth.firmware_cable": "Firmware installation and recovery use the programming cable. Bluetooth is available for codeplug transfers.",
+	"editor.radio_err.no_bluetooth": "This browser does not provide Web Bluetooth. Open the HTTPS site in a browser with Web Bluetooth support, or use the programming cable.",
+	"editor.radio_err.no_answer_bluetooth": "No compatible firmware answered over Bluetooth. Select Bluetooth in Settings → Connections → Host port on the DM36, check that this firmware includes Bluetooth, and connect again.",
+	"editor.radio_err.bluetooth_radio": "This Bluetooth connection supports the DM36 only. Use USB or the programming cable for this radio.",
+	"editor.bluetooth.lost": "The Bluetooth connection ended. Check that the radio is nearby and Host port is set to Bluetooth, then connect again. Re-read the codeplug before retrying an interrupted write."
 }

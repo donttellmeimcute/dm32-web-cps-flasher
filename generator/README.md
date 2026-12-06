@@ -21,3 +21,34 @@ flasher salen de `templates/base.html` e `i18n/`.
 
 `gen.sh` copia `repo/` (README, LICENSE, NOTICE, `tools/set_firmware.py`) sobre la salida; en este repositorio esos
 archivos están en la raíz. Para cambiar solo la imagen basta `tools/set_firmware.py`.
+
+## Capa Bluetooth de la DM-36
+
+`static/js/codeplug/bluetooth.js` adapta el servicio de datos ET25 a la interfaz de flujo del CPS.
+`bluetooth-cps.patch` contiene los cambios en el editor, el transporte, el cliente rápido y el enlace compartido.
+`tools/sync_cps.py` verifica el ZIP publicado antes de aplicar esa capa mediante `tools/bluetooth_cps.py` y ejecutar
+las pruebas sobre los módulos exactos que se publicarán. Una actualización incompatible del editor detiene la
+sincronización para revisar el parche. El digest del ZIP original se conserva en `data/cps-release.json`;
+`editor_digest` identifica el árbol resultante dentro de `static/cps/`, donde las importaciones relativas no necesitan
+otro hash de consulta.
+
+Para modificar la capa, actualiza los cuatro módulos fuente y vuelve a generar el parche:
+
+```sh
+git diff -- static/js/codeplug/transport.js static/js/codeplug/fastlink.js static/js/editor/app.js static/js/flasher/link.js > generator/bluetooth-cps.patch
+```
+
+Ese comando toma como base la versión de Git anterior a la capa; para cambios posteriores, conserva esa base al
+regenerar el parche. Después instala el editor desde el ZIP verificado con `tools/sync_cps.py`. Para añadir la capa al
+editor actual o actualizar solo el adaptador Bluetooth y sus traducciones:
+
+```sh
+python3 tools/bluetooth_cps.py
+node --test tests/*.test.mjs generator/bluetooth-cps.test.mjs generator/optional-read-pin.test.mjs
+python3 tools/offline_zip.py
+python3 tools/make_pwa.py --worker-only
+```
+
+Las pruebas incluyen notificaciones fragmentadas, escrituras serializadas, pérdida de conexión, límites de colas,
+lectura/escritura/verificación de codeplug por GATT simulado y la ventana de una sola petición del CPS rápido.
+La comprobación con un radio físico sigue pendiente. El flasher no usa este transporte.

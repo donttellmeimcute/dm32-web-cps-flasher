@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 lyra XE1POC (Bluetooth transport)
 // How the codeplug editor reaches a radio. A transport reads the codeplug's regions into an image and writes back
 // the bytes that changed; the page doesn't care how. Today there is one, "cps-serial", over the radio's USB serial port
 // or the programming cable. It speaks the fast codeplug protocol (docs/spec/cps-fast.md, fastlink.js: 4 KB blocks
@@ -124,12 +125,14 @@ export function changes(want, have, ranges, gap = 16) {
 export class CpsSerial {
 	// stream: a SerialStream (or a simulated one); cable: a programming cable at 115200 baud, where a 32 KB read
 	// takes about 3 s
-	constructor(stream, { cable = false } = {}) {
-		this.id = "cps-serial";
+	constructor(stream, { cable = false, bluetooth = stream.transport === "bluetooth" } = {}) {
+		this.id = bluetooth ? "cps-bluetooth" : "cps-serial";
 		this.stream = stream;
 		this.cable = cable;
-		this.link = new Link(stream, { timeout: cable ? 8000 : 2000 });
-		this.chunk = cable ? 4096 : 32768;
+		this.bluetooth = bluetooth;
+		// ET25 replies use small notifications. Bound legacy replies below the radio's decoded-stream queue.
+		this.link = new Link(stream, { timeout: bluetooth ? 20000 : cable ? 8000 : 2000 });
+		this.chunk = bluetooth ? 512 : cable ? 4096 : 32768;
 		this.radio = null;
 		this.base = 0;
 		this.fast = null;	// the fast protocol's INFO, when the radio speaks it
@@ -145,6 +148,7 @@ export class CpsSerial {
 	async identify(radios) {
 		const p = await probe(this.link);
 		if (!p) {
+			if (this.bluetooth) throw new TransportError("no_answer_bluetooth");
 			const why = { ...(await whyNoAnswer(this.link)), cable: this.cable };
 			note("no answer", why);
 			throw new TransportError(why.kind === "openfw" ? "openfw" : why.kind === "other" ? "not_rfoundry"
@@ -153,6 +157,7 @@ export class CpsSerial {
 		if (p.version?.programming_locked === "1" && p.version?.cps_read_pin !== "1") throw new TransportError("programming_locked");
 		const radio = radios.find((r) => r.codeplug?.names?.some((n) => n.toLowerCase() === String(p.board || "").toLowerCase()));
 		if (!radio) throw new TransportError("unknown_radio", { board: p.board || "?" });
+		if (this.bluetooth && radio.id !== "dm36") throw new TransportError("bluetooth_radio");
 		this.radio = radio;
 		this.base = radio.codeplug.base;
 		this.probe = p;
@@ -582,6 +587,6 @@ function encodedSize(b) {
 
 // Estimated seconds for a transfer of n bytes; blocks: 4 KB blocks the fast protocol writes (each an erase and two
 // programs on the radio, about 0.15 s)
-export function estimate(n, cable, blocks = 0) {
-	return Math.ceil(n / (cable ? 9000 : 150000) + blocks * 0.15) + 1;
+export function estimate(n, cable, blocks = 0, bluetooth = false) {
+	return Math.ceil(n / (bluetooth ? 1000 : cable ? 9000 : 150000) + blocks * 0.15) + 1;
 }

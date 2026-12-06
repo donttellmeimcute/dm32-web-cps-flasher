@@ -327,6 +327,7 @@ export class Link {
 	async waitFor(test, timeout = this.timeout) {
 		const until = Date.now() + timeout;
 		for (;;) {
+			if (this.s.lost) throw this.s.fault || new DOMException("The radio connection was lost.", "NetworkError");
 			const r = test(this.s.buf);
 			if (r !== undefined) return r;
 			if (Date.now() > until) return undefined;
@@ -517,7 +518,7 @@ export class Link {
 	async cpsClose() {
 		this.s.clear();
 		await this.s.write(new Uint8Array([0x43, 5]));
-		await this.waitFor((buf) => (buf.length ? true : undefined), 500);
+		await this.waitFor((buf) => (buf.length ? true : undefined), this.s.transport === "bluetooth" ? this.timeout : 500);
 		this.s.clear();
 	}
 }

@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 lyra XE1POC
+"""Keep the site's DM36 Bluetooth editor overlay across verified CPS package updates."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+PATCH = ROOT / "generator/bluetooth-cps.patch"
+PAGES = ("codeplug/index.html", "en/codeplug/index.html")
+CATALOG = re.compile(r'(<script type="application/json" id="i18n">)(.*?)(</script>)', re.S)
+ENTRY = re.compile(r'(<script type="module" src="(?:\.\./)+)static/(?:cps/[a-f0-9]{64}/)?js/editor/app\.js(?:\?v=[^"]+)?("></script>)')
+MODULE_VERSION = re.compile(r'((?:\.\.?/)[^"\'\n?]+)\?v=[a-f0-9]+')
+
+
+def strings(language):
+    values = json.loads((ROOT / f"generator/i18n/{language}.json").read_text())
+    return {key: value for key, value in values.items() if key == "editor.connection" or
+            key.startswith(("editor.connection.", "editor.bluetooth.", "editor.radio_err.no_bluetooth",
+                            "editor.radio_err.no_answer_bluetooth", "editor.radio_err.bluetooth_radio"))}
+
+
+def translated(html, language):
+    matches = CATALOG.findall(html)
+    if len(matches) != 1:
+        raise ValueError("Expected one editor translation catalog")
+    values = json.loads(matches[0][1])
+    values.update(strings(language))
+    encoded = json.dumps(values, ensure_ascii=False).replace("<", r"\u003c")
+    return CATALOG.sub(lambda m: m[1] + encoded + m[3], html)
+
+
+def apply(stage):
+    """Apply to a disposable extracted editor. Refuse upstream drift instead of silently losing behavior."""
+    # The enclosing directory is content-addressed. Relative imports need no independently generated query hash,
+    # and removing those hashes lets an identical source patch apply to a freshly stamped upstream package.
+    for path in (stage / "static/js").rglob("*.js"):
+        path.write_text(MODULE_VERSION.sub(r"\1", path.read_text()))
+    app = stage / "static/js/editor/app.js"
+    if 'import { BluetoothStream, bluetoothSupported }' not in app.read_text():
+        # Do not let git discover the enclosing site's repository and reinterpret relative paths.
+        env = dict(os.environ, GIT_CEILING_DIRECTORIES=str(stage.parent))
+        patch = MODULE_VERSION.sub(r"\1", PATCH.read_text()).encode()
+        subprocess.run(["git", "apply", "-C1", "--check", "-"], input=patch, cwd=stage, env=env, check=True)
+        subprocess.run(["git", "apply", "-C1", "-"], input=patch, cwd=stage, env=env, check=True)
+    shutil.copy(ROOT / "static/js/codeplug/bluetooth.js", stage / "static/js/codeplug/bluetooth.js")
+    return module_digest(stage / "static/js")
+
+
+def module_digest(directory):
+    digest = hashlib.sha256()
+    for path in sorted(directory.rglob("*")):
+        if path.is_file():
+            digest.update(path.relative_to(directory).as_posix().encode() + b"\0")
+            digest.update(path.read_bytes() + b"\0")
+    return digest.hexdigest()
+
+
+def refresh_current():
+    """Repackage the current editor under its own content digest; preserve the verified source archive digest."""
+    page = ROOT / PAGES[0]
+    match = ENTRY.search(page.read_text())
+    if not match:
+        raise ValueError("Missing editor entry")
+    old_entry = re.search(r'src="([^"]+)"', match[0])[1].split("?")[0]
+    old_modules = (page.parent / old_entry).resolve().parents[1]
+    with tempfile.TemporaryDirectory(prefix="cps-bluetooth-", dir=ROOT) as temporary:
+        stage = Path(temporary)
+        shutil.copytree(old_modules, stage / "static/js")
+        digest = apply(stage)
+        destination = ROOT / "static/cps" / digest
+        shutil.copytree(stage / "static/js", destination / "js", dirs_exist_ok=True)
+    for path in PAGES:
+        target = ROOT / path
+        html = translated(target.read_text(), "en" if path.startswith("en/") else "es")
+        html, count = ENTRY.subn(lambda m: f"{m[1]}static/cps/{digest}/js/editor/app.js?v={digest[:10]}{m[2]}", html)
+        if count != 1:
+            raise ValueError(f"Missing editor entry in {path}")
+        target.write_text(html)
+    state_path = ROOT / "data/cps-release.json"
+    state = json.loads(state_path.read_text())
+    state["editor_digest"] = f"sha256:{digest}"
+    state["overlays"] = ["dm36-bluetooth"]
+    state_path.write_text(json.dumps(state, indent=2) + "\n")
+    for previous in destination.parent.iterdir():
+        if previous != destination and previous.is_dir() and re.fullmatch("[0-9a-f]{64}", previous.name):
+            shutil.rmtree(previous)
+    print(f"Editor with DM36 Bluetooth: {digest}")
+
+
+if __name__ == "__main__":
+    refresh_current()

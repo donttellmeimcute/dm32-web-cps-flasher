@@ -224,5 +224,15 @@
  "editor.band.low_fm": "FM de solo recepción (66–88 MHz). Selecciona 12.5 kHz o 25 kHz en Ancho de banda.",
  "editor.problem.listen_dmr_low_fm": "La banda de 66–88 MHz recibe en FM. Cambia el modo a FM.",
  "editor.problem.listen_tx_low_fm": "La banda de 66–88 MHz es de solo recepción. Activa Solo RX.",
-	"flash.dm36.choose_backup": "Selecciona el ZIP del DM-36 previo a la instalación o su program-memory.bin (DM36.NRFB.01.015, DM36.NRFB.01.020 o DM36.NRFB.01.026). Se verifican el códec y las tablas. Un respaldo posterior a una instalación sin AMBE no contiene el códec perdido."
+	"flash.dm36.choose_backup": "Selecciona el ZIP del DM-36 previo a la instalación o su program-memory.bin (DM36.NRFB.01.015, DM36.NRFB.01.020 o DM36.NRFB.01.026). Se verifican el códec y las tablas. Un respaldo posterior a una instalación sin AMBE no contiene el códec perdido.",
+	"editor.connection": "Conexión del radio",
+	"editor.connection.cable": "USB / cable",
+	"editor.connection.bluetooth": "DM36 Bluetooth (experimental)",
+	"editor.bluetooth.help": "En el DM36 selecciona Settings → Connections → Host port → Bluetooth; después elige Leer de la radio y selecciona ET25SE_BLE. Mantén el radio cerca y la página abierta. Otros dispositivos cercanos pueden conectarse mientras este puerto está activo; selecciona Cable en el radio al terminar.",
+	"editor.bluetooth.disconnect": "Desconectar Bluetooth",
+	"editor.bluetooth.firmware_cable": "La instalación y recuperación del firmware se hacen con el cable de programación. Bluetooth permite transferir el codeplug.",
+	"editor.radio_err.no_bluetooth": "Este navegador no ofrece Web Bluetooth. Abre el sitio HTTPS en un navegador compatible con Web Bluetooth o usa el cable de programación.",
+	"editor.radio_err.no_answer_bluetooth": "No respondió un firmware compatible por Bluetooth. Selecciona Bluetooth en Settings → Connections → Host port del DM36, comprueba que el firmware incluye Bluetooth y vuelve a conectar.",
+	"editor.radio_err.bluetooth_radio": "Esta conexión Bluetooth admite únicamente el DM36. Usa USB o el cable de programación con este radio.",
+	"editor.bluetooth.lost": "La conexión Bluetooth terminó. Comprueba que el radio esté cerca y que Host port esté en Bluetooth; después conecta de nuevo. Vuelve a leer el codeplug antes de reintentar una escritura interrumpida."
 }
