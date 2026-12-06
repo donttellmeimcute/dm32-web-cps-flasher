@@ -80,6 +80,11 @@ test("post-install voice mode list follows the selected firmware", () => {
 	assert.equal(voiceModes("HOTSPOT_M17"), "");
 });
 
+test("DM36 retains factory support for NRFB.01.015, NRFB.01.020 and NRFB.01.026", () => {
+	const tags = new Set(dm36.c7000.profiles.filter(p => p.board === "dm36").map(p => p.tag));
+	for (const tag of [15, 20, 26]) assert.ok(tags.has(tag), `missing DM36 stock profile ${tag}`);
+});
+
 for (const stock of dm36.c7000.profiles) {
 	test(`DM36 tag ${stock.tag} packs and reads back in the shipped firmware's RAM window`, async () => {
 		const c = structuredClone(registry.c7000);
