@@ -1,0 +1,9 @@
+{
+  "source": "https://github.com/RadioFoundry/RadioFoundry.git",
+  "revision": "72242ab0cea6bb463863e0fa5aa0bb4f8187b548",
+  "version": "v26.12b4",
+  "toolchain": "arm-none-eabi-gcc (Arm GNU Toolchain 14.3.Rel1 (Build arm-14.174)) 14.3.1 20250623",
+  "patches": {
+    "dmr-tier3-tx.patch": "bafd8f3e4b39426480547d4255d7669f6fe9ee924d2387016cc1b8f23f4b9060"
+  }
+}

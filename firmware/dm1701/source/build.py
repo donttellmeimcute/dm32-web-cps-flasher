@@ -4,6 +4,7 @@
 """Build and package the experimental DM-1701 firmware without AMBE."""
 
 import argparse
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -16,15 +17,19 @@ SOURCE = Path(__file__).resolve().parent
 DM32_REPO = "https://github.com/donttellmeimcute/DM32-nxdn-p25.git"
 DM32_REV = "f72c12bdd51845379db373ddcb5a7e7f4395e67c"
 RADIOFOUNDRY_REV = "e89121e97a314f0ddd0475f848713ba10710d7db"
-VERSION = "v26.12b3"
+VERSION = "v26.12b4"
 SHARED_ENHANCEMENTS_REV = "82dc0e338316430a7db650a18bfd5a26917e370d"
 PATCHES = (
     "port.patch", "ysf-hotspot-profile.patch",
     "black-orange-theme.patch", "dstar-tx-eq.patch",
+    "tier3-grant-parameters.patch", "tier3-access-alignment.patch",
+    "tier3-send-completion.patch",
 )
+HOST_TESTS = ("radioCoreTest", "dmrCallTest", "dmrCallTestAes", "t3AccessTest", "t3MsTest", "t3PduTest",
+              "hrc6000DmrTest", "hrc7000DmrTest")
 SUBMODULES = ("cmsis-core", "cmsis-device-f4", "stm32f4xx-hal-driver", "tinyusb")
 MODES = {
-    "FM", "DMR", "P25", "NXDN", "YSF", "M17", "DSTAR", "APRS", "MDC1200",
+    "FM", "DMR", "DMR_TRUNK", "DMR_TRUNK_TX", "P25", "NXDN", "YSF", "M17", "DSTAR", "APRS", "MDC1200",
     "CW", "MONITOR_SCAN", "RSSI_GRAPH", "SATELLITE_TLE", "P25_DES", "NXDN_SCRAMBLER",
     "DSTAR_TX_EQ", "UI_COLOR",
 }
@@ -42,7 +47,6 @@ def build(work, out, compiler, jobs):
     run("git", "init", "-q", cwd=dm32)
     run("git", "fetch", "-q", "--depth=1", DM32_REPO, DM32_REV, cwd=dm32)
     run("git", "checkout", "-q", "--detach", DM32_REV, cwd=dm32)
-    timestamp = run("git", "show", "-s", "--format=%ct", cwd=dm32, capture=True).strip()
 
     tree = work / "firmware"
     run(sys.executable, "-c", """
@@ -59,10 +63,22 @@ prepare(Path(sys.argv[1]), dstar=True)
     for patch in PATCHES:
         run("git", "apply", "--binary", SOURCE / patch, cwd=tree)
     run("git", "fetch", "-q", "--depth=1", dm32, DM32_REV, cwd=tree)
+    compile_and_package(tree, work, out, compiler, jobs)
 
+
+def compile_and_package(tree, work, out, compiler, jobs):
+    timestamp = run("git", "show", "-s", "--format=%ct", DM32_REV, cwd=tree, capture=True).strip()
     env = {name: value for name, value in os.environ.items()
            if not name.startswith("CONFIG_") and name not in {"MAKEFLAGS", "MFLAGS", "VARIANT"}}
     env["CROSS"] = str(Path(compiler).absolute())[:-3]
+    temporary = work / "tmp"
+    temporary.mkdir(exist_ok=True)
+    env["TMPDIR"] = str(temporary)
+
+    host = tree / "tests/host"
+    run("make", f"-j{jobs}", *HOST_TESTS, cwd=host)
+    for test in HOST_TESTS:
+        run(f"./{test}", cwd=host)
 
     run("make", "-s", f"-j{jobs}", "BOARD=dm1701", "LTO=1", f"GITVERSION={DM32_REV[:8]}",
         "GITDIRTY=", f"RELEASE={VERSION}", f"RFOUNDRY_GIT_TIME={timestamp}",
@@ -75,6 +91,14 @@ prepare(Path(sys.argv[1]), dstar=True)
     missing = MODES.difference(manifest["features"].split(","))
     if missing:
         raise SystemExit(f"Missing firmware modes: {', '.join(sorted(missing))}")
+    if manifest["codec"]["included"] is not False:
+        raise SystemExit("Release must not contain the AMBE codec")
+    provenance = {
+        "source": DM32_REPO, "revision": DM32_REV, "radiofoundry": RADIOFOUNDRY_REV,
+        "version": VERSION, "toolchain": toolchain,
+        "patches": {name: sha256((SOURCE / name).read_bytes()).hexdigest() for name in PATCHES},
+    }
+    (out / "provenance.json").write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8")
 
 
 def main():

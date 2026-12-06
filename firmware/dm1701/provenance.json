@@ -1,0 +1,16 @@
+{
+  "source": "https://github.com/donttellmeimcute/DM32-nxdn-p25.git",
+  "revision": "f72c12bdd51845379db373ddcb5a7e7f4395e67c",
+  "radiofoundry": "e89121e97a314f0ddd0475f848713ba10710d7db",
+  "version": "v26.12b4",
+  "toolchain": "arm-none-eabi-gcc (Arm GNU Toolchain 14.3.Rel1 (Build arm-14.174)) 14.3.1 20250623",
+  "patches": {
+    "port.patch": "c33b97befcb57d3b011b08d2a22d865398a4c61b2e3c6d22ff038c525172241b",
+    "ysf-hotspot-profile.patch": "c2f515a73434f0e61a087f4f136ae297d5f1da01a55b35ff3e921361a78dd8f5",
+    "black-orange-theme.patch": "5fc5f05f16846040b7d4d132a134b286572c0b11980d118c9083509c0b65419b",
+    "dstar-tx-eq.patch": "761c1880dbb030c801ac8eccc5c1ee768dc5a960f015a4cdf5b4af0fd31e4869",
+    "tier3-grant-parameters.patch": "6fd82bccf9d3cf8584d96dd8cf7704ca8d3ea55f1721a8f8033f7c41cb6b8824",
+    "tier3-access-alignment.patch": "40a5b83bff690ef764471cf191e47c9720ef282312f9007c42871b64528e37b3",
+    "tier3-send-completion.patch": "27e63141da0d6d63524a0638cc6c6260ee38016540c7d89e62cbdebe6de97e10"
+  }
+}

@@ -8,6 +8,16 @@ El AT1846S carece de recepción AM aeronáutica y el DM-1701 carece de receptor 
 
 YSF usa un canal de 12.5 kHz para V/D-1, DN, VW y Data FR. El selector muestra una sola opción YSF. Los canales guardados toman el perfil de desviación normal aunque se hayan programado como Narrow.
 
+## Corrección de transmisión DMR Tier III · v26.12b4
+
+El control de acceso de Tier III conserva el timeslot y la temporización de la estación base al pasar del canal de control al canal concedido para la llamada. Las transmisiones troncales ya autorizadas no envían una activación de repetidor Tier II ni reintentan esa activación si falta sincronización. El módem sigue esperando una alineación válida antes de transmitir.
+
+La selección de timeslot del contacto, una selección manual o el atajo de timeslot no sustituyen el slot indicado por el sistema. El Radio ID configurado para ese sistema sirve también cuando el ID global está vacío.
+
+Si el módem rechaza inmediatamente un envío de control, se limpia el estado pendiente para que el siguiente intento y los cambios de canal puedan continuar.
+
+Los parches y las regresiones se incluyen junto a la receta de compilación. Se han comprobado en simulaciones de radio, pila DMR y módem, y con compilación ARM y revisión de pilas. La interoperabilidad por RF requiere probarlo en un radio físico con un sistema Tier III.
+
 ## Ajustes de audio y pantalla · v26.12b3
 
 Esta versión incorpora los ajustes compartidos de [DM32-nxdn-p25 `82dc0e33`](https://github.com/donttellmeimcute/DM32-nxdn-p25/commit/82dc0e338316430a7db650a18bfd5a26917e370d) sobre la base y el port del DM-1701:
@@ -36,6 +46,8 @@ sha256sum --check SHA256SUMS
 
 Usa `--cross /ruta/arm-none-eabi-` si la cadena de herramientas no está en `PATH`. La opción `--work /ruta/directorio-vacio` conserva el código preparado y los resultados de compilación para revisarlos, incluso si falla una comprobación.
 
-La compilación usa DM32-nxdn-p25 en `f72c12bd`, RadioFoundry en `e89121e9` y los parches de este directorio en este orden: [port](port.patch), [perfil YSF](ysf-hotspot-profile.patch), [tema negro/naranja](black-orange-theme.patch) y [tono TX de D-STAR](dstar-tx-eq.patch). Los dos últimos adaptan los ajustes compartidos de `82dc0e33` a la base anterior. Los cambios de las pilas y el decodificador de punto fijo se adaptaron del port MD-UV390 de XE1POC. El enlazador limita la aplicación a los sectores 3–9. La compilación comprueba las pilas; el empaquetado valida los rangos y excluye los sectores 10–11 del códec.
+La compilación usa DM32-nxdn-p25 en `f72c12bd`, RadioFoundry en `e89121e9` y los parches de este directorio en este orden: [port](port.patch), [perfil YSF](ysf-hotspot-profile.patch), [tema negro/naranja](black-orange-theme.patch), [tono TX de D-STAR](dstar-tx-eq.patch), [parámetros de concesión Tier III](tier3-grant-parameters.patch), [acceso alineado Tier III](tier3-access-alignment.patch) y [finalización del envío de control](tier3-send-completion.patch). Los ajustes de audio y color adaptan los cambios compartidos de `82dc0e33` a la base anterior. Los cambios de las pilas y el decodificador de punto fijo se adaptaron del port MD-UV390 de XE1POC. El enlazador limita la aplicación a los sectores 3–9. La compilación ejecuta las regresiones de radio, DMR y Tier III, y comprueba las pilas; el empaquetado valida los rangos y excluye los sectores 10–11 del códec.
+
+El archivo generado `provenance.json` registra los commits de base y el SHA-256 de cada parche local. Los campos `git_full` y `git_time` del manifiesto identifican la base DM32; la versión `v26.12b4` y los hashes identifican esta compilación modificada. El commit de base por sí solo no contiene los parches locales.
 
 [Fuente DM32-nxdn-p25](https://github.com/donttellmeimcute/DM32-nxdn-p25/tree/f72c12bdd51845379db373ddcb5a7e7f4395e67c) · [RadioFoundry](https://github.com/RadioFoundry/RadioFoundry/tree/e89121e97a314f0ddd0475f848713ba10710d7db) · [Port MD-UV390](https://github.com/donttellmeimcute/MD-UV390-firmware/tree/64dc6a14)
