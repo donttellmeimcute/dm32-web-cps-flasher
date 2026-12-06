@@ -8,6 +8,16 @@ El AT1846S carece de recepción AM aeronáutica y el DM-1701 carece de receptor 
 
 YSF usa un canal de 12.5 kHz para V/D-1, DN, VW y Data FR. El selector muestra una sola opción YSF. Los canales guardados toman el perfil de desviación normal aunque se hayan programado como Narrow.
 
+## Escaneo de las bandas de recepción · v26.12b5
+
+El barrido VFO recorre por defecto todas las bandas de recepción activas y salta los huecos entre ellas. Monitor Scan ofrece **All RX bands** como selección inicial y admite los tramos de recepción extendida. Un rango definido por el usuario también puede cruzar bandas; el paso y los límites se respetan al saltar un hueco.
+
+En el DM-1701, las bandas normales son 136–174 y 400–480 MHz. Con RX extendido activado, la recepción abarca 134–174, 200–260 y 400–520 MHz. La disponibilidad de estas bandas procede del AT1846S y de la tabla de la placa. Los límites de transmisión se conservan.
+
+Al cancelar o pulsar PTT mientras sigue buscando, el VFO recupera su frecuencia, separación de transmisión y modo originales.
+
+Esta versión conserva las correcciones de transmisión Tier III de `v26.12b4`.
+
 ## Corrección de transmisión DMR Tier III · v26.12b4
 
 El control de acceso de Tier III conserva el timeslot y la temporización de la estación base al pasar del canal de control al canal concedido para la llamada. Las transmisiones troncales ya autorizadas no envían una activación de repetidor Tier II ni reintentan esa activación si falta sincronización. El módem sigue esperando una alineación válida antes de transmitir.
@@ -46,8 +56,10 @@ sha256sum --check SHA256SUMS
 
 Usa `--cross /ruta/arm-none-eabi-` si la cadena de herramientas no está en `PATH`. La opción `--work /ruta/directorio-vacio` conserva el código preparado y los resultados de compilación para revisarlos, incluso si falla una comprobación.
 
-La compilación usa DM32-nxdn-p25 en `f72c12bd`, RadioFoundry en `e89121e9` y los parches de este directorio en este orden: [port](port.patch), [perfil YSF](ysf-hotspot-profile.patch), [tema negro/naranja](black-orange-theme.patch), [tono TX de D-STAR](dstar-tx-eq.patch), [parámetros de concesión Tier III](tier3-grant-parameters.patch), [acceso alineado Tier III](tier3-access-alignment.patch) y [finalización del envío de control](tier3-send-completion.patch). Los ajustes de audio y color adaptan los cambios compartidos de `82dc0e33` a la base anterior. Los cambios de las pilas y el decodificador de punto fijo se adaptaron del port MD-UV390 de XE1POC. El enlazador limita la aplicación a los sectores 3–9. La compilación ejecuta las regresiones de radio, DMR y Tier III, y comprueba las pilas; el empaquetado valida los rangos y excluye los sectores 10–11 del códec.
+La compilación usa DM32-nxdn-p25 en `f72c12bd`, RadioFoundry en `e89121e9` y los parches de este directorio en este orden: [port](port.patch), [perfil YSF](ysf-hotspot-profile.patch), [tema negro/naranja](black-orange-theme.patch), [tono TX de D-STAR](dstar-tx-eq.patch), [parámetros de concesión Tier III](tier3-grant-parameters.patch), [acceso alineado Tier III](tier3-access-alignment.patch) [finalización del envío de control](tier3-send-completion.patch) y [escaneo de las bandas RX](scanner-all-rx-bands.patch). Los ajustes de audio y color adaptan los cambios compartidos de `82dc0e33` a la base anterior. Los cambios de las pilas y el decodificador de punto fijo se adaptaron del port MD-UV390 de XE1POC. El enlazador limita la aplicación a los sectores 3–9. La compilación ejecuta las regresiones de radio, DMR, Tier III, escaneo, receptores AM/FM comercial e interfaz, y comprueba las pilas; el empaquetado valida los rangos y excluye los sectores 10–11 del códec.
 
-El archivo generado `provenance.json` registra los commits de base y el SHA-256 de cada parche local. Los campos `git_full` y `git_time` del manifiesto identifican la base DM32; la versión `v26.12b4` y los hashes identifican esta compilación modificada. El commit de base por sí solo no contiene los parches locales.
+El parche de escaneo adapta el cambio compartido a esta base: conserva su comportamiento de inicio de un rango explícito y las funciones disponibles del port.
+
+El archivo generado `provenance.json` registra los commits de base y el SHA-256 de cada parche local. Los campos `git_full` y `git_time` del manifiesto identifican la base DM32; la versión `v26.12b5` y los hashes identifican esta compilación modificada. El commit de base por sí solo no contiene los parches locales.
 
 [Fuente DM32-nxdn-p25](https://github.com/donttellmeimcute/DM32-nxdn-p25/tree/f72c12bdd51845379db373ddcb5a7e7f4395e67c) · [RadioFoundry](https://github.com/RadioFoundry/RadioFoundry/tree/e89121e97a314f0ddd0475f848713ba10710d7db) · [Port MD-UV390](https://github.com/donttellmeimcute/MD-UV390-firmware/tree/64dc6a14)

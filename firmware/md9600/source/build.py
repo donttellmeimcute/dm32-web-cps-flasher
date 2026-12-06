@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 lyra XE1POC
-"""Build the MD-9600 release with the shared DMR Tier III transmit correction."""
+"""Build the MD-9600 release with multi-band VFO scan and DMR Tier III corrections."""
 
 import argparse
 from hashlib import sha256
@@ -16,11 +16,11 @@ import sys
 SOURCE = Path(__file__).resolve().parent
 REPO = "https://github.com/RadioFoundry/RadioFoundry.git"
 REVISION = "72242ab0cea6bb463863e0fa5aa0bb4f8187b548"
-VERSION = "v26.12b4"
-PATCHES = ("dmr-tier3-tx.patch",)
+VERSION = "v26.12b5"
+PATCHES = ("dmr-tier3-tx.patch", "scanner-rx-bands.patch")
 SUBMODULES = ("FreeRTOS-Kernel", "cmsis-core", "cmsis-device-f4", "stm32f4xx-hal-driver", "tinyusb")
 HOST_TESTS = ("radioCoreTest", "dmrCallTest", "t3AccessTest", "t3MsTest", "t3PduTest",
-              "hrc6000DmrTest", "hrc7000DmrTest")
+              "hrc6000DmrTest", "hrc7000DmrTest", "radioFeaturesTest", "radioListenBandsTest", "uiFlowTest")
 
 
 def run(*args, cwd, env=None, capture=False):

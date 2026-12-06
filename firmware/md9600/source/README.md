@@ -1,9 +1,26 @@
-# TYT MD-9600 / Retevis RT90 · v26.12b4
+# TYT MD-9600 / Retevis RT90 · v26.12b5
 
-This release applies the shared DMR Tier III transmit correction to RadioFoundry
+This release adds multi-band VFO scanning and retains the shared DMR Tier III
+transmit correction on RadioFoundry
 [`72242ab0cea6bb463863e0fa5aa0bb4f8187b548`](https://github.com/RadioFoundry/RadioFoundry/tree/72242ab0cea6bb463863e0fa5aa0bb4f8187b548),
 the same source revision used for the previous `rf-72242ab0` image on this site.
-The local changes are in [dmr-tier3-tx.patch](dmr-tier3-tx.patch).
+The Tier III changes are in [dmr-tier3-tx.patch](dmr-tier3-tx.patch). The VFO
+scanner changes are in [scanner-rx-bands.patch](scanner-rx-bands.patch), adapted
+to this source revision with its existing omission-list capacity and range-start
+behavior.
+
+## VFO scanning across receive bands
+
+The VFO scanner visits both supported receive intervals, 136–174 and 400–480 MHz,
+by default. It skips the gap between them and wraps after the upper limit. A
+user-defined range can also span both bands while preserving its frequency grid.
+Cancel and PTT while searching restore the original receive frequency, transmit
+split and mode. The transmit limits and hardware band table are unchanged.
+
+This image uses the VFO scanner provided by its pinned source. Monitor Scan is
+not part of that source revision.
+
+## DMR Tier III correction retained
 
 The system's control channel and voice grants choose the timeslot and repeater
 framing. A conventional contact override or timeslot shortcut cannot replace
@@ -37,13 +54,14 @@ sha256sum --check SHA256SUMS
 Use `--cross /path/to/arm-none-eabi-` if the compiler is not in `PATH`.
 `--work /path/to/empty-directory` keeps the prepared source, host tests and
 build products. The script fetches the exact source revision and its pinned
-submodules, applies the patch, runs the radio/Tier III/HR_C6000 regressions,
+submodules, applies both patches, runs the radio/Tier III/HR_C6000, scanner and UI
+regressions,
 builds the firmware, checks task stacks and packages the application without
 the proprietary AMBE codec. The generated `provenance.json` records the source
 revision and SHA-256 of every local patch.
 
 The manifest's `git_full` and `git_time` identify the upstream base. The version
-`v26.12b4` and the patch hashes identify this modified build; the unmodified
+`v26.12b5` and the patch hashes identify this modified build; the unmodified
 upstream commit alone does not contain the correction.
 
 Source and license: [RadioFoundry](https://github.com/RadioFoundry/RadioFoundry/blob/72242ab0cea6bb463863e0fa5aa0bb4f8187b548/LICENSE).

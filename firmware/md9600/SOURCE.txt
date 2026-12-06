@@ -1,10 +1,11 @@
-MD-9600 v26.12b4: pinned RadioFoundry base plus the shared Tier III TX correction
+MD-9600 v26.12b5: pinned RadioFoundry base, multi-band VFO scan and Tier III TX correction
 
 Base source and license:
 https://github.com/RadioFoundry/RadioFoundry/tree/72242ab0cea6bb463863e0fa5aa0bb4f8187b548
 
-Local patch and reproducible build helper:
+Local patches and reproducible build helper:
 source/dmr-tier3-tx.patch
+source/scanner-rx-bands.patch
 source/build.py
 source/README.md
 https://github.com/donttellmeimcute/dm32-web-cps-flasher/tree/main/firmware/md9600/source
@@ -12,7 +13,7 @@ https://github.com/donttellmeimcute/dm32-web-cps-flasher/tree/main/firmware/md96
 Build with Arm GNU Toolchain 14.3.Rel1 from the flasher repository root:
 python3 firmware/md9600/source/build.py --out dist/md9600
 
-The base revision and local patch SHA-256 are recorded in provenance.json.
+The base revision and local patch SHA-256 hashes are recorded in provenance.json.
 The manifest's git_full and git_time identify the base, not a claim that the
-unmodified upstream commit contains the local patch. The release contains no
+unmodified upstream commit contains the local patches. The release contains no
 proprietary AMBE codec.
