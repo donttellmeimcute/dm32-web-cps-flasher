@@ -6,7 +6,7 @@ index 0fcfd92..72b430e 100644
  BOARD_UNSUPPORTED += FONT_BIG	# the 9x18 font is drawn only on panels 220 px and wider
  endif
  
-+CONFIG_AUTO_DIGITAL ?= $(if $(and $(filter y,$(CONFIG_DMR_TRUNK)),$(filter y,$(CONFIG_VFO))),y,n)
++CONFIG_AUTO_DIGITAL ?= $(CONFIG_DMR_TRUNK)
 +FEATURES += AUTO_DIGITAL
 +
  # Dependencies

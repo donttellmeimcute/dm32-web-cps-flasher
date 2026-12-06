@@ -74,3 +74,9 @@ firmware by the flasher and is not distributed here.
 Select AUTO in the VFO Mode tile or channel editor. AUTO tests the board's DMR and available air-interface decoders on the selected frequency. The DMR Tier III follower validates the control message, uses matching programmed channels and accepts group grants regardless of the contact list. P25 Phase 1 uses known and broadcast identifiers. PTT, data access and automatic modem transmissions are inhibited while AUTO owns the receiver. Loss of decodable signaling restarts acquisition.
 
 Host checks cover an invalid control CRC, a valid unlisted talkgroup grant, a missing logical channel, PTT during reception and loss of the site. Over-the-air acquisition and audio require testing on each hardware revision. NXDN conventional reception depends on the board's symbol receiver. P25 Phase 2 speech and NXDN trunk following are outside the current decoder in this build.
+
+### Other full builds from the same source
+
+The web flasher also offers the Radioddity DB25-D PRO, Baofeng DM-1801 Pro, Retevis RT10 and separate UHF and VHF TYT MD-380 images. Choose the band printed on a single-band MD-380. Its receiver currently supports AUTO DMR. Its P25 and NXDN receive paths are missing from this firmware. The RT10 has a channel knob and lacks a display and numeric keypad. Program an AUTO memory in the Web CPS, then select that memory on the radio.
+
+To reproduce a full build, run this directory's `build.py --board db25d`, substituting `dm1801pro`, `rt10`, `md9600`, or `md380 --band uhf` / `md380 --band vhf`. The three HR_C7000 targets use csky-elf-gcc. The MD-380 and MD-9600 use arm-none-eabi-gcc. Each release folder includes the SHA-256 manifest and the hashes of the source patches. These images passed builds and host tests. Flashing, receiver acquisition and RF silence still need measurement on the physical radio.
