@@ -1,7 +1,3 @@
-Sync the published firmware and matching editor, including DM36 Bluetooth data support.
+Refresh the web flasher catalog from the published firmware releases.
 
-DM32UV: v2026.12.06-46a1338e (all mode variants; CI 47591701435 passed)
-DM36: dm36-bringup-eeb1b0ef
-MD-UV390 5W and 10W: uv390-b3150d30
-DM1701: v26.12b4
-MD9600 / RT90: v26.12b4
+MD-UV390 5 W and MD-UV390 Plus 10 W: uv390-91b08453 (continuous P25 receive audio).
