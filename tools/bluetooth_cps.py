@@ -50,6 +50,13 @@ def apply(stage):
         subprocess.run(["git", "apply", "-C1", "--check", "-"], input=patch, cwd=stage, env=env, check=True)
         subprocess.run(["git", "apply", "-C1", "-"], input=patch, cwd=stage, env=env, check=True)
     shutil.copy(ROOT / "static/js/codeplug/bluetooth.js", stage / "static/js/codeplug/bluetooth.js")
+    modes = stage / "static/js/codeplug/modes.js"
+    registry = modes.read_text()
+    if 'token: "AUTO"' not in registry:
+        anchor = '\t{ id: 1, token: "DMR_TRUNK",'
+        if anchor not in registry or 'id: 11,' in registry:
+            raise ValueError("Unexpected channel mode registry")
+        modes.write_text(registry.replace(anchor, '\t{ id: 11, token: "AUTO", short: "AUTO", feature: "AUTO_DIGITAL", module: { ...amKind, id: 11, feature: "AUTO_DIGITAL" } },\n' + anchor, 1))
     return module_digest(stage / "static/js")
 
 
@@ -86,7 +93,7 @@ def refresh_current():
     state_path = ROOT / "data/cps-release.json"
     state = json.loads(state_path.read_text())
     state["editor_digest"] = f"sha256:{digest}"
-    state["overlays"] = ["dm36-bluetooth"]
+    state["overlays"] = ["dm36-bluetooth", "auto-digital"]
     state_path.write_text(json.dumps(state, indent=2) + "\n")
     for previous in destination.parent.iterdir():
         if previous != destination and previous.is_dir() and re.fullmatch("[0-9a-f]{64}", previous.name):

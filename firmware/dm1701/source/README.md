@@ -71,3 +71,11 @@ El archivo generado `provenance.json` registra los commits de base y el SHA-256 
 El wrapper fija `SOURCE_DATE_EPOCH=1796500894` para conservar los campos de fecha y hora CPS del b5 publicado (`2026-12-05 20:01:34`), que procedían de `__DATE__` y `__TIME__`. El valor queda registrado en `provenance.json`; permite reconstruir la misma imagen byte por byte sin cambiar los campos `git_full` y `git_time` de la base. También ejecuta `make check-run` para verificar que todas las pruebas registradas pertenecen a un grupo automático.
 
 [Fuente DM32-nxdn-p25](https://github.com/donttellmeimcute/DM32-nxdn-p25/tree/f72c12bdd51845379db373ddcb5a7e7f4395e67c) · [RadioFoundry](https://github.com/RadioFoundry/RadioFoundry/tree/e89121e97a314f0ddd0475f848713ba10710d7db) · [Port MD-UV390](https://github.com/donttellmeimcute/MD-UV390-firmware/tree/64dc6a14)
+
+## AUTO digital reception
+
+Select **AUTO** in the VFO mode tile or the memory channel editor, then tune to a digital voice or control frequency. AUTO probes the decoders included in the installed build. In **Tools → Frequency Scan**, the held signal shows the detected mode, signaling identifiers and the control or voice frequency when available. **Save RX Only** stores the frequency as an AUTO memory. Add that memory through the zone editor.
+
+AUTO uses the radio's receive-only interlock. The DMR Tier III follower can use a matching programmed control channel and its logical channel table. It can also follow an absolute frequency grant. P25 Phase 1 uses its identifier tables. NXDN Type-C uses site broadcasts where frequency assignments are available. An unresolved grant stays on the control frequency. A saved AUTO memory reacquires the system when selected. PTT and subscriber access are disabled while AUTO owns the receiver.
+
+The host simulator exercises invalid control CRCs, an unlisted talkgroup, a missing mapping, an absolute grant on another frequency, PTT during a call, loss of signal, and return to the original VFO. Phase 2 TDMA voice is unavailable in this decoder. Field checks are still needed for acquisition time, weak signals, audio and grant following on each board and modem revision. A single receiver probes modes sequentially and may miss short transmissions.

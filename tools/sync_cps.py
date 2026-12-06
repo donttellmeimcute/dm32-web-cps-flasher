@@ -103,7 +103,7 @@ def install(archive, version, digest):
         for previous in dest.parent.iterdir():
             if previous != dest and re.fullmatch("[0-9a-f]{64}", previous.name) and previous.is_dir():
                 shutil.rmtree(previous)
-    state = {"version": version, "digest": digest, "editor_digest": f"sha256:{editor_digest}", "overlays": ["dm36-bluetooth"]}
+    state = {"version": version, "digest": digest, "editor_digest": f"sha256:{editor_digest}", "overlays": ["dm36-bluetooth", "auto-digital"]}
     (ROOT / "data/cps-release.json").write_text(json.dumps(state, indent=2) + "\n")
 
 
