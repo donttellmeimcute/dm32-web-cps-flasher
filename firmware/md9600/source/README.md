@@ -68,3 +68,9 @@ Source and license: [RadioFoundry](https://github.com/RadioFoundry/RadioFoundry/
 The build helper and patch preserve the source files' MIT licensing and author
 notices. The AMBE codec is obtained locally from the user's radio or stock
 firmware by the flasher and is not distributed here.
+
+## Receive-only AUTO mode
+
+Select AUTO in the VFO Mode tile or channel editor. AUTO tests the board's DMR and available air-interface decoders on the selected frequency. The DMR Tier III follower validates the control message, uses matching programmed channels and accepts group grants regardless of the contact list. P25 Phase 1 uses known and broadcast identifiers. PTT, data access and automatic modem transmissions are inhibited while AUTO owns the receiver. Loss of decodable signaling restarts acquisition.
+
+Host checks cover an invalid control CRC, a valid unlisted talkgroup grant, a missing logical channel, PTT during reception and loss of the site. Over-the-air acquisition and audio require testing on each hardware revision. NXDN conventional reception depends on the board's symbol receiver. P25 Phase 2 speech and NXDN trunk following are outside the current decoder in this build.

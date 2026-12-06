@@ -1289,7 +1289,7 @@ index b4f7b83..2372656 100644
  	{ id: 2, token: "P25", short: "P25", feature: "P25", module: p25Kind },
  	{ id: 3, token: "P25_TRUNK", short: "P25T", feature: "P25_TRUNK", module: p25TrunkKind },
 diff --git a/tests/host/radioCoreTest.c b/tests/host/radioCoreTest.c
-index 4d984bb..6edf938 100644
+index 4d984bb..51ff02d 100644
 --- a/tests/host/radioCoreTest.c
 +++ b/tests/host/radioCoreTest.c
 @@ -4847,7 +4847,7 @@ static void test_ui_glue(void)
@@ -1301,7 +1301,27 @@ index 4d984bb..6edf938 100644
  	req(RREQ_CLEAR_TEMP, 0);
  	run(50);
  	CHECK(sm.view.ch.mode == RADIO_MODE_DMR);
-@@ -13488,6 +13488,63 @@ static void test_monitor_repeater_voice_without_lc(void)
+@@ -8484,6 +8484,19 @@ static void site_chunk(uint8_t *syms)
+ static p25_trunk_cfg_t stored_trunk;
+ static int trunk_loads;
+ static bool trunk_load_fails;
++void p25_trunk_discover(uint32_t hz, p25_trunk_cfg_t *out)
++{
++	memset(out, 0, sizeof *out);
++	if (stored_trunk.ctl_count && stored_trunk.ctl[0].rx_hz == hz)
++		*out = stored_trunk;
++	else {
++		out->ctl_count = 1;
++		out->ctl[0].rx_hz = hz;
++	}
++	out->listen_only = out->follow_all = true;
++	out->sys.cc_nac = P25_NAC_ANY;
++}
++
+ bool p25_trunk_load(uint16_t number, const channel_t *ch, p25_trunk_cfg_t *out)
+ {
+ 	if (ch->kind != CODEPLUG_KIND_P25_TRUNK || number != 3 || trunk_load_fails) {
+@@ -13488,6 +13501,63 @@ static void test_monitor_repeater_voice_without_lc(void)
  	req(RREQ_MONITOR_SCAN, RADIO_MONITOR_STOP);
  }
  
@@ -1365,7 +1385,7 @@ index 4d984bb..6edf938 100644
  static void test_monitor_control(void)
  {
  	const struct mc_cfg cfg = { .lo = 415665000, .hi = 415677500, .step = 12500,
-@@ -13918,6 +13975,9 @@ int main(int argc, char **argv)
+@@ -13918,6 +13988,9 @@ int main(int argc, char **argv)
  #if CONFIG_MONITOR_SCAN
  	test_monitor_scan();
  	test_monitor_repeater_voice_without_lc();

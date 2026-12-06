@@ -15,6 +15,6 @@
     "tier3-send-completion.patch": "27e63141da0d6d63524a0638cc6c6260ee38016540c7d89e62cbdebe6de97e10",
     "scanner-all-rx-bands.patch": "72c7c84a04a2c9b361abdc44164cb4ae42c5b77898f93375412de8728b6590a0",
     "ysf-station-info.patch": "aef8f55fa01af4d5a466bae2cdbe7e5e710704511313ed0889701a9c65110be9",
-    "auto-digital.patch": "3783e0affa5f2a3744c57a08b94e8f7b648e9c0c640a58acad553a2fd182eb21"
+    "auto-digital.patch": "dc702aa7f18e9a0d3cc9169201e5f7f716fef953484e5ceefe1a915854cffc2b"
   }
 }
