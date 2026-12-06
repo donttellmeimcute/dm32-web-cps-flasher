@@ -18,6 +18,8 @@ DM32_REPO = "https://github.com/donttellmeimcute/DM32-nxdn-p25.git"
 DM32_REV = "f72c12bdd51845379db373ddcb5a7e7f4395e67c"
 RADIOFOUNDRY_REV = "e89121e97a314f0ddd0475f848713ba10710d7db"
 VERSION = "v26.12b5"
+# Preserve the CPS date/time fields of the published b5 image in reproducible builds.
+SOURCE_DATE_EPOCH = 1796500894
 SHARED_ENHANCEMENTS_REV = "82dc0e338316430a7db650a18bfd5a26917e370d"
 PATCHES = (
     "port.patch", "ysf-hotspot-profile.patch",
@@ -72,11 +74,13 @@ def compile_and_package(tree, work, out, compiler, jobs):
     env = {name: value for name, value in os.environ.items()
            if not name.startswith("CONFIG_") and name not in {"MAKEFLAGS", "MFLAGS", "VARIANT"}}
     env["CROSS"] = str(Path(compiler).absolute())[:-3]
+    env["SOURCE_DATE_EPOCH"] = str(SOURCE_DATE_EPOCH)
     temporary = work / "tmp"
     temporary.mkdir(exist_ok=True)
     env["TMPDIR"] = str(temporary)
 
     host = tree / "tests/host"
+    run("make", "check-run", cwd=host)
     run("make", f"-j{jobs}", *HOST_TESTS, cwd=host)
     for test in HOST_TESTS:
         run(f"./{test}", cwd=host)
@@ -96,7 +100,7 @@ def compile_and_package(tree, work, out, compiler, jobs):
         raise SystemExit("Release must not contain the AMBE codec")
     provenance = {
         "source": DM32_REPO, "revision": DM32_REV, "radiofoundry": RADIOFOUNDRY_REV,
-        "version": VERSION, "toolchain": toolchain,
+        "version": VERSION, "toolchain": toolchain, "source_date_epoch": SOURCE_DATE_EPOCH,
         "patches": {name: sha256((SOURCE / name).read_bytes()).hexdigest() for name in PATCHES},
     }
     (out / "provenance.json").write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8")

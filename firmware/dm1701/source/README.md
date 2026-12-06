@@ -62,4 +62,6 @@ El parche de escaneo adapta el cambio compartido a esta base: conserva su compor
 
 El archivo generado `provenance.json` registra los commits de base y el SHA-256 de cada parche local. Los campos `git_full` y `git_time` del manifiesto identifican la base DM32; la versión `v26.12b5` y los hashes identifican esta compilación modificada. El commit de base por sí solo no contiene los parches locales.
 
+El wrapper fija `SOURCE_DATE_EPOCH=1796500894` para conservar los campos de fecha y hora CPS del b5 publicado (`2026-12-05 20:01:34`), que procedían de `__DATE__` y `__TIME__`. El valor queda registrado en `provenance.json`; permite reconstruir la misma imagen byte por byte sin cambiar los campos `git_full` y `git_time` de la base. También ejecuta `make check-run` para verificar que todas las pruebas registradas pertenecen a un grupo automático.
+
 [Fuente DM32-nxdn-p25](https://github.com/donttellmeimcute/DM32-nxdn-p25/tree/f72c12bdd51845379db373ddcb5a7e7f4395e67c) · [RadioFoundry](https://github.com/RadioFoundry/RadioFoundry/tree/e89121e97a314f0ddd0475f848713ba10710d7db) · [Port MD-UV390](https://github.com/donttellmeimcute/MD-UV390-firmware/tree/64dc6a14)
