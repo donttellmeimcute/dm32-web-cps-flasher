@@ -2,7 +2,7 @@
   "source": "https://github.com/donttellmeimcute/DM32-nxdn-p25.git",
   "revision": "f72c12bdd51845379db373ddcb5a7e7f4395e67c",
   "radiofoundry": "e89121e97a314f0ddd0475f848713ba10710d7db",
-  "version": "v26.12b5",
+  "version": "v26.12b6",
   "toolchain": "arm-none-eabi-gcc (Arm GNU Toolchain 14.3.Rel1 (Build arm-14.174)) 14.3.1 20250623",
   "source_date_epoch": 1796500894,
   "patches": {
@@ -13,6 +13,7 @@
     "tier3-grant-parameters.patch": "6fd82bccf9d3cf8584d96dd8cf7704ca8d3ea55f1721a8f8033f7c41cb6b8824",
     "tier3-access-alignment.patch": "40a5b83bff690ef764471cf191e47c9720ef282312f9007c42871b64528e37b3",
     "tier3-send-completion.patch": "27e63141da0d6d63524a0638cc6c6260ee38016540c7d89e62cbdebe6de97e10",
-    "scanner-all-rx-bands.patch": "72c7c84a04a2c9b361abdc44164cb4ae42c5b77898f93375412de8728b6590a0"
+    "scanner-all-rx-bands.patch": "72c7c84a04a2c9b361abdc44164cb4ae42c5b77898f93375412de8728b6590a0",
+    "ysf-station-info.patch": "aef8f55fa01af4d5a466bae2cdbe7e5e710704511313ed0889701a9c65110be9"
   }
 }

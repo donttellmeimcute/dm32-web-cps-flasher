@@ -8,6 +8,12 @@ El AT1846S carece de recepción AM aeronáutica y el DM-1701 carece de receptor 
 
 YSF usa un canal de 12.5 kHz para V/D-1, DN, VW y Data FR. El selector muestra una sola opción YSF. Los canales guardados toman el perfil de desviación normal aunque se hayan programado como Narrow.
 
+## Identificación y posición en YSF · v26.12b6
+
+Para una llamada directa a un Yaesu, configura **DN**, desviación **Wide** (normal), destino **ALL** y DG-ID **00** en ambos equipos. Guarda tu indicativo en **Radio → YSF → Source call sign** del CPS y escribe el codeplug.
+
+El radio envía el indicativo incluso con el GPS apagado. Para transmitir también tus coordenadas, activa **Ajustes → Ubicación → Enviar en llamadas YSF** y selecciona una fuente válida. Puedes usar una posición fija en un equipo sin módulo GPS. El Yaesu receptor necesita conocer su propia posición para calcular la distancia.
+
 ## Escaneo de las bandas de recepción · v26.12b5
 
 El barrido VFO recorre por defecto todas las bandas de recepción activas y salta los huecos entre ellas. Monitor Scan ofrece **All RX bands** como selección inicial y admite los tramos de recepción extendida. Un rango definido por el usuario también puede cruzar bandas; el paso y los límites se respetan al saltar un hueco.
