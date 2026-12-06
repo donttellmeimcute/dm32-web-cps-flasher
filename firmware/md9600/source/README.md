@@ -1,6 +1,6 @@
-# TYT MD-9600 / Retevis RT90 · v26.12b5
+# TYT MD-9600 / Retevis RT90 · v26.12b7
 
-This release adds multi-band VFO scanning and retains the shared DMR Tier III
+This release includes P25 ADP voice, multi-band VFO scanning and the shared DMR Tier III
 transmit correction on RadioFoundry
 [`72242ab0cea6bb463863e0fa5aa0bb4f8187b548`](https://github.com/RadioFoundry/RadioFoundry/tree/72242ab0cea6bb463863e0fa5aa0bb4f8187b548),
 the same source revision used for the previous `rf-72242ab0` image on this site.
@@ -35,7 +35,7 @@ An immediate refusal from the modem clears the pending control transmission
 state, allowing the next attempt and channel retunes to proceed.
 
 The hardware revision selection, calibration checks, transmit enable setting,
-codec placement and feature set remain those of the pinned MD-9600 source.
+and codec placement remain those of the pinned MD-9600 source.
 The existing experimental hardware notice still applies; these changes have
 been checked with host simulations and an ARM build, and require an RF test
 with a physical radio and Tier III system.
@@ -54,14 +54,13 @@ sha256sum --check SHA256SUMS
 Use `--cross /path/to/arm-none-eabi-` if the compiler is not in `PATH`.
 `--work /path/to/empty-directory` keeps the prepared source, host tests and
 build products. The script fetches the exact source revision and its pinned
-submodules, applies both patches, runs the radio/Tier III/HR_C6000, scanner and UI
-regressions,
+submodules, applies the three patches, runs the P25 ADP, radio, Tier III, HR_C6000, scanner and UI regressions,
 builds the firmware, checks task stacks and packages the application without
 the proprietary AMBE codec. The generated `provenance.json` records the source
 revision and SHA-256 of every local patch.
 
 The manifest's `git_full` and `git_time` identify the upstream base. The version
-`v26.12b5` and the patch hashes identify this modified build; the unmodified
+`v26.12b7` and the patch hashes identify this modified build; the unmodified
 upstream commit alone does not contain the correction.
 
 Source and license: [RadioFoundry](https://github.com/RadioFoundry/RadioFoundry/blob/72242ab0cea6bb463863e0fa5aa0bb4f8187b548/LICENSE).

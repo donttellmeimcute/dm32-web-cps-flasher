@@ -66,7 +66,7 @@ La compilación usa DM32-nxdn-p25 en `f72c12bd`, RadioFoundry en `e89121e9` y lo
 
 El parche de escaneo adapta el cambio compartido a esta base: conserva su comportamiento de inicio de un rango explícito y las funciones disponibles del port.
 
-El archivo generado `provenance.json` registra los commits de base y el SHA-256 de cada parche local. Los campos `git_full` y `git_time` del manifiesto identifican la base DM32; la versión `v26.12b5` y los hashes identifican esta compilación modificada. El commit de base por sí solo no contiene los parches locales.
+El archivo generado `provenance.json` registra los commits de base y el SHA-256 de cada parche local. Los campos `git_full` y `git_time` del manifiesto identifican la base DM32; la versión `v26.12b7` y los hashes identifican esta compilación modificada. El commit de base por sí solo no contiene los parches locales.
 
 El wrapper fija `SOURCE_DATE_EPOCH=1796500894` para conservar los campos de fecha y hora CPS del b5 publicado (`2026-12-05 20:01:34`), que procedían de `__DATE__` y `__TIME__`. El valor queda registrado en `provenance.json`; permite reconstruir la misma imagen byte por byte sin cambiar los campos `git_full` y `git_time` de la base. También ejecuta `make check-run` para verificar que todas las pruebas registradas pertenecen a un grupo automático.
 
