@@ -10,6 +10,8 @@ tu computadora.
 
 Sitio: <https://donttellmeimcute.github.io/dm32-web-cps-flasher/> (español; inglés en `/en/`).
 
+Para elegir firmware y configurar la recepción digital automática, consulta la [tabla por radio, los ajustes y las pruebas de AUTO](firmware/AUTO.md).
+
 - **Flasher** (`flash/`): copia de seguridad, instalación, actualización y restauración del firmware por el cable de
   programación.
 - **Editor de codeplug** (`codeplug/`): canales FM, AM, DMR, P25, NXDN y P25 troncal, claves AES-256, zonas, contactos y base de datos de ID;
