@@ -1,4 +1,5 @@
 {
+	"editor.keys.alg.p25adp": "P25 ADP (ARC4-40)",
 	"editor.connect.none": "Connect the radio with its programming cable or over USB, as appropriate for the model. Turn it on normally, close other apps using the port, and select it in Chrome or Edge.",
 	"editor.channels.cut": "Cut",
 	"editor.channels.copy": "Copy",

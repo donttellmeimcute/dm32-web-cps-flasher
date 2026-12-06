@@ -21,7 +21,7 @@ MODULE_VERSION = re.compile(r'((?:\.\.?/)[^"\'\n?]+)\?v=[a-f0-9]+')
 
 def strings(language):
     values = json.loads((ROOT / f"generator/i18n/{language}.json").read_text())
-    return {key: value for key, value in values.items() if key == "editor.connection" or
+    return {key: value for key, value in values.items() if key in {"editor.connection", "editor.keys.alg.p25adp"} or
             key.startswith(("editor.connection.", "editor.bluetooth.", "editor.radio_err.no_bluetooth",
                             "editor.radio_err.no_answer_bluetooth", "editor.radio_err.bluetooth_radio"))}
 
@@ -50,6 +50,12 @@ def apply(stage):
         subprocess.run(["git", "apply", "-C1", "--check", "-"], input=patch, cwd=stage, env=env, check=True)
         subprocess.run(["git", "apply", "-C1", "-"], input=patch, cwd=stage, env=env, check=True)
     shutil.copy(ROOT / "static/js/codeplug/bluetooth.js", stage / "static/js/codeplug/bluetooth.js")
+    # Keep earlier editor archives usable with firmware advertising P25_ADP.
+    modes = stage / "static/js/codeplug/channelmodes.js"
+    if 'token: "p25adp"' not in modes.read_text():
+        env = dict(os.environ, GIT_CEILING_DIRECTORIES=str(stage.parent))
+        subprocess.run(["git", "apply", "-C1", str(ROOT / "generator/p25-adp-cps.patch")],
+                       cwd=stage, env=env, check=True)
     return module_digest(stage / "static/js")
 
 
@@ -86,7 +92,7 @@ def refresh_current():
     state_path = ROOT / "data/cps-release.json"
     state = json.loads(state_path.read_text())
     state["editor_digest"] = f"sha256:{digest}"
-    state["overlays"] = ["dm36-bluetooth"]
+    state["overlays"] = ["dm36-bluetooth", "p25-adp"]
     state_path.write_text(json.dumps(state, indent=2) + "\n")
     for previous in destination.parent.iterdir():
         if previous != destination and previous.is_dir() and re.fullmatch("[0-9a-f]{64}", previous.name):

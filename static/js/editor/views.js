@@ -103,7 +103,7 @@ const recordField = (r, key) => !r.kind || !!kindMod(r)?.recordFields?.includes(
 // Frequencies of its own: a trunked kind's are its system's
 const ownFreqs = (r) => !r.kind || kindMod(r)?.ownFreqs !== false;
 // Receive only: for a channel of a kind, its tag's transmit allowed turned round (the record is receive only)
-const keyedRxOnly = (r) => kindMod(r)?.rxKeyOnly && (r.params?.aes || r.params?.des);
+const keyedRxOnly = (r) => kindMod(r)?.rxKeyOnly && (r.params?.aes || r.params?.des || r.params?.adp);
 const rxOnlyGet = (r) => isLowFm(r) || (r.kind ? !r.tagTx || Boolean(keyedRxOnly(r)) : r.rxOnly);
 const rxOnlySet = (r, v) => {
 	// Column setters return an error string or nothing, never the assigned Boolean: Bulk Edit treats truthy as an error.
@@ -182,7 +182,7 @@ export function bulkColumns(table, m, t, { rows = [], ...opts } = {}) {
 			set: (r, id) => {
 				if (!dmr) {
 					r.params = { ...r.params, aes: id != null, keyId: id ?? 0 };
-					if (token === "p25") r.params.des = false;
+					if (token === "p25") r.params.des = r.params.adp = false;
 				} else if (id != null || r.dmrPrivacy === privacy || (!is128 && r.dmrAesKid)) {
 					r.dmrPrivacy = id != null ? privacy : DMR_PRIV.off;
 					r.dmrPrivacyKey = id ?? 0;

@@ -16,10 +16,10 @@ import sys
 SOURCE = Path(__file__).resolve().parent
 REPO = "https://github.com/RadioFoundry/RadioFoundry.git"
 REVISION = "72242ab0cea6bb463863e0fa5aa0bb4f8187b548"
-VERSION = "v26.12b5"
-PATCHES = ("dmr-tier3-tx.patch", "scanner-rx-bands.patch")
+VERSION = "v26.12b7"
+PATCHES = ("dmr-tier3-tx.patch", "scanner-rx-bands.patch", "p25-adp.patch")
 SUBMODULES = ("FreeRTOS-Kernel", "cmsis-core", "cmsis-device-f4", "stm32f4xx-hal-driver", "tinyusb")
-HOST_TESTS = ("radioCoreTest", "dmrCallTest", "t3AccessTest", "t3MsTest", "t3PduTest",
+HOST_TESTS = ("p25EngineTestAdp", "p25CodeplugTest", "radioCoreTest", "dmrCallTest", "t3AccessTest", "t3MsTest", "t3PduTest",
               "hrc6000DmrTest", "hrc7000DmrTest", "radioFeaturesTest", "radioListenBandsTest", "uiFlowTest")
 
 
@@ -64,7 +64,7 @@ def compile_and_package(tree, work, out, compiler, jobs):
     run(sys.executable, "tools/release.py", "--board", "md9600", "--version", VERSION,
         "--git", REVISION, "--toolchain", toolchain, "--out", out, cwd=tree, env=env)
     manifest = json.loads((out / f"rfoundry-md9600-{VERSION}.json").read_text(encoding="utf-8"))
-    missing = {"DMR", "DMR_TRUNK", "DMR_TRUNK_TX"}.difference(manifest["features"].split(","))
+    missing = {"DMR", "DMR_TRUNK", "DMR_TRUNK_TX", "P25_ADP"}.difference(manifest["features"].split(","))
     if missing:
         raise SystemExit(f"Missing firmware modes: {', '.join(sorted(missing))}")
     if manifest["codec"]["included"] is not False:
