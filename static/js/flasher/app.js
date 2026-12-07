@@ -41,7 +41,7 @@ import { codecSegments, loadCodec, readCodec, saveCodec } from "./codecsave.js?v
 import { FakeRadio, simulation, randomBytes, rng } from "./fake.js?v=c16ffd9bbf";
 import { t, tOr, num, LANG, ROOT, HOME, h, download, filePicker, progressBar, stopBars, logBox, notice, button, spinner, panel, localTime, partNames, barsRunning } from "./dom.js?v=c16ffd9bbf";
 import { stepHistory } from "./stephistory.js?v=c16ffd9bbf";
-import * as c7ui from "./c7000ui.js?v=d907e50768";
+import * as c7ui from "./c7000ui.js?v=425c46b38d";
 import { variantWarning, variantVerdict } from "./iapui.js?v=37761d2ae5";
 import { groups as variantGroups } from "./variant.js?v=c16ffd9bbf";
 import { FakeC7000, c7000Simulation, fakeC7000Options } from "./fakec7000.js?v=38abba2f5b";
@@ -54,7 +54,7 @@ import * as openfw from "./openfw.js?v=c16ffd9bbf";
 import { register, backendOf, bundleBackend, allBackends } from "./backends.js?v=c16ffd9bbf";
 import * as diag from "../diag.js?v=c16ffd9bbf";
 import { initReporting, reportLine, reportingActive, errorNotice, reportButton, setAdapter } from "../report.js?v=c16ffd9bbf";
-import * as adapter from "./adapter.js?v=c16ffd9bbf";
+import * as adapter from "./adapter.js?v=3892f5fe79";
 import * as crumbs from "./trail.js?v=6d70cf1a47";
 import { missingApi, kitPanel, kitLine } from "./manual.js?v=f4df8634cb";
 import { showBetaNotice } from "./beta.js?v=c16ffd9bbf";
@@ -975,8 +975,8 @@ async function connectForUpdate(status) {
 		if (!serialSupported()) throw new Error(t("flash.err.no_serial"));
 		if (await networkModeSeen() && !(await leaveNetworkMode())) throw new NetworkModeError();
 		// a port granted before where RadioFoundry answers needs no chooser
-		const known = await knownRadioPort([RFOUNDRY_USB, ...c7ui.CABLES]);
-		stream = known?.stream || await SerialStream.open(await serialApi().requestPort({ filters: [RFOUNDRY_USB, ...c7ui.CABLES] }));
+		const known = await knownRadioPort([RFOUNDRY_USB, ...adapter.CABLES]);
+		stream = known?.stream || await SerialStream.open(await serialApi().requestPort({ filters: [RFOUNDRY_USB, ...adapter.CABLES] }));
 		link = new Link(stream, { timeout: 1200 });
 	}
 	status.replaceChildren(h("p", { class: "muted" }, t("flash.now.connecting")));

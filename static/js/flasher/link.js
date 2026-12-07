@@ -9,7 +9,7 @@
 import { be32, concat, le32, sleep, u16be, u16le, u32le, toHex } from "./bytes.js?v=c16ffd9bbf";
 import { wire, note } from "../diag.js?v=c16ffd9bbf";
 import { serialApi, usbSerialNeeded, UsbSerialPort } from "./usbserial.js?v=c16ffd9bbf";
-import { usbSerialChip } from "./adapter.js?v=c16ffd9bbf";
+import { usbSerialChip } from "./adapter.js?v=3892f5fe79";
 
 export { serialApi };
 

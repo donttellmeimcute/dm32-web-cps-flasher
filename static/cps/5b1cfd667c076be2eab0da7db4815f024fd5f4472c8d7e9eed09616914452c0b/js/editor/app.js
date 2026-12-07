@@ -1,3 +1,4 @@
+import { CABLES } from "../flasher/adapter.js";
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
 // Copyright (c) 2026 lyra XE1POC (changes)
@@ -36,7 +37,6 @@ import { initReporting, reportedLine } from "../report.js";
 import { updateFor } from "../flasher/version.js";
 
 // Keep common adapters for reconnect, and let the user select any vendor on first connection.
-const CABLES = [0x0403, 0x1A86, 0x10C4, 0x067B].map((usbVendorId) => ({ usbVendorId }));
 const TABS = ["radio", "channels", "zones", "contacts", "rxLists", "dtmfContacts", "aprs", "systems", "iddb", "problems"];
 const TABLE_MAX = { channels: LIMITS.channels, zones: LIMITS.zones, contacts: LIMITS.contacts, rxLists: LIMITS.rxLists, dtmfContacts: LIMITS.dtmfContacts, aprs: LIMITS.aprs };
 

@@ -35,11 +35,9 @@ import { Iap, checkInstallImage } from "./iap.js?v=c16ffd9bbf";
 import { BfLoader } from "./bfloader.js?v=c16ffd9bbf";
 import { errorNotice, reportLine, reportButton } from "../report.js?v=c16ffd9bbf";
 import * as diag from "../diag.js?v=c16ffd9bbf";
-import { fromSerialInfo, isCh340 } from "./adapter.js?v=c16ffd9bbf";
+import { CABLES, fromSerialInfo, isCh340 } from "./adapter.js?v=3892f5fe79";
 import * as crumbs from "./trail.js?v=6d70cf1a47";
 
-// USB-serial chips found in programming cables (tools/serial_loader.py USB_SERIAL), for the port chooser
-export const CABLES = [0x0403, 0x1A86, 0x10C4, 0x067B].map((usbVendorId) => ({ usbVendorId }));
 const CH340 = 0x1A86;
 const ROM_WAIT = 180000;		// how long the page listens for the boot ROM per try
 const BOOT_MS = 9000;			// a soft reset to RadioFoundry answering its debug link (bench 2026-10-15: 8-9 s)

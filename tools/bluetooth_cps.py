@@ -50,6 +50,15 @@ def apply(stage):
         subprocess.run(["git", "apply", "-C1", "--check", "-"], input=patch, cwd=stage, env=env, check=True)
         subprocess.run(["git", "apply", "-C1", "-"], input=patch, cwd=stage, env=env, check=True)
     shutil.copy(ROOT / "static/js/codeplug/bluetooth.js", stage / "static/js/codeplug/bluetooth.js")
+    shutil.copy(ROOT / "static/js/flasher/adapter.js", stage / "static/js/flasher/adapter.js")
+    editor = app.read_text()
+    if 'import { CABLES }' not in editor:
+        cable_list = 'const CABLES = [0x0403, 0x1A86, 0x10C4, 0x067B].map((usbVendorId) => ({ usbVendorId }));'
+        if editor.count(cable_list) != 1:
+            raise ValueError("Unexpected CPS cable list")
+        editor = editor.replace(cable_list + "\n", "")
+        editor = 'import { CABLES } from "../flasher/adapter.js";\n' + editor
+        app.write_text(editor)
     modes = stage / "static/js/codeplug/modes.js"
     registry = modes.read_text()
     if 'token: "AUTO"' not in registry:
@@ -93,7 +102,7 @@ def refresh_current():
     state_path = ROOT / "data/cps-release.json"
     state = json.loads(state_path.read_text())
     state["editor_digest"] = f"sha256:{digest}"
-    state["overlays"] = ["dm36-bluetooth", "auto-digital"]
+    state["overlays"] = ["dm36-bluetooth", "auto-digital", "serial-cable-filters"]
     state_path.write_text(json.dumps(state, indent=2) + "\n")
     for previous in destination.parent.iterdir():
         if previous != destination and previous.is_dir() and re.fullmatch("[0-9a-f]{64}", previous.name):
