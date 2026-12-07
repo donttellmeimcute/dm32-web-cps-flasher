@@ -7,6 +7,8 @@ import { analyze, bootloaderModel, codecFromFile, decide, parseSlot, sigBytes, t
 
 import { backupCodec, voiceModes } from "../static/js/flasher/c7000ui.js";
 import { crc32, le32, sha256, u32le } from "../static/js/flasher/bytes.js";
+import { openVendorFile } from "../static/js/flasher/vendorfile.js";
+import { zip } from "../static/js/flasher/zip.js";
 
 const data = (path) => readFile(new URL("../" + path, import.meta.url));
 const json = async (path) => JSON.parse(await data(path));
@@ -121,6 +123,12 @@ for (const stock of dm36.c7000.profiles) {
 		dump.set(tables, m.table_windows[0].flash - c.progmem_base);
 		const got = await backupCodec(dump, c, "dm36");
 		const { slot } = await decide(c, "dm36", { flashCodec: got });
+		const archive = await zip([{ name: "program-memory.bin", data: dump }]);
+		const picker = await openVendorFile("factory-backup.zip", archive, { ...registry, c7000: c }, "dm36");
+		assert.equal(picker.best?.path, "program-memory.bin");
+		assert.equal(picker.best?.match.kind, "codec");
+		const fromPicker = await decide(c, "dm36", { fileCodec: picker.best.match.codec });
+		assert.deepEqual(fromPicker.slot, slot);
 		assert.deepEqual(got.code, code);
 		assert.deepEqual(slot.slice(c.slot_header, c.slot_header + code.length), expected);
 		assert.equal(u32le(slot, 28), tabRam);
