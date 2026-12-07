@@ -59,6 +59,7 @@ import * as crumbs from "./trail.js?v=6d70cf1a47";
 import { missingApi, kitPanel, kitLine } from "./manual.js?v=f4df8634cb";
 import { showBetaNotice } from "./beta.js?v=c16ffd9bbf";
 import { DROP_OK, START_KEEP, currentBuild, planUpdate } from "./update.js?v=c16ffd9bbf";
+import { loadReleaseCatalog } from "./releases.js?v=9edbe74371";
 import { availableModules, customFirmwareRelease, isStandardPreset, localBuildCommand, moduleEnabled, moduleMissingDependency, moduleOmissions } from "./custommodes.js?v=d408a415ad";
 import { readDfuInfo, choiceFor, hwoptAction, pendingHwopt, majorsFor, runsOriginal, BOOTLOADER } from "./origversion.js?v=c16ffd9bbf";
 import { readOriginal, deviceKind, spiSeconds, Guard } from "./origbackup.js?v=c16ffd9bbf";
@@ -392,33 +393,11 @@ const backend = () => backendOf(S.radio);
 // A radio without a display: what the page tells the user to look at can't be its screen
 const noScreen = () => hasNoScreen(S.radio);
 
-const SYNCED_RELEASE_ROOT = "https://raw.githubusercontent.com/donttellmeimcute/dm32-web-cps-flasher/main/";
-
-async function loadReleaseCatalog(fresh = false) {
-	// The sync workflow updates the Git branch before a Pages deployment can serve the same firmware files.
-	const roots = [ROOT, SYNCED_RELEASE_ROOT];
-	const catalogs = await Promise.allSettled(roots.map(async (releaseRoot) => {
-		const query = fresh ? `?check=${Date.now()}` : "";
-		const res = await fetch(`${releaseRoot}data/releases.json${query}`, {
-			cache: fresh || releaseRoot === SYNCED_RELEASE_ROOT ? "no-store" : "default",
-			signal: AbortSignal.timeout(4500),
-		});
-		if (!res.ok) throw new Error(`releases.json: HTTP ${res.status}`);
-		const { releases } = await res.json();
-		if (!Array.isArray(releases)) throw new Error("Invalid firmware catalog");
-		return { releases, releaseRoot };
-	}));
-	const valid = catalogs.filter((result) => result.status === "fulfilled").map((result) => result.value);
-	if (!valid.length) throw catalogs[0].reason;
-	return valid.sort((left, right) => (right.releases[0]?.git_time || 0) - (left.releases[0]?.git_time || 0)
-		|| right.releases.length - left.releases.length)[0];
-}
-
 async function loadData() {
 	const get = async (name) => (await fetch(`${ROOT}data/${name}`)).json();
-	const [radios, features, variants, fb, site, dm36, catalog] = await Promise.all([
+	const [radios, features, variants, fb, site, dm36, releases] = await Promise.all([
 		...["radios.json", "features.json", "variants.json", "flash-boards.json", "site.json", "flash-dm36.json"].map(get),
-		loadReleaseCatalog(),
+		loadReleaseCatalog(ROOT),
 	]);
 	Object.assign(fb.boards, dm36.boards);
 	Object.assign(fb.c7000.boards, dm36.c7000.boards);
@@ -428,7 +407,7 @@ async function loadData() {
 	const feats = features.features.map((f) => ({ ...f, title: tOr(`feature.${f.name}.title`, f.title), help: tOr(`feature.${f.name}.help`, f.help) }));
 	const vars = variants.variants.map((v) => ({ ...v, title: tOr(`variant.${v.id}.title`, v.title), summary: tOr(`variant.${v.id}.summary`, v.summary) }));
 	return { radios: radios.radios, features: feats, groups: features.groups, reported: features.reported || [],
-		variants: vars, fb, site, ...catalog };
+		variants: vars, fb, site, releases };
 }
 
 const fb = () => (S.sim ? S.sim.fb : S.data.fb);
@@ -1402,11 +1381,11 @@ async function requestBuild(redraw) {
 	S.build = { selection: key, text: t("flash.fw.loading") };
 	redraw();
 	try {
-		Object.assign(S.data, await loadReleaseCatalog(true));
+		S.data.releases = await loadReleaseCatalog(ROOT, true);
 		const rel = selectedFirmwareRelease();
 		if (!rel) throw new Error(t("flash.build.no_image"));
 		const get = async (url) => {
-			const r = await fetch(S.data.releaseRoot + url, { cache: "no-cache" });
+			const r = await fetch(rel.releaseRoot + url, { cache: "no-cache" });
 			if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
 			return r;
 		};
