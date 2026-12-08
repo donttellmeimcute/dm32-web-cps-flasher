@@ -44,6 +44,15 @@ def release_commit(repo, ref):
     return commit["sha"], int(date.timestamp())
 
 
+def matches_asset(asset, body):
+    return len(body) == asset["size"] and asset.get("digest") == f"sha256:{sha256(body).hexdigest()}"
+
+
+def mirrored_asset(path, asset):
+    return bool(asset and asset.get("state") == "uploaded" and path.is_file()
+                and matches_asset(asset, path.read_bytes()))
+
+
 def download(repo, tag, assets, name):
     asset = assets.get(name)
     if not asset or asset.get("state") != "uploaded":
@@ -52,7 +61,7 @@ def download(repo, tag, assets, name):
     if asset["browser_download_url"] != url or not 0 < asset["size"] <= 4_000_000:
         raise ValueError(f"Unexpected download for {repo}/{name}")
     body = get(url)
-    if len(body) != asset["size"] or asset.get("digest") != f"sha256:{sha256(body).hexdigest()}":
+    if not matches_asset(asset, body):
         raise ValueError(f"GitHub digest mismatch for {repo}/{name}")
     return body
 
@@ -68,9 +77,21 @@ def updates(spec, catalog):
         return None
     tag = release["tag_name"]
     version = tag.removeprefix(version_drop)
+    directory = ROOT / "firmware" / folder
+    assets = {asset["name"]: asset for asset in release["assets"]}
+    has_provenance = folder == "uv390" and "provenance.json" in assets
     current = {item["board"]: item for item in catalog if item["variant"] == "full"}
     current_targets = [current[target[0]] for target in targets]
-    if all(item["version"] == version for item in current_targets):
+    names = ["SHA256SUMS"]
+    for _, _, file_id, _, _ in targets:
+        names.extend(f"rfoundry-{file_id}-{version}.{suffix}" for suffix in ("json", "bin"))
+    if has_provenance:
+        names.append("provenance.json")
+    # A release can replace its assets without changing the tag or firmware version.
+    catalog_matches = all(item["version"] == version and
+                          assets.get(Path(item["image"]).name, {}).get("digest") == f"sha256:{item['sha256']}"
+                          for item in current_targets)
+    if catalog_matches and all(mirrored_asset(directory / name, assets.get(name)) for name in names):
         return None
 
     commit, git_time = release_commit(repo, tag)
@@ -82,8 +103,6 @@ def updates(spec, catalog):
             print(f"Keeping newer installed firmware for {repo}")
             return None
 
-    directory = ROOT / "firmware" / folder
-    assets = {asset["name"]: asset for asset in release["assets"]}
     files = {"SHA256SUMS": download(repo, tag, assets, "SHA256SUMS")}
     sums = dict(line.split()[::-1] for line in files["SHA256SUMS"].decode("ascii").splitlines())
     entries = {}
@@ -110,7 +129,7 @@ def updates(spec, catalog):
             "image": f"firmware/{folder}/{image_name}", "manifest": f"firmware/{folder}/{manifest_name}",
             "size": image["size"], "sha256": image["sha256"],
         }
-    if folder == "uv390" and "provenance.json" in assets:
+    if has_provenance:
         files["provenance.json"] = download(repo, tag, assets, "provenance.json")
         if json.loads(files["provenance.json"])["port"] != commit:
             raise ValueError(f"{repo} {tag} has mismatched provenance")
