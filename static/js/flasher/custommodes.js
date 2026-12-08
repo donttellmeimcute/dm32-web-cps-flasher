@@ -34,7 +34,7 @@ export function moduleMissingDependency(id, omitted) {
 }
 
 export const moduleEnabled = (id, omitted) => !omitted.has(id) && !moduleMissingDependency(id, omitted);
-export const isStandardPreset = (id) => ["full", "multimode", "dmr-fm"].includes(id);
+export const isStandardPreset = (id) => ["full", "multimode", "dmr-fm", "satellite", "modes-p25-nxdn-ysf-satellite"].includes(id);
 
 export function customFirmwareRelease(releases, omitted) {
 	return releases.find((release) => {

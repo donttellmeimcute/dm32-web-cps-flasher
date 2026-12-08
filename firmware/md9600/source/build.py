@@ -17,6 +17,9 @@ SOURCE = Path(__file__).resolve().parent
 REPO = "https://github.com/RadioFoundry/RadioFoundry.git"
 REVISION = "72242ab0cea6bb463863e0fa5aa0bb4f8187b548"
 VERSION = "v26.12b7"
+SATELLITE_VERSION = "v26.12b8"
+SATELLITE_BOARDS = ("rt10", "md380")
+SATELLITE_PATCH = "satellite-headless.patch"
 PATCHES = ("dmr-tier3-tx.patch", "scanner-rx-bands.patch", "auto-digital.patch", "auto-mappings.patch")
 SUBMODULES = ("FreeRTOS-Kernel", "cmsis-core", "cmsis-device-f4", "stm32f4xx-hal-driver", "tinyusb")
 HOST_TESTS = ("radioCoreTestP25T", "radioCoreTestNxdn", "radioCoreTest", "dmrCallTest", "t3AccessTest", "t3MsTest", "t3PduTest",
@@ -37,7 +40,8 @@ def build(work, out, compiler, jobs, board="md9600", band=None):
     run("git", "checkout", "-q", "--detach", REVISION, cwd=tree)
     run("git", "submodule", "update", "--init", "--depth=1", "--jobs", str(jobs),
         *(f"third_party/{name}" for name in SUBMODULES), cwd=tree)
-    for patch in PATCHES:
+    patches = (*PATCHES, SATELLITE_PATCH) if board in SATELLITE_BOARDS else PATCHES
+    for patch in patches:
         run("git", "apply", "--binary", SOURCE / patch, cwd=tree)
     compile_and_package(tree, work, out, compiler, jobs, board, band)
 
@@ -51,30 +55,38 @@ def compile_and_package(tree, work, out, compiler, jobs, board="md9600", band=No
     temporary.mkdir(exist_ok=True)
     env["TMPDIR"] = str(temporary)
 
+    version = SATELLITE_VERSION if board in SATELLITE_BOARDS else VERSION
+    patches = (*PATCHES, SATELLITE_PATCH) if board in SATELLITE_BOARDS else PATCHES
     host = tree / "tests/host"
-    run("make", f"-j{jobs}", *HOST_TESTS, cwd=host)
-    for test in HOST_TESTS:
+    tests = (*HOST_TESTS, "satelliteStoreTest", "satelliteOrbitTest", "satelliteServiceTest") if board in SATELLITE_BOARDS else HOST_TESTS
+    run("make", f"-j{jobs}", *tests, cwd=host)
+    for test in tests:
         run(f"./{test}", cwd=host)
+    if board in SATELLITE_BOARDS:
+        run(sys.executable, "satelliteTleTest.py", cwd=host)
     options = [f"BAND={band}"] if band else []
     run("make", "-s", f"-j{jobs}", f"BOARD={board}", *options, f"GITVERSION={REVISION[:8]}",
-        "GITDIRTY=", f"RELEASE={VERSION}", f"RFOUNDRY_GIT_TIME={timestamp}",
+        "GITDIRTY=", f"RELEASE={version}", f"RFOUNDRY_GIT_TIME={timestamp}",
         "BUILD_SOURCE=fork", "BUILD_SOURCE_REPO=donttellmeimcute/dm32-web-cps-flasher",
         "all", "stack-check", cwd=tree, env=env)
 
     toolchain = run(compiler, "--version", cwd=tree, capture=True).splitlines()[0]
     release_options = ["--build-option", options[0]] if options else []
-    run(sys.executable, "tools/release.py", "--board", board, *release_options, "--version", VERSION,
+    run(sys.executable, "tools/release.py", "--board", board, *release_options, "--version", version,
         "--git", REVISION, "--toolchain", toolchain, "--out", out, cwd=tree, env=env)
     image_id = board + ("-vhf" if band == "vhf" else "")
-    manifest = json.loads((out / f"rfoundry-{image_id}-{VERSION}.json").read_text(encoding="utf-8"))
-    missing = {"DMR", "DMR_TRUNK", "AUTO_DIGITAL"}.difference(manifest["features"].split(","))
+    manifest = json.loads((out / f"rfoundry-{image_id}-{version}.json").read_text(encoding="utf-8"))
+    required = {"DMR", "DMR_TRUNK", "AUTO_DIGITAL"}
+    if board in SATELLITE_BOARDS:
+        required.add("SATELLITE_TLE")
+    missing = required.difference(manifest["features"].split(","))
     if missing:
         raise SystemExit(f"Missing firmware modes: {', '.join(sorted(missing))}")
     if manifest["codec"]["included"] is not False:
         raise SystemExit("Release must not contain the AMBE codec")
     provenance = {
-        "source": REPO, "revision": REVISION, "version": VERSION, "toolchain": toolchain,
-        "patches": {name: sha256((SOURCE / name).read_bytes()).hexdigest() for name in PATCHES},
+        "source": REPO, "revision": REVISION, "version": version, "toolchain": toolchain,
+        "patches": {name: sha256((SOURCE / name).read_bytes()).hexdigest() for name in patches},
     }
     (out / "provenance.json").write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8")
 

@@ -87,3 +87,7 @@ The host simulator exercises invalid control CRCs, an unlisted talkgroup, a miss
 ### Entering a missing grant channel
 
 Open **Tools → Frequency Scan** while AUTO is receiving a control channel, then select **Missing channel**. In **Map channel**, press OK, enter the voice frequency in MHz and press OK again. The radio stores up to eight receive mappings per control frequency, keyed by protocol and by the complete grant channel number. Selecting the same control frequency in the VFO or a saved AUTO memory uses the same entries. Existing programmed plans and broadcast identifiers still work. P25 overrides are for Phase 1 FDMA. An advertised TDMA grant remains unsupported.
+
+## Satellite Tracking
+
+Open **Tools > Satellite**. Version v26.12b10 reserves dedicated flash sectors for the TLE catalog. From the prepared source, use `tools/satellite_tle.py` to install recent TLEs. A GPS receiver or fresh position and UTC from the computer are needed for pass prediction.

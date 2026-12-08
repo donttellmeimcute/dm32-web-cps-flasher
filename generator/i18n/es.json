@@ -106,6 +106,7 @@
 	"flash.preset.full": "Completa",
 	"flash.preset.multimode": "Multimodo · FM, DMR, P25, NXDN, YSF",
 	"flash.preset.dmr-fm": "DMR + FM",
+	"flash.preset.satellite": "Seguimiento satelital",
 	"flash.preset.custom": "Elegir funciones para compilar localmente",
 	"flash.preset.custom_help": "Deja marcados los módulos que quieras. Ejecuta el comando en el repositorio del firmware y carga abajo el rfoundry_dm32.bin resultante. D-STAR requiere P25. M17 requiere P25, NXDN o YSF. MDC-1200 requiere APRS.",
 	"flash.fw.lead": "Elige una variante. El flasher verifica su tamaño y SHA-256 antes de escribirla.",

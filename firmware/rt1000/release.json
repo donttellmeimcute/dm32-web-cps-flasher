@@ -1,7 +1,7 @@
 {
   "board": "rt1000pro",
-  "file": "rt1000-0e439008.bin",
-  "source": "0e439008439fc58827316389781f65d224ca1b03",
-  "size": 50644,
-  "sha256": "d7fe561a4ad04e911943ca11b737efa66c4aef45e989db87efcdac67d6ba4ad7"
+  "file": "rt1000-d4b6196d.bin",
+  "source": "d4b6196da6cfc559886ebefdeffe90883ae0fd33",
+  "size": 60244,
+  "sha256": "fe04c1884b77de2722700ad0edce2f29323ba4c1439612797c94bf57472ea76e"
 }
