@@ -488,7 +488,7 @@
    "image": "firmware/uv390/rfoundry-mduv380-uv390-2e16182b.bin",
    "manifest": "firmware/uv390/rfoundry-mduv380-uv390-2e16182b.json",
    "size": 693988,
-   "sha256": "2c43de0d9cdf80159cb1412b25deee73c51ba31786e51e50384d87107b2b32ac"
+   "sha256": "93e7ee7f063ed139c7f99133fc6221e6cd855fc87cee542109d64ddb28573bf9"
   },
   {
    "board": "mduv390-10w",
@@ -502,7 +502,7 @@
    "image": "firmware/uv390/rfoundry-mduv380-10w-uv390-2e16182b.bin",
    "manifest": "firmware/uv390/rfoundry-mduv380-10w-uv390-2e16182b.json",
    "size": 693996,
-   "sha256": "422a7897947fcb9eb1ec9f17b69a0b6a0a27f2a7c32a115cf1644ab390ce901f"
+   "sha256": "5ee4cbff30b98012fa2db5b2544dc1b6292108c11fba0013857b3fc6452287db"
   },
   {
    "board": "dm1701",
