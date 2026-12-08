@@ -136,6 +136,23 @@ Cada tarjeta carga su propia imagen de `firmware/uv390/` y exige que el manifies
 Comprueba la etiqueta del equipo antes de instalar por USB DFU. Las pruebas en radio físico están pendientes.
 Consulta el [código fuente y la guía de instalación del port](https://github.com/donttellmeimcute/MD-UV390-firmware#primera-instalación-de-prueba).
 
+### Radtel RT-950 Pro experimental
+
+En **Instalar → Radtel RT-950 Pro**, abre el
+[instalador específico del RT-950 Pro](https://donttellmeimcute.github.io/RT-950-Pro-Web-Flasher/)
+y elige **Select Digital Firmware (Experimental)**. La tarjeta está disponible en español e inglés.
+El instalador comprueba el SHA-256 del archivo BTF antes de permitir su instalación.
+
+Esta compilación deriva del firmware de Hertzz58 y se distribuye bajo
+[GPL-3.0](https://github.com/Hertzz58/Radtel-RT950-Pro-Firmware/blob/6c4d419b71eba8e227d9c0de322a51bbb1b755fc/LICENSE).
+El [código fuente correspondiente y las instrucciones de compilación](https://github.com/donttellmeimcute/RT-950-Pro-Web-Flasher/blob/main/firmware/README.md)
+incluyen la revisión de origen y el parche de la compilación experimental.
+La grabación y el funcionamiento de RF todavía requieren pruebas en un radio físico.
+
+El RT-950 Pro utiliza su propio protocolo BTF por Web Serial. Su acceso aparece únicamente en **Instalar**;
+los procedimientos de actualización, respaldo, recuperación y edición de codeplug de RadioFoundry no se aplican
+a este firmware. El instalador dedicado necesita conexión a Internet.
+
 ## Cambiar la imagen cuando haya una compilación nueva
 
 La acción `Sync firmware` revisa cada 15 minutos la release de DM32-nxdn-p25. Comprueba los SHA-256 del

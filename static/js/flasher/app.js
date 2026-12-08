@@ -1151,6 +1151,9 @@ function radioView() {
 		r.flash.experimental && ok ? h("span", { class: "small muted" }, experimentalText(r, "card")) : null,
 		...variantLines(r));
 	}));
+	// This firmware has its own BTF installer. Keep it outside the RadioFoundry board/codec pipeline.
+	const rt950 = S.task === "install" && !S.sim;
+	if (rt950) list.append(rt950Card());
 	const detect = button(t("flash.radio.detect"), async () => {
 		status.replaceChildren(h("p", { class: "muted" }, t("flash.now.connecting")));
 		try {
@@ -1172,8 +1175,26 @@ function radioView() {
 	}, { quiet: true });
 	const status = h("div");
 	S.forward(null);	// picking a radio is the step's action
-	return panel(t("flash.radio.title"), list,
+	return panel(t("flash.radio.title"), list, rt950 ? rt950SourceLinks() : null,
 		S.task === "help" ? null : h("p", { class: "small muted detect" }, t("flash.radio.detect_hint"), " ", detect), status);
+}
+
+const RT950_FLASHER = "https://donttellmeimcute.github.io/RT-950-Pro-Web-Flasher/";
+const RT950_SOURCE = "https://github.com/donttellmeimcute/RT-950-Pro-Web-Flasher/blob/main/firmware/README.md";
+const RT950_LICENSE = "https://github.com/Hertzz58/Radtel-RT950-Pro-Firmware/blob/6c4d419b71eba8e227d9c0de322a51bbb1b755fc/LICENSE";
+
+function rt950Card() {
+	return h("a", { class: "choice", href: RT950_FLASHER, "data-radio": "rt950pro" },
+		h("strong", {}, "Radtel RT-950 Pro"),
+		h("span", { class: "small" }, t("flash.rt950pro.experimental")),
+		h("span", { class: "small muted" }, t("flash.rt950pro.card")),
+		h("span", { class: "small" }, t("flash.rt950pro.open")));
+}
+
+function rt950SourceLinks() {
+	return h("p", { class: "small muted" }, "RT-950 Pro: ",
+		h("a", { href: RT950_SOURCE, target: "_blank", rel: "noopener noreferrer" }, t("flash.rt950pro.source")), " · ",
+		h("a", { href: RT950_LICENSE, target: "_blank", rel: "noopener noreferrer" }, t("flash.rt950pro.license")));
 }
 
 // A radio card's hardware variants (board.toml [hardware] variants): which codes are supported, which in development,

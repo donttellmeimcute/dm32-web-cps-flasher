@@ -237,5 +237,10 @@
 	"editor.radio_err.no_bluetooth": "This browser does not provide Web Bluetooth. Open the HTTPS site in a browser with Web Bluetooth support, or use the programming cable.",
 	"editor.radio_err.no_answer_bluetooth": "No compatible firmware answered over Bluetooth. Select Bluetooth in Settings → Connections → Host port on the DM36, check that this firmware includes Bluetooth, and connect again.",
 	"editor.radio_err.bluetooth_radio": "This Bluetooth connection supports the DM36 only. Use USB or the programming cable for this radio.",
-	"editor.bluetooth.lost": "The Bluetooth connection ended. Check that the radio is nearby and Host port is set to Bluetooth, then connect again. Re-read the codeplug before retrying an interrupted write."
+	"editor.bluetooth.lost": "The Bluetooth connection ended. Check that the radio is nearby and Host port is set to Bluetooth, then connect again. Re-read the codeplug before retrying an interrupted write.",
+	"flash.rt950pro.experimental": "Experimental · GPL-3.0",
+	"flash.rt950pro.card": "Firmware based on Hertzz58. Flashing and RF operation still need testing on real hardware.",
+	"flash.rt950pro.open": "Open RT-950 Pro installer ↗",
+	"flash.rt950pro.source": "Source code and build instructions",
+	"flash.rt950pro.license": "GPL-3.0 license"
 }
