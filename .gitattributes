@@ -1,2 +1,3 @@
 firmware/dm36/source/bringup.patch -whitespace
 firmware/dm1701/source/port.patch -whitespace
+generator/p25-key-id.patch -whitespace

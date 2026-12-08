@@ -1,10 +1,11 @@
 {
   "version": "2026.12.07-d571b234",
   "digest": "sha256:b861d54c4ed6d6c7ca89144a86122349e388e1245a10a191b1d22f60c1c6ee3b",
-  "editor_digest": "sha256:a31c4c4e24d72d14ce098f1288c31619b410ccfa659e46fe6f1b5f48b1a1ef1e",
+  "editor_digest": "sha256:d553ba7a8ac10f50dcb8bf8c83f8728a8cee3cdcc396f02308d1f945d8401ab7",
   "overlays": [
     "dm36-bluetooth",
     "auto-digital",
-    "serial-cable-filters"
+    "serial-cable-filters",
+    "p25-key-id-format"
   ]
 }

@@ -366,7 +366,7 @@ export function systemOptions(m, t, type, current) {
 // The installed IDs are selectable without rendering key material. Keep an existing
 // reference where the image was deliberately exported without keys.
 function aesOptions(m, t, alg, current, fallback) {
-	const format = (id) => alg.hex ? id.toString(16).toUpperCase().padStart(4, "0") : String(id);
+	const format = (id) => alg.hex ? `${id} (0x${id.toString(16).toUpperCase().padStart(4, "0")})` : String(id);
 	const ids = new Set((m.keyring ?? []).filter((k) => k.alg === alg.alg && validKeyHex(k.alg, k.key) &&
 		Number.isInteger(k.id) && k.id >= (alg.idMin ?? 0) && k.id <= alg.idMax).map((k) => k.id));
 	if (current != null) ids.add(current);

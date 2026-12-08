@@ -277,6 +277,8 @@ export function modeSettingsPart(api, features) {
 	return out;
 }
 
+let p25KeyIdFormat = "hex";
+
 const DMR_KEY_PRIVACY = { 0x21: DMR_PRIV.enhanced, 0x24: DMR_PRIV.aes128, 0x25: DMR_PRIV.aes };
 
 // The keyring (docs/spec/air-encryption.md 4) in the Radio tab: traffic keys of the air modes the radio runs, or the
@@ -291,9 +293,13 @@ export function keyringPart(api, features) {
 		((a.token === "dmr" || a.token === "dmr128" || a.token === "arc4") && (have.includes("DMR") || m.channels.some((c) => c.mode === "dmr" && !c.kind))));
 	if (!algs.length && !ring.length) return [];
 	const set = (k, patch) => api.change(t("editor.undo.edit"), () => (m.keyring = (m.keyring ?? []).map((x) => (x === k ? { ...x, ...patch } : x))));
+	const p25IdFields = [];
 	const rows = ring.map((k, i) => {
 		const a = keyAlg(k.alg);
-		const id = h("input", { type: "text", id: `kr-id-${i}`, value: a.hex ? k.id.toString(16).toUpperCase().padStart(4, "0") : String(k.id), size: "6", spellcheck: "false" });
+		const hexId = () => a.hex && p25KeyIdFormat === "hex";
+		const formatId = (n) => hexId() ? n.toString(16).toUpperCase().padStart(4, "0") : String(n);
+		const id = h("input", { type: "text", id: `kr-id-${i}`, value: formatId(k.id), size: "6",
+			inputmode: hexId() ? "text" : "numeric", spellcheck: "false" });
 		const hexLength = 2 * keyBytes(k.alg);
 		const keyLength = a.decimalSeed ? 5 : hexLength;
 		const shownKey = a.decimalSeed && k.key ? String(scramblerSeed(k.key)) : k.key;
@@ -301,22 +307,28 @@ export function keyringPart(api, features) {
 			value: shownKey, size: String(keyLength + 2),
 			inputmode: a.decimalSeed ? "numeric" : "text", spellcheck: "false", autocomplete: "off" });
 		const err = h("span", { class: "small ed-err", "aria-live": "polite" });
+		if (a.hex) p25IdFields.push(() => {
+			id.value = formatId(k.id);
+			id.inputMode = hexId() ? "text" : "numeric";
+			err.textContent = "";
+		});
 		id.addEventListener("change", () => {
 			const value = id.value.trim();
-			const n = a.hex ? parseInt(value, 16) : Number(value);
-			const digits = a.hex ? /^[0-9A-Fa-f]+$/ : /^[0-9]+$/;
+			const n = hexId() ? parseInt(value, 16) : Number(value);
+			const digits = hexId() ? /^(?:0x)?[0-9a-f]+$/i : /^[0-9]+$/;
 			if (!digits.test(value) || n < (a.idMin ?? 0) || n > a.idMax) {
-				id.value = a.hex ? k.id.toString(16).toUpperCase().padStart(4, "0") : String(k.id);
-				err.textContent = t("editor.err.range", { min: a.idMin ?? 0, max: a.idMax });
+				id.value = formatId(k.id);
+				err.textContent = t("editor.err.range", { min: formatId(a.idMin ?? 0), max: formatId(a.idMax) });
 				return;
 			}
-			if (n === k.id) return;
-			if (ring.some((other) => other !== k && other.alg === k.alg && other.id === n)) {
-				id.value = a.hex ? k.id.toString(16).toUpperCase().padStart(4, "0") : String(k.id);
+			if (n !== k.id && ring.some((other) => other !== k && other.alg === k.alg && other.id === n)) {
+				id.value = formatId(k.id);
 				err.textContent = t("editor.problem.key_duplicate");
 				return;
 			}
+			id.value = formatId(n);
 			err.textContent = "";
+			if (n === k.id) return;
 			const privacy = DMR_KEY_PRIVACY[k.alg];
 			api.change(t("editor.undo.edit"), () => {
 				m.keyring = m.keyring.map((other) => other === k ? { ...k, id: n } : other);
@@ -382,10 +394,19 @@ export function keyringPart(api, features) {
 			h("label", { for: `kr-key-${i}` }, t("editor.keys.key")), key,
 			button(t("editor.delete"), () => api.change(t("editor.undo.delete"), () => (m.keyring = (m.keyring ?? []).filter((x) => x !== k))), { quiet: true, danger: true }), err);
 	});
+	const format = h("select", { id: "p25-kid-format" },
+		h("option", { value: "hex", selected: p25KeyIdFormat === "hex" }, t("editor.keys.id_hex")),
+		h("option", { value: "decimal", selected: p25KeyIdFormat === "decimal" }, t("editor.keys.id_decimal")));
+	format.addEventListener("change", () => {
+		p25KeyIdFormat = format.value;
+		for (const update of p25IdFields) update();
+	});
 	const pick = h("select", { "aria-label": t("editor.keys.title") }, ...KEY_ALGS.filter((a) => !a.feature || features == null || have.includes(a.feature)).map((a) => h("option", { value: String(a.alg) }, t(`editor.keys.alg.${a.token}`))));
 	return [
 		h("h3", {}, t("editor.keys.title")),
 		h("p", { class: "small muted" }, t("editor.keys.intro")),
+		...(p25IdFields.length ? [h("div", { class: "form-row" },
+			h("label", { for: "p25-kid-format" }, t("editor.keys.p25_id_format")), format)] : []),
 		...rows,
 		h("div", { class: "ed-actions" }, pick, button(t("editor.keys.add"), () => api.change(t("editor.undo.add"), () => (m.keyring = [...(m.keyring ?? []), newKey(Number(pick.value))])), { disabled: ring.length >= KEY_MAX })),
 	];

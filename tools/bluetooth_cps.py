@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 lyra XE1POC
-"""Keep the site's DM36 Bluetooth editor overlay across verified CPS package updates."""
+"""Keep site editor changes across verified CPS package updates."""
 import hashlib
 import json
 import os
@@ -12,7 +12,9 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PATCH = ROOT / "generator/bluetooth-cps.patch"
+BLUETOOTH_PATCH = ROOT / "generator/bluetooth-cps.patch"
+P25_KEY_ID_PATCH = ROOT / "generator/p25-key-id.patch"
+OVERLAYS = ("dm36-bluetooth", "auto-digital", "serial-cable-filters", "p25-key-id-format")
 PAGES = ("codeplug/index.html", "en/codeplug/index.html")
 CATALOG = re.compile(r'(<script type="application/json" id="i18n">)(.*?)(</script>)', re.S)
 ENTRY = re.compile(r'(<script type="module" src="(?:\.\./)+)static/(?:cps/[a-f0-9]{64}/)?js/editor/app\.js(?:\?v=[^"]+)?("></script>)')
@@ -21,7 +23,8 @@ MODULE_VERSION = re.compile(r'((?:\.\.?/)[^"\'\n?]+)\?v=[a-f0-9]+')
 
 def strings(language):
     values = json.loads((ROOT / f"generator/i18n/{language}.json").read_text())
-    return {key: value for key, value in values.items() if key == "editor.connection" or
+    overlay_labels = {"editor.connection", "editor.keys.p25_id_format", "editor.keys.id_hex", "editor.keys.id_decimal"}
+    return {key: value for key, value in values.items() if key in overlay_labels or
             key.startswith(("editor.connection.", "editor.bluetooth.", "editor.radio_err.no_bluetooth",
                             "editor.radio_err.no_answer_bluetooth", "editor.radio_err.bluetooth_radio"))}
 
@@ -43,10 +46,15 @@ def apply(stage):
     for path in (stage / "static/js").rglob("*.js"):
         path.write_text(MODULE_VERSION.sub(r"\1", path.read_text()))
     app = stage / "static/js/editor/app.js"
+    patches = []
     if 'import { BluetoothStream, bluetoothSupported }' not in app.read_text():
+        patches.append(BLUETOOTH_PATCH)
+    if '"p25-kid-format"' not in (stage / "static/js/editor/modesview.js").read_text():
+        patches.append(P25_KEY_ID_PATCH)
+    for patch_path in patches:
         # Do not let git discover the enclosing site's repository and reinterpret relative paths.
         env = dict(os.environ, GIT_CEILING_DIRECTORIES=str(stage.parent))
-        patch = MODULE_VERSION.sub(r"\1", PATCH.read_text()).encode()
+        patch = MODULE_VERSION.sub(r"\1", patch_path.read_text()).encode()
         subprocess.run(["git", "apply", "-C1", "--check", "-"], input=patch, cwd=stage, env=env, check=True)
         subprocess.run(["git", "apply", "-C1", "-"], input=patch, cwd=stage, env=env, check=True)
     shutil.copy(ROOT / "static/js/codeplug/bluetooth.js", stage / "static/js/codeplug/bluetooth.js")
@@ -102,12 +110,12 @@ def refresh_current():
     state_path = ROOT / "data/cps-release.json"
     state = json.loads(state_path.read_text())
     state["editor_digest"] = f"sha256:{digest}"
-    state["overlays"] = ["dm36-bluetooth", "auto-digital", "serial-cable-filters"]
+    state["overlays"] = OVERLAYS
     state_path.write_text(json.dumps(state, indent=2) + "\n")
     for previous in destination.parent.iterdir():
         if previous != destination and previous.is_dir() and re.fullmatch("[0-9a-f]{64}", previous.name):
             shutil.rmtree(previous)
-    print(f"Editor with DM36 Bluetooth: {digest}")
+    print(f"Codeplug editor: {digest}")
 
 
 if __name__ == "__main__":
