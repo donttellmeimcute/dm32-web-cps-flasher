@@ -94,4 +94,6 @@ The RT10 uses a serial connection for satellite controls. This model works only 
 3. Start with `python3 tools/satellite_tle.py --port PORT track-rx NORAD_ID --downlink-hz HZ`.
 4. Check elevation, Doppler offset and pass countdowns with `python3 tools/satellite_tle.py --port PORT track-status`. To stop and restore the channel, use `track-rx 0`.
 
-This image has been tested in software. The normal frequency limits continue to apply.
+On the single-band MD-380 and MD-390, the same commands support receive-only tracking when a satellite downlink is in the radio's VHF or UHF band. **Tools > Satellite** also remains available for profiles supported by the radio.
+
+These images have been tested in software. The normal frequency limits continue to apply.
