@@ -84,3 +84,14 @@ To reproduce a full build, run this directory's `build.py --board db25d`, substi
 ### Entering a missing grant channel
 
 Open **Tools → AUTO system** while the radio is receiving a control channel. In **Map channel**, press OK, enter the voice frequency in MHz and press OK again. The radio stores up to eight receive mappings per control frequency, keyed by protocol and by the complete grant channel number. Selecting the same control frequency in the VFO or a saved AUTO memory uses the same entries. Existing programmed plans and broadcast identifiers still work. P25 overrides are for Phase 1 FDMA. An advertised TDMA grant remains unsupported.
+
+## Retevis RT10 satellite tracking
+
+The RT10 uses a serial connection for satellite controls. This model works only in its 902–928 MHz receive band. Use a downlink that actually falls within that range. TLE installation and receive-only session control use the prepared firmware tree:
+
+1. From the prepared tree, install current TLEs with `python3 tools/satellite_tle.py --port PORT sync --id NORAD_ID`.
+2. Use the computer position source. Send current GPS RMC and GGA sentences through `python3 tools/rfoundry_debug.py --port PORT aprs nmea SENTENCE`. Refresh both periodically while tracking for UTC, position and altitude.
+3. Start with `python3 tools/satellite_tle.py --port PORT track-rx NORAD_ID --downlink-hz HZ`.
+4. Check elevation, Doppler offset and pass countdowns with `python3 tools/satellite_tle.py --port PORT track-status`. To stop and restore the channel, use `track-rx 0`.
+
+This image has been tested in software. The normal frequency limits continue to apply.

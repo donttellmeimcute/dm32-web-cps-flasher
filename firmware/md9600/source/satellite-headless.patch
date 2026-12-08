@@ -1,0 +1,397 @@
+diff --git a/boards/rt10/board.c b/boards/rt10/board.c
+index 05855cb..b511441 100644
+--- a/boards/rt10/board.c
++++ b/boards/rt10/board.c
+@@ -152,6 +152,8 @@ static const hal_flash_map_t flash_map = {
+ 	.settings_addr = 0x100000u,
+ 	.settings_size = 0x008000u,	// 8 sectors
+ 	.journal_addr = 0x108000u,	// 2 sectors
++	.satellite_addr = CONFIG_SATELLITE_TLE ? 0x10A000u : 0u,
++	.satellite_size = CONFIG_SATELLITE_TLE ? 0x003000u : 0u,	// after the journal, below the EEPROM image
+ 	.openfw_eeprom = 0x110000u,
+ 	.openfw_flash = 0x130000u,
+ 	.openfw_end = 0x1C0000u,
+diff --git a/core/debuglink/debuglink_proto.h b/core/debuglink/debuglink_proto.h
+index 7cfb31e..d34e199 100644
+--- a/core/debuglink/debuglink_proto.h
++++ b/core/debuglink/debuglink_proto.h
+@@ -113,7 +113,9 @@ enum {
+ 	DL_SAT_OP_PROFILE_STAGE,	// transaction ID u16, count u8, then (ID, RX Hz, TX Hz u32, tone tenths u16); replacement only
+ 	DL_SAT_OP_PROFILE_VALUES_GET,	// -> count u8, then (ID, RX Hz, TX Hz u32, tone tenths u16) records
+ 	DL_SAT_OP_PROFILE_STAGE_CHUNK,	// transaction ID u16, total u8, offset u8, count u8, then profile records
+-	DL_SAT_OP_SYNC_CHANNELS_STATUS	// -> satellite_channels_sync_status_t
++	DL_SAT_OP_SYNC_CHANNELS_STATUS,	// -> satellite_channels_sync_status_t
++	DL_SAT_OP_TRACK_RX,	// catalog ID u32, RX Hz u32 (both 0 stops) -> queued RX-only tracking request
++	DL_SAT_OP_TRACK_STATUS	// -> index, state, flags, elevation, AOS/LOS seconds and signed RX offset
+ };
+ 
+ // DL_CMD_HWOPT operations (first payload byte; docs/spec/debuglink.md 3.25)
+diff --git a/core/debuglink/debuglink_satellite.c b/core/debuglink/debuglink_satellite.c
+index 555bc0a..cd631a1 100644
+--- a/core/debuglink/debuglink_satellite.c
++++ b/core/debuglink/debuglink_satellite.c
+@@ -6,12 +6,14 @@
+ #include "debuglink/debuglink.h"
+ #include "debuglink/debuglink_proto.h"
+ #include "satellite/channels.h"
++#include "board.h"
++#include "radio/radio.h"
+ #include "satellite/store.h"
+ 
+ #if CONFIG_SATELLITE_TLE
+ #define SAT_MAX_RECORDS SATELLITE_STORE_MAX_RECORDS
+ #define SAT_PROFILE_CHUNK_MAX 4u
+-#define SAT_PROTOCOL_VERSION 7u
++#define SAT_PROTOCOL_VERSION 8u
+ 
+ static uint16_t get16(const uint8_t *p)
+ {
+@@ -130,6 +132,41 @@ static __attribute__((noinline)) size_t satellite_profile_values_get(uint8_t *ou
+ 	}
+ 	return 2u + (size_t)count * 14u;
+ }
++static size_t satellite_track_rx(const uint8_t *req, uint16_t len, uint8_t *out)
++{
++	if (len != 9u)
++		return status(out, DL_ST_BAD_ARG);
++	uint32_t catalog_id = get32(req + 1u), rx_hz = get32(req + 5u);
++	if (catalog_id == 0u && rx_hz == 0u)
++		return status(out, radio_req_satellite_tracking(false, 0u) ? DL_ST_OK : DL_ST_BUSY);
++	if (!catalog_id || !rx_hz || !board_in_band(rx_hz, false))
++		return status(out, DL_ST_REFUSED);
++	uint8_t count = satellite_store_count();
++	for (uint8_t index = 0; index < count; index++) {
++		satellite_record_summary_t summary;
++		if (satellite_store_summary_get(index, &summary) && summary.catalog_id == catalog_id)
++			return status(out, radio_req_satellite_tracking_rx(index, catalog_id, rx_hz) ? DL_ST_OK : DL_ST_BUSY);
++	}
++	return status(out, DL_ST_REFUSED);
++}
++
++static size_t satellite_track_status(uint8_t *out, size_t cap)
++{
++	if (cap < 18u)
++		return status(out, DL_ST_BAD_ARG);
++	radio_satellite_view_t view = {0};
++	radio_get_satellite_view(&view);
++	out[0] = DL_ST_OK;
++	out[1] = view.tracking.index;
++	out[2] = view.tracking.status;
++	out[3] = (view.tracking.tracking ? 1u : 0u) | (view.valid ? 2u : 0u) |
++		 (view.visible_now ? 4u : 0u) | (view.los_known ? 8u : 0u);
++	put16(out + 4u, (uint16_t)view.elevation_tenths);
++	put32(out + 6u, view.aos_in_s);
++	put32(out + 10u, view.los_in_s);
++	put32(out + 14u, (uint32_t)(int32_t)view.tracking.rx_offset_hz);
++	return 18u;
++}
+ #endif
+ 
+ size_t debuglink_cmd_satellite(const uint8_t *req, uint16_t len, uint8_t *out, size_t cap)
+@@ -231,6 +268,10 @@ size_t debuglink_cmd_satellite(const uint8_t *req, uint16_t len, uint8_t *out, s
+ 	}
+ 	case DL_SAT_OP_PROFILE_VALUES_GET:
+ 		return satellite_profile_values_get(out, cap);
++	case DL_SAT_OP_TRACK_RX:
++		return satellite_track_rx(req, len, out);
++	case DL_SAT_OP_TRACK_STATUS:
++		return len == 1u ? satellite_track_status(out, cap) : status(out, DL_ST_BAD_ARG);
+ 	case DL_SAT_OP_SYNC_CHANNELS_STATUS:
+ 		if (len != 1u || cap < 2u)
+ 			return status(out, DL_ST_BAD_ARG);
+diff --git a/core/radio/radio.h b/core/radio/radio.h
+index d830a97..4a82f0e 100644
+--- a/core/radio/radio.h
++++ b/core/radio/radio.h
+@@ -652,6 +652,7 @@ void radio_req_vfo_tx(uint32_t hz);		// the VFO's TX frequency (split), 0 = simp
+ void radio_req_vfo_copy(void);
+ #if CONFIG_SATELLITE_TLE
+ bool radio_req_satellite_tracking(bool enabled, uint8_t record_index);
++bool radio_req_satellite_tracking_rx(uint8_t index, uint32_t catalog_id, uint32_t rx_hz);
+ void radio_req_satellite_arm(void);
+ #endif
+ typedef enum {
+diff --git a/core/radio/radio_task.c b/core/radio/radio_task.c
+index 245f459..9354d79 100644
+--- a/core/radio/radio_task.c
++++ b/core/radio/radio_task.c
+@@ -245,10 +245,13 @@ static void satellite_apply_update(const satellite_service_update_t *update, uin
+ 				  update->targets.rx_offset_hz, update->targets.tx_offset_hz, now_ms);
+ }
+ 
+-static void satellite_request(bool enabled, uint8_t record_index, uint32_t now_ms)
++static void satellite_request(bool enabled, uint8_t record_index, uint32_t now_ms,
++			      uint32_t rx_only_catalog_id, uint32_t rx_only_nominal_hz)
+ {
+ 	satellite_service_update_t update;
+ 	satellite_service_channel_t channel = satellite_channel();
++	channel.rx_only_catalog_id = rx_only_catalog_id;
++	channel.rx_only_nominal_hz = rx_only_nominal_hz;
+ 	satellite_service_tracking_request(satellite_service, enabled, record_index, now_ms, &channel, &update);
+ 	satellite_apply_update(&update, now_ms);
+ }
+@@ -320,7 +323,10 @@ static void radio_task(void *arg)
+ 				}
+ #if CONFIG_SATELLITE_TLE
+ 				else if (req.type == RREQ_SATELLITE_TRACK) {
+-					satellite_request(req.arg != 0, (uint8_t)req.arg2, hal_millis());
++					// A negative argument carries the checked RX frequency for a headless request.
++					satellite_request(req.arg != 0, (uint8_t)req.arg2, hal_millis(),
++							  req.arg < 0 ? req.arg2 >> 8 : 0u,
++							  req.arg < 0 ? (uint32_t)-req.arg : 0u);
+ 				}
+ 				else if (req.type == RREQ_SATELLITE_SCAN) {
+ 					satellite_scan_request(req.arg != 0, hal_millis());
+@@ -668,6 +674,14 @@ bool radio_req_satellite_tracking(bool enabled, uint8_t record_index)
+ 	radio_req_t req = { .type = RREQ_SATELLITE_TRACK, .arg = enabled, .arg2 = record_index };
+ 	return send(&req, 0);
+ }
++bool radio_req_satellite_tracking_rx(uint8_t index, uint32_t catalog_id, uint32_t rx_hz)
++{
++	if (requests == NULL || !catalog_id || catalog_id > 99999u || !rx_hz || rx_hz > INT32_MAX)
++		return false;
++	radio_req_t req = { .type = RREQ_SATELLITE_TRACK, .arg = -(int32_t)rx_hz,
++			    .arg2 = (catalog_id << 8) | index };
++	return send(&req, 0);
++}
+ void radio_req_satellite_arm(void) { post(RREQ_SATELLITE_ARM, 0, 0); }
+ #endif
+ 
+diff --git a/core/satellite/service.c b/core/satellite/service.c
+index c4fbcff..c4a6766 100644
+--- a/core/satellite/service.c
++++ b/core/satellite/service.c
+@@ -172,10 +172,18 @@ void satellite_service_tracking_request(satellite_service_t *service, bool enabl
+ 	satellite_stop(service, update);
+ 	unlock();
+ 	satellite_record_summary_t record;
+-	satellite_frequency_profile_t profile;
+-	if (!satellite_store_summary_get(record_index, &record) ||
+-	    !satellite_store_profile_get(record.catalog_id, &profile) ||
+-	    !satellite_store_get(record_index, &service->tracking.record_scratch) ||
++	satellite_frequency_profile_t profile = {0};
++	if (!satellite_store_summary_get(record_index, &record))
++		return;
++	if (channel != NULL && channel->rx_only_catalog_id != 0u) {
++		if (record.catalog_id != channel->rx_only_catalog_id || channel->rx_only_nominal_hz == 0u)
++			return;
++		profile.rx_hz = channel->rx_only_nominal_hz;
++	} else if (!satellite_store_profile_get(record.catalog_id, &profile)) {
++		return;
++	}
++	if (!satellite_store_get(record_index, &service->tracking.record_scratch) ||
++	    record.catalog_id != service->tracking.record_scratch.catalog_id ||
+ 	    satellite_store_generation() != service->store_generation)
+ 		return;
+ 	lock();
+diff --git a/core/satellite/service.h b/core/satellite/service.h
+index d6647b1..9051d7a 100644
+--- a/core/satellite/service.h
++++ b/core/satellite/service.h
+@@ -26,6 +26,8 @@ typedef struct {
+ 	uint16_t channel_number;
+ 	bool hotspot;
+ 	uint8_t scan;
++	uint32_t rx_only_catalog_id;
++	uint32_t rx_only_nominal_hz;
+ } satellite_service_channel_t;
+ 
+ typedef struct {
+diff --git a/tests/host/satelliteServiceTest.c b/tests/host/satelliteServiceTest.c
+index f1e32f5..2bf3789 100644
+--- a/tests/host/satelliteServiceTest.c
++++ b/tests/host/satelliteServiceTest.c
+@@ -227,6 +227,24 @@ static void test_oldest_tle_epoch(void)
+ 	CHECK(!satellite_service_oldest_tle_epoch(&service, &epoch));
+ }
+ 
++static void test_headless_request_uses_only_the_requested_downlink(void)
++{
++	satellite_service_t service;
++	satellite_service_update_t update;
++	satellite_service_channel_t channel = { .channel_number = 1u, .rx_only_catalog_id = 5u,
++		.rx_only_nominal_hz = 915000000u };
++	satellite_service_init(&service);
++	store_reader = &service;
++	record_available = true;
++	summary_available = true;
++	satellite_service_tracking_request(&service, true, 0u, 100u, &channel, &update);
++	CHECK(update.tracking && update.nominal_rx_hz == 915000000u);
++	CHECK(update.nominal_tx_hz == 0u && update.tx_tone_tenths == 0u);
++	channel.rx_only_catalog_id++;
++	satellite_service_tracking_request(&service, true, 0u, 200u, &channel, &update);
++	CHECK(!update.tracking);
++}
++
+ static void test_scan_cache_and_summary(void)
+ {
+ 	satellite_service_t service;
+@@ -379,6 +397,7 @@ int main(void)
+ 	test_service_init_caches_summaries();
+ 	test_oldest_tle_epoch();
+ 	test_tracking_request_lifecycle();
++	test_headless_request_uses_only_the_requested_downlink();
+ 	test_scan_cache_and_summary();
+ 	test_store_generation_invalidates_cached_inventory();
+ 	test_inventory_failure_and_generation_race();
+diff --git a/tests/host/satelliteStoreTest.c b/tests/host/satelliteStoreTest.c
+index 92982d8..cd495c9 100644
+--- a/tests/host/satelliteStoreTest.c
++++ b/tests/host/satelliteStoreTest.c
+@@ -5,6 +5,7 @@
+ #include <string.h>
+ #include "debuglink/debuglink.h"
+ #include "debuglink/debuglink_proto.h"
++#include "radio/radio.h"
+ #include "satellite/channels.h"
+ #include "satellite/frequency.h"
+ #include "satellite/store.h"
+@@ -59,6 +60,31 @@ satellite_channels_sync_status_t satellite_channels_sync_status(void)
+ 	return channel_sync_status;
+ }
+ 
++static uint32_t queued_catalog_id, queued_downlink_hz;
++
++bool radio_req_satellite_tracking(bool enabled, uint8_t index)
++{
++	(void)index;
++	if (enabled)
++		return false;
++	queued_catalog_id = queued_downlink_hz = 0u;
++	return true;
++}
++
++bool radio_req_satellite_tracking_rx(uint8_t index, uint32_t catalog_id, uint32_t rx_hz)
++{
++	(void)index;
++	queued_catalog_id = catalog_id;
++	queued_downlink_hz = rx_hz;
++	return true;
++}
++
++bool radio_get_satellite_view(radio_satellite_view_t *view)
++{
++	view->tracking.tracking = queued_catalog_id != 0u;
++	return view->tracking.tracking;
++}
++
+ static uint16_t get16(const uint8_t *p)
+ {
+ 	return (uint16_t)((uint16_t)p[0] | (uint16_t)((uint16_t)p[1] << 8));
+@@ -317,7 +343,7 @@ static bool install_replace_profile_chunks(const uint8_t *data, uint16_t data_le
+ static void test_inventory_transactions(void)
+ {
+ 	uint8_t req[9] = { DL_SAT_OP_INFO };
+-	CHECK(command(req, 1) == 6 && output[0] == DL_ST_OK && output[1] == 7 && get16(output + 2) == 10 &&
++	CHECK(command(req, 1) == 6 && output[0] == DL_ST_OK && output[1] == 8 && get16(output + 2) == 10 &&
+ 	      get16(output + 4) == 0);
+ 	uint8_t profile_req = DL_SAT_OP_PROFILE_GET;
+ 	CHECK(command(&profile_req, 1u) == 14u && output[0] == DL_ST_OK && output[1] == 3u &&
+@@ -342,6 +368,17 @@ static void test_inventory_transactions(void)
+ 	CHECK(install(data + first_len, second_len, 1, false, false, false));
+ 	satellite_record_t satellite;
+ 	CHECK(satellite_store_count() == 2u);
++	uint8_t track[9] = { DL_SAT_OP_TRACK_RX };
++	put32(track + 1u, 25544u);
++	put32(track + 5u, 915000000u);
++	CHECK(command(track, sizeof(track)) == 1u && output[0] == DL_ST_OK);
++	CHECK(queued_catalog_id == 25544u && queued_downlink_hz == 915000000u);
++	uint8_t track_status = DL_SAT_OP_TRACK_STATUS;
++	CHECK(command(&track_status, 1u) == 18u && output[0] == DL_ST_OK && (output[3] & 1u));
++	put32(track + 5u, 1000000001u);
++	CHECK(command(track, sizeof(track)) == 1u && output[0] == DL_ST_REFUSED);
++	memset(track + 1u, 0, sizeof(track) - 1u);
++	CHECK(command(track, sizeof(track)) == 1u && output[0] == DL_ST_OK && queued_catalog_id == 0u);
+ 	CHECK(satellite_store_get(0, &satellite));
+ 	CHECK(satellite.catalog_id == 20580u && satellite.name_length == 3u && strcmp(satellite.name, "HST") == 0);
+ 	CHECK(memcmp(satellite.line1, data + first_len + 8u, 69u) == 0);
+diff --git a/tests/host/satelliteTleTest.py b/tests/host/satelliteTleTest.py
+index c7faf61..e49305d 100644
+--- a/tests/host/satelliteTleTest.py
++++ b/tests/host/satelliteTleTest.py
+@@ -386,7 +386,7 @@ def test_protocol_versions():
+         chunks = [payload for _, payload in radio.calls if payload[0] == tle.OP_PROFILE_STAGE_CHUNK]
+         check(result["frequency_profiles"] == profiles and capacity == 10 and len(entries) == 10 and len(chunks) == 3,
+               f"protocol-v{version} installs and reads ten profiles using chunks")
+-    radio = FakeRadio(protocol_version=8)
++    radio = FakeRadio(protocol_version=9)
+     try:
+         tle.radio_inventory(radio)
+         check(False, "unknown protocol is rejected")
+diff --git a/tools/satellite_tle.py b/tools/satellite_tle.py
+index c2e47f0..7c14dbb 100644
+--- a/tools/satellite_tle.py
++++ b/tools/satellite_tle.py
+@@ -28,7 +28,8 @@ SCHEMA_VERSION = 3
+ SUPPORTED_SCHEMA_VERSIONS = (1, 2, 3)
+ PROFILE_VALUES_PROTOCOL_VERSION = 5
+ PROFILE_CHUNK_PROTOCOL_VERSION = 6
+-SATELLITE_PROTOCOL_VERSION = 7
++SATELLITE_PROTOCOL_VERSION = 8
++SYNC_STATUS_PROTOCOL_VERSION = 7
+ REPLACE_PROTOCOL_MIN_VERSION = 4
+ PROFILE_PROTOCOL_MIN_VERSION = 3
+ LEGACY_SATELLITE_PROTOCOL_VERSION = 2
+@@ -36,6 +37,7 @@ SATELLITE_COMMAND = 0x26
+ OP_INFO, OP_LIST, OP_BEGIN, OP_DATA, OP_COMMIT, OP_ABORT, OP_SYNC_CHANNELS = range(7)
+ OP_PROFILE_GET, OP_PROFILE_SET = 7, 8
+ OP_REPLACE_BEGIN = 9
++OP_TRACK_RX, OP_TRACK_STATUS = 14, 15
+ OP_PROFILE_STAGE, OP_PROFILE_VALUES_GET, OP_PROFILE_STAGE_CHUNK = 10, 11, 12
+ DEFAULT_PROFILE_IDS = (25544, 27607, 43017)
+ PROFILE_FREQUENCIES = {
+@@ -457,7 +459,7 @@ def radio_inventory(link):
+     version, capacity, installed_count = struct.unpack("<BHH", info)
+     if version not in (LEGACY_SATELLITE_PROTOCOL_VERSION, PROFILE_PROTOCOL_MIN_VERSION,
+                        REPLACE_PROTOCOL_MIN_VERSION, PROFILE_VALUES_PROTOCOL_VERSION,
+-                       PROFILE_CHUNK_PROTOCOL_VERSION, SATELLITE_PROTOCOL_VERSION) or \
++                       PROFILE_CHUNK_PROTOCOL_VERSION, SYNC_STATUS_PROTOCOL_VERSION, SATELLITE_PROTOCOL_VERSION) or \
+             capacity == 0 or installed_count > capacity:
+         raise SatelliteTleError("radio satellite capability is unsupported or invalid")
+     entries = list_installed(link, capacity, installed_count)
+@@ -720,7 +722,7 @@ def install_records(link, records, profile_ids=None, profiles=None):
+     version, capacity, installed_count = struct.unpack("<BHH", info)
+     if version not in (LEGACY_SATELLITE_PROTOCOL_VERSION, PROFILE_PROTOCOL_MIN_VERSION,
+                        REPLACE_PROTOCOL_MIN_VERSION, PROFILE_VALUES_PROTOCOL_VERSION,
+-                       PROFILE_CHUNK_PROTOCOL_VERSION, SATELLITE_PROTOCOL_VERSION) or \
++                       PROFILE_CHUNK_PROTOCOL_VERSION, SYNC_STATUS_PROTOCOL_VERSION, SATELLITE_PROTOCOL_VERSION) or \
+             capacity == 0 or installed_count > capacity:
+         raise SatelliteTleError("radio satellite capability is unsupported or invalid")
+     if version < REPLACE_PROTOCOL_MIN_VERSION:
+@@ -887,9 +889,36 @@ def main(argv=None):
+     _add_age_options(sync)
+ 
+     commands.add_parser("read", help="read the radio's installed satellite list and remember it locally")
++    track = commands.add_parser("track-rx", help="start or stop headless, receive-only Doppler tracking")
++    track.add_argument("catalog_id", type=int, help="installed NORAD ID, or 0 to stop")
++    track.add_argument("--downlink-hz", type=int, default=0, help="FM downlink in Hz when starting")
++    commands.add_parser("track-status", help="show the headless radio's tracking and pass status")
+ 
+     args = parser.parse_args(argv)
+     try:
++        if args.command in ("track-rx", "track-status"):
++            with DebugLink(args.port, args.timeout) as link:
++                info = _request(link, OP_INFO)
++                if len(info) != 5 or info[0] < 8:
++                    raise SatelliteTleError("this radio firmware does not offer headless tracking")
++                if args.command == "track-rx":
++                    if (not 0 <= args.catalog_id <= 99999 or not 0 <= args.downlink_hz <= 1_000_000_000
++                            or bool(args.catalog_id) != bool(args.downlink_hz)):
++                        raise SatelliteTleError("give the installed catalog ID and downlink in Hz, or ID 0 to stop")
++                    _request(link, OP_TRACK_RX, struct.pack("<II", args.catalog_id, args.downlink_hz))
++                    print("Tracking request queued. Check track-status for its result.")
++                else:
++                    data = _request(link, OP_TRACK_STATUS)
++                    if len(data) != 17:
++                        raise SatelliteTleError("radio returned malformed tracking status")
++                    index, state, flags, elevation, aos, los, offset = struct.unpack("<BBBhIIi", data)
++                    names = ("off", "unavailable", "below horizon", "visible")
++                    print(f"Tracking: {names[state] if state < len(names) else state}; record {index}; "
++                          f"elevation {elevation / 10:.1f}°; RX offset {offset:+} Hz")
++                    if flags & 2:
++                        print(f"AOS in {aos} s" + (f"; LOS in {los} s" if flags & 8 else ""))
++            return 0
++
+         if args.command == "fetch":
+             ids = parse_catalog_ids(args.ids)
+             records = fetch_records(ids, args.provider_url, max_age_days=args.max_age_days)

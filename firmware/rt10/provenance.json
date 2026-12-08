@@ -1,12 +1,13 @@
 {
   "source": "https://github.com/RadioFoundry/RadioFoundry.git",
   "revision": "72242ab0cea6bb463863e0fa5aa0bb4f8187b548",
-  "version": "v26.12b7",
+  "version": "v26.12b8",
   "toolchain": "csky-elf-gcc (GCC) 14.2.0",
   "patches": {
     "dmr-tier3-tx.patch": "bafd8f3e4b39426480547d4255d7669f6fe9ee924d2387016cc1b8f23f4b9060",
     "scanner-rx-bands.patch": "660cfa50a11acf0ff70432f22313908e82c6f6ce2c29840db562c4e16f97af12",
     "auto-digital.patch": "5b5989a479f65842909656fc2ab195db158ddfb25b6aeb146076ffe1c6fa8366",
-    "auto-mappings.patch": "d18b06c62434fb754dd27138588d784bb2356b57a9e60962477364bb68e70cf7"
+    "auto-mappings.patch": "d18b06c62434fb754dd27138588d784bb2356b57a9e60962477364bb68e70cf7",
+    "satellite-headless.patch": "c76d35499c4640907ac6360082ae0b7734f916866fa091904505978f6d5f65de"
   }
 }

@@ -1230,7 +1230,7 @@ function firmwarePresetPicker(redraw) {
 			S.ownImageRequest = null;
 			redraw();
 		} }, presets.map((id) => h("option", { value: id, selected: id === S.firmwarePreset },
-			tOr(`flash.preset.${id}`, id)))));
+			tOr(`flash.preset.${id === "modes-p25-nxdn-ysf-satellite" ? "satellite" : id}`, id)))));
 }
 
 function ownFirmwareFields(redraw) {

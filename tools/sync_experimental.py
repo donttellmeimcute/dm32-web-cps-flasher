@@ -68,26 +68,30 @@ def updates(spec, catalog):
         return None
     tag = release["tag_name"]
     version = tag.removeprefix(version_drop)
-    current = {item["board"]: item for item in catalog if item["variant"] == "full"}
-    current_targets = [current[target[0]] for target in targets]
-    if all(item["version"] == version for item in current_targets):
+    assets = {asset["name"]: asset for asset in release["assets"]}
+    targets = [(*target, "full") for target in targets]
+    satellite = f"rfoundry-dm36-satellite-{version}.json"
+    if folder == "dm36" and satellite in assets:
+        targets.append(("dm36", "dm36", "dm36-satellite", "XE1POC DM36 Satellite Tracking", {}, "satellite"))
+    current = {(item["board"], item["variant"]): item for item in catalog}
+    current_targets = [current.get((target[0], target[-1])) for target in targets]
+    if all(item and item["version"] == version for item in current_targets):
         return None
 
     commit, git_time = release_commit(repo, tag)
     if commit[:8] != tag[-8:]:
         raise ValueError(f"{repo} {tag} points to the wrong revision")
-    for item in current_targets:
+    for item in filter(None, current_targets):
         installed = item.get("git_time") or release_commit(repo, item["git"])[1]
         if git_time < installed:
             print(f"Keeping newer installed firmware for {repo}")
             return None
 
     directory = ROOT / "firmware" / folder
-    assets = {asset["name"]: asset for asset in release["assets"]}
     files = {"SHA256SUMS": download(repo, tag, assets, "SHA256SUMS")}
     sums = dict(line.split()[::-1] for line in files["SHA256SUMS"].decode("ascii").splitlines())
     entries = {}
-    for radio, board, file_id, name, options in targets:
+    for radio, board, file_id, name, options, variant in targets:
         stem = f"rfoundry-{file_id}-{version}"
         manifest_name = f"{stem}.json"
         image_name = f"{stem}.bin"
@@ -99,13 +103,15 @@ def updates(spec, catalog):
         image = manifest["image"]
         if (manifest["format"] != "rfoundry-release/1" or manifest["board"] != board
                 or manifest["version"] != version or manifest["git_full"] != commit
-                or manifest["variant"] != "full" or manifest.get("build_options", {}) != options
+                or manifest["variant"] != variant or manifest.get("build_options", {}) != options
                 or manifest["codec"]["included"] is not False
                 or image["file"] != image_name or image["size"] != len(files[image_name])
                 or image["sha256"] != sums[image_name]):
             raise ValueError(f"Incompatible experimental firmware in {manifest_name}")
-        entries[radio] = {
-            "board": radio, "variant": "full", "version": version, "name": f"{name} · {version}",
+        if variant == "satellite" and "SATELLITE_TLE" not in manifest["features"].split(","):
+            raise ValueError(f"{manifest_name} lacks Satellite Tracking")
+        entries[radio, variant] = {
+            "board": radio, "variant": variant, "version": version, "name": f"{name} · {version}",
             "git": commit[:8], "git_time": git_time, "features": manifest["features"], "off": manifest.get("off"),
             "image": f"firmware/{folder}/{image_name}", "manifest": f"firmware/{folder}/{manifest_name}",
             "size": image["size"], "sha256": image["sha256"],
@@ -125,11 +131,14 @@ def main():
     for directory, entries, files in pending:
         for name, body in files.items():
             (directory / name).write_bytes(body)
-        current = [entries.get(item["board"], item) if item["variant"] == "full" else item for item in current]
+        updated_names = [entry["name"] for entry in entries.values()]
+        current = [entries.pop((item["board"], item["variant"]), item) for item in current]
+        current.extend(entries.values())
+        retained = {ROOT / item[field] for item in current for field in ("image", "manifest")}
         for old in directory.glob("rfoundry-*"):
-            if old.name not in files:
+            if old.name not in files and old not in retained:
                 old.unlink()
-        print(f"Prepared {', '.join(entry['name'] for entry in entries.values())}")
+        print(f"Prepared {', '.join(updated_names)}")
     if pending:
         catalog["releases"] = current
         CATALOG.write_text(json.dumps(catalog, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

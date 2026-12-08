@@ -281,3 +281,7 @@ están en [releases](https://github.com/donttellmeimcute/dm32-web-cps-flasher/re
 ```sh
 cd electron && npm install && npx electron-builder --win   # o --linux
 ```
+
+## Seguimiento satelital
+
+Los DM32 y DM36 tienen una variante **Seguimiento satelital** en el flasher. En los equipos con pantalla, abre **Herramientas → Satélite** y carga TLE recientes mediante `tools/satellite_tle.py` del firmware correspondiente. Los modelos sin GPS usan posición y UTC desde la computadora. Consulta la [guía del RT10](firmware/md9600/source/README.md#retevis-rt10-satellite-tracking) para el control por cable y la [guía del RT-1000 Pro](flash/rt1000/) para su seguimiento FM de recepción.
