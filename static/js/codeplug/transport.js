@@ -1,3 +1,5 @@
+import { Rt950Protocol, RT950_RADIO } from "./rt950-transport.js";
+import { isRt950Image, keepRt950Identity } from "./rt950-format.js";
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
 // Copyright (c) 2026 lyra XE1POC (Bluetooth transport)
@@ -11,16 +13,16 @@
 // 0x700000 on the DM-32UV) on the wire. Writes send only changed bytes inside the codeplug's regions, never whole
 // sectors: a sector the codeplug shares with the radio's own settings (0x6000) keeps them.
 
-import { CodeplugImage, EDITOR_REGIONS, IDDB_HEADER, CODEPLUG_SPAN } from "./image.js?v=c16ffd9bbf";
-import { readHeader, extent, AREA1, AREA1_SIZE, AREA2 } from "./iddb.js?v=c16ffd9bbf";
-import { GENERAL, BOOT_TEXT } from "./records.js?v=4a6f63fa1c";
-import { Link, probe, whyNoAnswer } from "../flasher/link.js?v=c16ffd9bbf";
-import { crc32, sleep } from "../flasher/bytes.js?v=c16ffd9bbf";
-import { encodeBlock } from "../flasher/lz4.js?v=c16ffd9bbf";
-import { FastLink, FastError, BLOCK, REASON } from "./fastlink.js?v=d7aaac3b33";
-import { note } from "../diag.js?v=c16ffd9bbf";
+import { CodeplugImage, EDITOR_REGIONS, IDDB_HEADER, CODEPLUG_SPAN } from "./image.js";
+import { readHeader, extent, AREA1, AREA1_SIZE, AREA2 } from "./iddb.js";
+import { GENERAL, BOOT_TEXT } from "./records.js";
+import { Link, probe, whyNoAnswer } from "../flasher/link.js";
+import { crc32, sleep } from "../flasher/bytes.js";
+import { encodeBlock } from "../flasher/lz4.js";
+import { FastLink, FastError, BLOCK, REASON } from "./fastlink.js";
+import { note } from "../diag.js";
 
-import { BOOT_COLOR_AREA } from "./bootimage.js?v=e2482525d8";
+import { BOOT_COLOR_AREA } from "./bootimage.js";
 
 export class TransportError extends Error {
 	constructor(code, params = {}) {
@@ -43,6 +45,7 @@ export const IDENTITY = [[GENERAL, GENERAL + 12], [BOOT_TEXT, BOOT_TEXT + 32]];
 
 // want with the radio's own identity bytes (have: its bytes as read) in place of the file's
 export function keepIdentity(want, have) {
+	if (isRt950Image(want.bytes)) return keepRt950Identity(want, have);
 	const out = want.clone();
 	for (const [a, b] of IDENTITY) {
 		out.ensure(b);
@@ -155,13 +158,20 @@ export class CpsSerial {
 				: this.cable ? "no_answer_cable" : "no_answer", why);
 		}
 		if (p.version?.programming_locked === "1" && p.version?.cps_read_pin !== "1") throw new TransportError("programming_locked");
-		const radio = radios.find((r) => r.codeplug?.names?.some((n) => n.toLowerCase() === String(p.board || "").toLowerCase()));
+		const radio = (p.board === "RT950" && String(p.features || "").split(",").includes("RT950_CPS") ? RT950_RADIO : null) || radios.find((r) => r.codeplug?.names?.some((n) => n.toLowerCase() === String(p.board || "").toLowerCase()));
 		if (!radio) throw new TransportError("unknown_radio", { board: p.board || "?" });
 		if (this.bluetooth && radio.id !== "dm36") throw new TransportError("bluetooth_radio");
 		this.radio = radio;
 		this.base = radio.codeplug.base;
 		this.probe = p;
 		const features = String(p.features || "").split(",");
+		if (radio.id === "rt950" && features.includes("RT950_CPS")) {
+			this.rt950 ??= new Rt950Protocol(this.link);
+			await this.rt950.info();
+			this.fast = null; this.flash = null; this.compact = false; this.colorSplash = false;
+			return { radio, probe: p };
+		}
+		this.rt950 = null;
 		this.compact = features.includes("IDDB_COMPACT");
 		this.colorSplash = features.includes("SPLASH_COLOR");
 		this.fast = null;
@@ -240,6 +250,12 @@ export class CpsSerial {
 	// The codeplug's regions read into a fresh image (the rest erased); with iddb, the whole ID database too. cache: an
 	// image read before; with the fast protocol its blocks whose CRC still matches aren't read again
 	async read({ iddb = true, progress = () => {}, signal, cache = null } = {}) {
+		if (this.rt950) {
+			const before = this.rt950.moved;
+			const image = await this.rt950.read({ progress, signal });
+			this.moved += this.rt950.moved - before;
+			return image;
+		}
 		return this.fastOr(() => this.fastRead({ iddb, progress, signal, cache }), () => this.cpsRead({ iddb, progress, signal }));
 	}
 
@@ -287,6 +303,7 @@ export class CpsSerial {
 
 	// The ID database's header alone (iddbBytes() then says what reading the rest takes)
 	async readIddbHeader({ signal } = {}) {
+		if (this.rt950) return CodeplugImage.blank();
 		const img = CodeplugImage.from(new Uint8Array(0));
 		return this.fastOr(() => this.fastBlocks(img, [IDDB_HEADER], { signal }).then(() => img), () => this.cpsGet(img, [IDDB_HEADER], { signal }));
 	}
@@ -295,6 +312,11 @@ export class CpsSerial {
 	// read, trusted for a block only where its CRC matches). CPS: the codeplug's bytes that differ from have (null:
 	// everything), and with iddb the whole ID database (never read back first: it can be megabytes)
 	async plan(want, have, { iddb = false } = {}) {
+		if (!this.rt950 && isRt950Image(want.bytes)) throw new Error("RT-950 Pro files can only be written to compatible RT-950 Pro firmware.");
+		if (this.rt950) {
+			if (iddb) throw new Error("RT-950 Pro: downloadable ID databases are not supported.");
+			return this.rt950.plan(want, have);
+		}
 		return this.fastOr(() => this.fastPlan(want, have, { iddb }), () => this.cpsPlan(want, have, { iddb }));
 	}
 
@@ -323,6 +345,7 @@ export class CpsSerial {
 	// The radio's settings region (debuglink.md 3.13): {region: "ours" | "foreign" | "none", ...}, or null when the
 	// radio doesn't say. A foreign region (another firmware's data still there) makes the radio refuse every write
 	async storage() {
+		if (this.rt950) return { region: "ours", pending: false };
 		try {
 			return await this.link.storageInfo();
 		} catch {
@@ -332,6 +355,7 @@ export class CpsSerial {
 
 	// Erase a foreign region and take it; true once the radio reports it ours
 	async claimStorage() {
+		if (this.rt950) return true;
 		return this.link.storageClaim();
 	}
 
@@ -355,6 +379,8 @@ export class CpsSerial {
 
 	// Write the plan; throws when the radio refuses a sector
 	async write(want, have, { iddb = false, progress = () => {}, signal } = {}) {
+		if (!this.rt950 && isRt950Image(want.bytes)) throw new Error("RT-950 Pro files can only be written to compatible RT-950 Pro firmware.");
+		if (this.rt950) return this.rt950.write(want, have, { iddb, progress, signal });
 		if (iddb && idDbEnd(want.bytes) > this.end) throw new TransportError("iddb_too_big");
 		return this.fastOr(() => this.fastWrite(want, have, { iddb, progress, signal }), () => this.cpsWrite(want, have, { iddb, progress, signal }));
 	}
@@ -381,6 +407,7 @@ export class CpsSerial {
 
 	// Read back what a write changed: the fast protocol's blocks by their CRC, the CPS's runs byte by byte
 	async verify(want, plan, { progress = () => {} } = {}) {
+		if (this.rt950) return this.rt950.verify(want, plan, { progress });
 		if (plan.fast) return this.fastVerify(plan, { progress });
 		let done = 0;
 		for (const [, runs] of plan) {
@@ -561,6 +588,7 @@ export class CpsSerial {
 
 	// End the session: the radio reloads the codeplug (C 5) and shows the new channels without a restart
 	async finish() {
+		if (this.rt950) return this.rt950.finish();
 		await this.link.cpsClose();
 	}
 

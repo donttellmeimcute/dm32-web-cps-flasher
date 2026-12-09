@@ -1,3 +1,4 @@
+import { isRt950Image } from "./rt950-format.js";
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
 // What layout a codeplug image or SPI flash dump holds (docs/spec/codeplug-stock-tyt.md 2): the open-firmware layout
@@ -84,6 +85,7 @@ export const formatName = (f) => NAMES[f] || f;
 
 // {layout: "openfw" | "blank" | "tyt-uv380" | "tyt-md380" | "tyt-uv380-rdt" | DM32_STOCK | "unknown", good, bad}
 export function classify(bytes) {
+	if (isRt950Image(bytes)) return { layout: "openfw", good: 1, bad: 0, radio: "rt950" };
 	if (bytes.length === RDT_UV380) return { layout: "tyt-uv380-rdt", good: 0, bad: 0 };
 	const ev = bytes.length === RDT_MD380 ? { good: 0, bad: 0 } : openfwEvidence(bytes);
 	const sb = stockBytes(bytes);

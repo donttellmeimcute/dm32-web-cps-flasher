@@ -1,0 +1,196 @@
+// SPDX-License-Identifier: MIT
+// Exercises the exact content-addressed editor loaded by the public page.
+import assert from "node:assert/strict";
+import { readFileSync, writeFileSync } from "node:fs";
+import { test } from "node:test";
+
+const page = new URL("../codeplug/index.html", import.meta.url);
+const entry = new URL(readFileSync(page,"utf8").match(/<script type="module" src="([^"]+\/js\/editor\/app\.js[^"]*)"/)[1],page);
+const load = path => import(new URL("../"+path,entry));
+const fmt = await load("codeplug/rt950-format.js");
+const { RT950, blankNative, nativeBytes, imageFromNative, imageToNative, modelToNative, rt950Problems } = fmt;
+const { empty, newChannel, newContact, decode, encode, validate } = await load("codeplug/model.js");
+const { setKind } = await load("codeplug/channelmodes.js");
+const { CpsSerial } = await load("codeplug/transport.js");
+const { Rt950Protocol, RT950_CMD, RT950_OP: OP } = await load("codeplug/rt950-transport.js");
+const { CodeplugImage } = await load("codeplug/image.js");
+const { crc32, concat, u16le, u32le } = await load("flasher/bytes.js");
+const { frame, parseFrames } = await load("flasher/link.js");
+const { FakeCpsRadio } = await load("codeplug/fakecps.js");
+const { openFile, saveBytes, secretFreeBytes, tftpBytes } = await load("editor/files.js");
+const { channelForm, columns, bulkColumns } = await load("editor/views.js");
+const fixture = new Uint8Array(readFileSync(new URL("fixtures/rt950-native-default.bin",import.meta.url)));
+const FEATURES = "RT950_CPS,FM,DMR,M17,P25,YSF,DSTAR,AM_RX";
+const le32 = n => Uint8Array.of(n,n>>>8,n>>>16,n>>>24);
+const le16 = n => Uint8Array.of(n,n>>>8);
+const reject = status => {throw Object.assign(new Error("radio rejection"),{status});};
+
+function populated(count=11) {
+ const m=decode(imageFromNative(fixture));
+ Object.assign(m.general,{dmrId:334551,radioName:"XE1POC",rt950DstarCall:"XE1POC",rt950VfoCount:3,rt950ActiveVfo:2,rt950ChannelA:1});
+ m.modeSettings[2]={unitId:123456};m.modeSettings[6]={src:"XE1POC",down:"",up:""};m.modeSettings[7]={src:"XE1POC"};
+ for(let i=0;i<count;i++)m.contacts.push(newContact({number:i+1,name:`Target ${i+1}`,id:i+1,type:i%2?"private":"group",timeslot:i%3}));
+ for(let i=0;i<count;i++){
+  const mode=i%11,c=newChannel({number:i+1,name:`CH ${i+1}`,rxHz:446000000,txHz:446000000,power:3,squelch:3});
+  if(mode>=1&&mode<=3){setKind(m,c,5);c.rt950NativeMode=mode;}
+  if(mode===4)setKind(m,c,7);
+  if(mode===5||mode===6){setKind(m,c,0,"dmr");c.rt950Inverted=mode===6;c.txHz=441000000;}
+  if(mode===7)setKind(m,c,2);
+  if(mode===8||mode===10){setKind(m,c,6);Object.assign(c.params,{dt:mode===10?3:2,txDgid:42,rxDgid:21});}
+  if(mode===9){setKind(m,c,9);c.params.ur="CQCQCQ";}
+  if([5,6,7].includes(mode))c.contact=m.contacts[i];
+  if(mode===4)c.params.can=7;
+  m.channels.push(c);
+ }
+ m.zones=[{name:"All modes",slot:7,channels:m.channels.slice(0,80)}];
+ return m;
+}
+
+class NativeRadio {
+ constructor(raw=fixture){this.raw=raw.slice();this.generation=0;this.token=41;this.upload=null;this.commands=[];this.commits=0;this.aborts=0;this.reads=0;this.lostAck=false;this.badAck=false;}
+ async request(cmd,q){
+  this.commands.push([cmd,q[0]]);
+  assert.equal(cmd,RT950_CMD,"native protocol must never access generic flash");
+  switch(q[0]){
+   case OP.INFO:return concat(le16(1),le16(512),le32(RT950.size),le32(this.generation),le32(crc32(this.raw)),le16(990),Uint8Array.of(3,10),le16(128),le16(192));
+   case OP.READ:{this.reads++;const a=u32le(q,1),n=u16le(q,5);return concat(le32(a),this.raw.subarray(a,a+n));}
+   case OP.BEGIN:if(u32le(q,9)!==this.generation)return reject(8);this.upload={raw:new Uint8Array(u32le(q,1)),crc:u32le(q,5),offset:0};return le32(this.token);
+   case OP.WRITE:{
+    if(!this.upload||u32le(q,1)!==this.token)return reject(9);
+    const a=u32le(q,5),data=q.subarray(9),u=this.upload;
+    if(a===u.offset){u.raw.set(data,a);u.offset+=data.length;}
+    else assert.deepEqual(data,u.raw.subarray(a,a+data.length),"only identical prior block may retry");
+    if(this.failWrite)return reject(6);
+    if(this.lostAck&&!this.didLose){this.didLose=true;throw new Error("no answer");}
+    return le32(u.offset+(this.badAck?2:0));
+   }
+   case OP.COMMIT:if(!this.upload||u32le(q,1)!==this.token)return reject(9);
+    assert.equal(this.upload.offset,RT950.size);assert.equal(crc32(this.upload.raw),this.upload.crc);
+    if(this.failCommit)return reject(7);
+    this.raw=this.upload.raw;this.upload=null;this.generation++;this.commits++;return concat(le32(this.generation),le32(crc32(this.raw)));
+   case OP.ABORT:this.upload=null;this.aborts++;return new Uint8Array();
+   case OP.CLOSE: this.upload=null;return new Uint8Array();
+   default:return reject(4);
+  }
+ }
+ stream(){
+  const radio=this;
+  return {buf:new Uint8Array(),clear(){this.buf=new Uint8Array();},take(n){const b=this.buf.slice(0,n);this.buf=this.buf.slice(n);return b;},async close(){},async write(bytes){
+   const f=parseFrames(bytes)[0];assert.ok(f,"only framed requests accepted");
+   let payload;
+   if(f.cmd===2)payload=new TextEncoder().encode(`proto=1\nboard=RT950\nfeatures=${FEATURES}\ngit=test\n`);
+   else if(f.cmd===0x0b)payload=new Uint8Array(28).fill(17);
+   else payload=await radio.request(f.cmd,f.payload);
+   this.buf=concat(this.buf,frame(f.cmd|0x80,f.seq,concat(Uint8Array.of(0),payload)));
+  }};
+ }
+}
+
+test("native defaults match the firmware-generated ABI fixture byte for byte",()=>{
+ assert.deepEqual(blankNative(),fixture);
+ const image=imageFromNative(fixture),m=decode(image);
+ assert.equal(m.vfo.length,3);assert.equal(m.vfo[2].rxHz,144390000);
+ assert.deepEqual(rt950Problems(m),[]);
+ assert.deepEqual(nativeBytes(encode(m)),fixture);
+ assert.deepEqual(imageToNative(image),fixture);
+});
+
+test("main editor round-trips all 990 channel/contact slots, modes, zones and reserved bytes",()=>{
+ const m=populated(990);
+ m.zones=Array.from({length:10},(_,i)=>({name:`Zone ${i+1}`,slot:i,channels:m.channels.slice(i*80,i*80+80)}));
+ let raw=modelToNative(m);
+ raw[200]=0xa1;raw[256+93]=0xb2;raw[256+120]=0xc3;raw[RT950.zoneOffset+20]=0xd4;
+ const reopened=decode(imageFromNative(raw));
+ assert.equal(reopened.channels.length,990);assert.equal(reopened.contacts[989].number,990);
+ assert.deepEqual(nativeBytes(encode(reopened)),raw);
+ assert.equal(validate(reopened,{features:FEATURES}).filter(x=>x.level==="error").length,0,"native modes do not consume the generic 4 KiB settings area");
+ assert.deepEqual(reopened.channels.slice(0,11).map(c=>c.rt950NativeMode),Array.from({length:11},(_,i)=>i));
+ assert.equal(reopened.channels[8].params.rxDgid,21);assert.equal(reopened.channels[10].params.dt,3);
+ assert.equal(reopened.channels[4].params.can,7);assert.equal(reopened.contacts[1].timeslot,1);
+ assert.equal(reopened.general.rt950ChannelA,1);assert.equal(reopened.modeSettings[2].unitId,123456);
+ reopened.channels[989].name="Last updated";const changed=modelToNative(reopened);
+ assert.equal(changed[200],0xa1);assert.equal(changed[256+93],0xb2);assert.equal(changed[256+120],0xc3);assert.equal(changed[RT950.zoneOffset+20],0xd4);
+ if(process.env.RT950_FIXTURE_OUT)writeFileSync(process.env.RT950_FIXTURE_OUT,changed);
+});
+
+test("native file open/save and browser drafts retain the native payload and VFO settings",async()=>{
+ const raw=modelToNative(populated()),image=imageFromNative(raw);
+ for(const bytes of [raw,saveBytes(image),secretFreeBytes(image)]){
+  const result=await openFile("rt950.bin",bytes);
+  assert.equal(result.board,"rt950");assert.deepEqual(nativeBytes(result.image),raw);
+ }
+ assert.throws(()=>tftpBytes(image),/TFTP/);
+});
+
+test("changing a shared contact updates every native TX target while preserving zone slots",()=>{
+ const m=decode(imageFromNative(modelToNative(populated())));
+ m.channels[6].contact=m.channels[5].contact;
+ m.channels[5].contact.id=999;m.channels[5].contact.type="private";m.channels[5].contact.timeslot=2;
+ const after=decode(imageFromNative(modelToNative(m)));
+ assert.equal(after.channels[5].contact.id,999);assert.equal(after.channels[6].contact.id,999);
+ assert.equal(after.channels[6].contact.type,"private");assert.equal(after.channels[6].contact.timeslot,2);
+ assert.equal(after.zones[0].slot,7);
+});
+
+test("unsupported options are rejected before transmission to the radio",()=>{
+ for(const [change,pattern] of [
+  [m=>m.rxLists.push({name:"RX",contacts:[]}),/rxLists/],
+  [m=>m.channels[8].params.dt=0,/YSF DN/],
+  [m=>m.channels[10].params.txDgid=100,/DG-ID/],
+  [m=>m.channels[4].txHz=441000000,/simplex/],
+  [m=>m.channels[5].power=9,/LOW/],
+  [m=>m.channels[5].rxHz=500000000,/digital RX/],
+  [m=>m.channels[5].dmrPrivacy=2,/dmrPrivacy/],
+  [m=>m.channels[7].params.squelch=1,/talkgroup filtering/],
+  [m=>m.channels[9].params.rpt1="W1AW   B",/D-STAR/],
+  [m=>m.general.rt950ChannelB=990,/startup channel/],
+  [m=>m.channels[0].aniType=1,/aniType/],
+  [m=>m.channels[8].rt950SourceCall="BAD CALL",/source callsign/],
+  [m=>m.channels[4].params.dest="A B",/M17 destination/],
+  [m=>m.channels[0].rxTone="D023N",/identical RX\/TX DCS/],
+ ]){const m=populated();change(m);assert.throws(()=>modelToNative(m),pattern);}
+});
+
+test("RT950 channel UI exposes supported controls and leaves normal-radio choices intact",()=>{
+ const m=populated(),native=channelForm(m,x=>x,{features:FEATURES}),normal=channelForm(empty(),x=>x);
+ for(const key of ["rxList","dmrPrivacy","dmrPrivacyKey","vox","dmo","aniType","crcRejects"]){assert.ok(!native.some(f=>f.key===key),key);assert.ok(normal.some(f=>f.key===key),`normal ${key}`);}
+ assert.deepEqual(native.find(f=>f.key==="power").options(m.channels[8]).map(([n])=>n),[3]);
+ assert.deepEqual(native.find(f=>f.key==="k6.dt").options(m.channels[8]).map(([n])=>n),[2,3]);
+ assert.ok(native.some(f=>f.key==="k6.rxDgid"));assert.ok(native.some(f=>f.key==="rt950Busy"));
+ assert.ok(!columns("channels",m,x=>x).some(c=>c.key==="rxList"));
+ assert.ok(!bulkColumns("channels",m,x=>x,{rows:[m.channels[5]]}).some(c=>c.key.startsWith("bulk")));
+});
+
+test("framed main CPS identifies, reads, writes, and verifies native RT950 without generic flash commands",async(t)=>{
+ const radio=new NativeRadio(),transport=new CpsSerial(radio.stream(),{cable:true});t.after(()=>transport.close());
+ const found=await transport.identify([]);assert.equal(found.radio.id,"rt950");
+ const image=await transport.read(),m=decode(image);m.general.radioName="XE1POC";
+ const result=await transport.write(encode(m),image);
+ await transport.verify(encode(m),result.plan);await transport.finish();
+ assert.equal(radio.commits,1);assert.equal(decode(imageFromNative(radio.raw)).general.radioName,"XE1POC");
+ assert.ok(radio.commands.every(([cmd])=>cmd===0x30));assert.equal(transport.fast,null);
+ assert.equal((await transport.plan(encode(m),image)).bytes,0);
+});
+
+test("native transfers retry one lost block acknowledgment, reject stale generation and abort failed commits",async()=>{
+ const radio=new NativeRadio(),p=new Rt950Protocol(radio);const old=await p.read();const m=decode(old);m.general.radioName="TEST";const want=encode(m);
+ radio.lostAck=true;await p.write(want,old);assert.equal(radio.commits,1);assert.equal(radio.didLose,true);
+ m.general.radioName="TEST2";radio.generation++;await assert.rejects(()=>p.write(encode(m),old),/changed since/);assert.equal(radio.commits,1);
+ await p.read();radio.failCommit=true;await assert.rejects(()=>p.write(encode(m),old),/validation failed/);assert.equal(radio.aborts,1);assert.equal(radio.commits,1);
+});
+
+test("cancelled or malformed transfers never commit",async()=>{
+ for(const kind of ["cancel","badAck","failWrite"]){
+  const radio=new NativeRadio(),p=new Rt950Protocol(radio),old=await p.read(),m=decode(old);m.general.radioName="TEST";
+  const ctl=new AbortController();radio[kind]=true;
+  await assert.rejects(()=>p.write(encode(m),old,{signal:ctl.signal,progress:()=>{if(kind==="cancel")ctl.abort();}}));
+  assert.equal(radio.commits,0);assert.equal(radio.aborts,1);assert.deepEqual(radio.raw,fixture);
+ }
+});
+
+test("a native file cannot be accidentally written through a normal radio's raw flash transport",async()=>{
+ const fake=new FakeCpsRadio(),p=new CpsSerial(fake.stream());
+ await assert.rejects(()=>p.plan(imageFromNative(fixture),CodeplugImage.blank()),/only be written/);
+ await assert.rejects(()=>p.write(imageFromNative(fixture),CodeplugImage.blank()),/only be written/);
+ assert.deepEqual(fake.writes,[]);assert.equal(fake.commits,0);
+});

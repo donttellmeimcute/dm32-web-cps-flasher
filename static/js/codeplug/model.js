@@ -7,23 +7,27 @@
 // the image it came from and touches only records whose fields changed, so an unedited codeplug round-trips byte for
 // byte.
 
-import { CodeplugImage } from "./image.js?v=c16ffd9bbf";
+import { isRt950Image, decodeRt950Image, encodeRt950Model, rt950Problems, configureRt950Model } from "./rt950-format.js";
+import { CodeplugImage } from "./image.js";
 import {
 	LIMITS, CH_SIZE, DMR_PRIV, bankBitmap, channelAddr, decodeChannel, encodeChannel, zoneLayout, decodeZone, encodeZone,
 	ZONE_BITMAP, ZONE_DATA, ZONE_RECORD, CONTACTS, CONTACT_SIZE, decodeContact, encodeContact, LIST_COUNTS, LISTS,
 	LIST_SIZE, decodeList, encodeList, DTMF_CONTACTS, decodeDtmf, encodeDtmf, validDtmf, APRS_BASE, APRS_SIZE,
 	decodeAprs, encodeAprs, decodeGeneral, encodeGeneral, VFO, LUCZ,
-} from "./records.js?v=4a6f63fa1c";
-import { parseTone } from "./fields.js?v=c16ffd9bbf";
-import { readHeader } from "./iddb.js?v=c16ffd9bbf";
-import { decodeArea, keyValid, KEYS, RECORD_KEYS, recordValid } from "./kv.js?v=0b03c0496e";
-import { decodeModes, encodeModes, syncModes, setKind, removeModes, validateModes, MODE_LIMITS } from "./channelmodes.js?v=dfce712279";
+} from "./records.js";
+import { parseTone } from "./fields.js";
+import { readHeader } from "./iddb.js";
+import { decodeArea, keyValid, KEYS, RECORD_KEYS, recordValid } from "./kv.js";
+import { decodeModes, encodeModes, syncModes, setKind, removeModes, validateModes, MODE_LIMITS } from "./channelmodes.js";
 
-import { encodeBootColor } from "./bootimage.js?v=e2482525d8";
+import { encodeBootColor } from "./bootimage.js";
 
 const REFS = ["contact", "rxList", "aprs"];
 
+configureRt950Model({ empty, newChannel, newContact, numberAll, refNumber, encode, decode });
+
 export function decode(image) {
+	if (isRt950Image(image.bytes)) return decodeRt950Image(image);
 	const b = image.bytes;
 	const m = {
 		general: decodeGeneral(b),
@@ -159,6 +163,7 @@ function putChannel(r, c, memory = false) {
 
 // The model written onto a copy of the image it was decoded from: the new image
 export function encode(m) {
+	if (m.rt950) return encodeRt950Model(m);
 	numberAll(m);
 	const img = m.base.clone();
 	const b = img.bytes;
@@ -316,7 +321,7 @@ export function validate(m, { bands = null, features = null } = {}) {
 	const g = m.general;
 	if (!g.dmrId) warn("general", null, "dmrId", "no_dmr_id");
 	else if (g.dmrId > 0xFFFFFF) err("general", null, "dmrId", "id_range");
-	if (g.radioName.length > LIMITS.radioName) err("general", null, "radioName", "too_long", { max: LIMITS.radioName });
+	if (g.radioName.length > (m.rt950 ? 10 : LIMITS.radioName)) err("general", null, "radioName", "too_long", { max: LIMITS.radioName });
 	// the settings area's keys (codeplug-settings.md 3): null is an absent key
 	const areaKeys = KEYS.filter((row) => g[row.name] != null);
 	for (const row of areaKeys) {
@@ -384,6 +389,10 @@ export function validate(m, { bands = null, features = null } = {}) {
 		if (!a.name) err("aprs", a, "name", "no_name");
 		if (a.name.length > LIMITS.aprsName) err("aprs", a, "name", "too_long", { max: LIMITS.aprsName });
 		if (a.comment.length > LIMITS.aprsComment) err("aprs", a, "comment", "too_long", { max: LIMITS.aprsComment });
+	}
+	if (m.rt950 || String(features || "").split(",").includes("RT950_CPS")) {
+		out.push(...rt950Problems(m));
+		return out; // Native records have their own capacity, not the common KV area.
 	}
 	validateModes(m, err, warn, { features, baseNames: () => (m.base ? channelNames(m.base.bytes) : new Map()) });
 	return out;

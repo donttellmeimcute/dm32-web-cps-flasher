@@ -1,3 +1,4 @@
+import { isRt950Image, imageFromNative } from "../codeplug/rt950-format.js";
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
 // Codeplug files for the editor: what a file holds and the image in it (a codeplug image, a radio backup bundle, the
@@ -5,16 +6,16 @@
 // stock TYT-family codeplug, docs/spec/codeplug-stock-tyt.md, or a stock DM-32UV one, dm32-stock-codeplug.md) is
 // converted, or reported as foreign.
 
-import { CodeplugImage, CODEPLUG_SPAN, TFTP_SIZE } from "../codeplug/image.js?v=c16ffd9bbf";
-import { recordSize, extent, convert, readHeader } from "../codeplug/iddb.js?v=c16ffd9bbf";
-import { openBundle, bundleFolder } from "../flasher/backup.js?v=c16ffd9bbf";
-import { unzip } from "../flasher/zip.js?v=c16ffd9bbf";
-import { equal, startsWith, toHex } from "../flasher/bytes.js?v=c16ffd9bbf";
-import { classify } from "../codeplug/detect.js?v=d2dd5fb3ba";
-import { importStock, STOCK, RDT_MD380 } from "../codeplug/stock_tyt.js?v=a41dac85a2";
-import { DM32_STOCK, importStock as importDm32 } from "../codeplug/stock_baofeng.js?v=1d550a61cb";
-import { empty, encode } from "../codeplug/model.js?v=1fd60e66a2";
-import { KEY_BASE, KEY_MAX, withoutSecrets } from "../codeplug/channelmodes.js?v=dfce712279";
+import { CodeplugImage, CODEPLUG_SPAN, TFTP_SIZE } from "../codeplug/image.js";
+import { recordSize, extent, convert, readHeader } from "../codeplug/iddb.js";
+import { openBundle, bundleFolder } from "../flasher/backup.js";
+import { unzip } from "../flasher/zip.js";
+import { equal, startsWith, toHex } from "../flasher/bytes.js";
+import { classify } from "../codeplug/detect.js";
+import { importStock, STOCK, RDT_MD380 } from "../codeplug/stock_tyt.js";
+import { DM32_STOCK, importStock as importDm32 } from "../codeplug/stock_baofeng.js";
+import { empty, encode } from "../codeplug/model.js";
+import { KEY_BASE, KEY_MAX, withoutSecrets } from "../codeplug/channelmodes.js";
 import { areaForWrite, decodeArea, putArea, KV_ADDR, KV_SIZE } from "../codeplug/kv.js";
 
 // code: the editor.err.* text; params: what the file was, for the error report (never its contents)
@@ -36,6 +37,7 @@ const fileFacts = (name, bytes, more = {}) => ({ ext: extOf(name), size: bytes.l
 const idDbTop = extent;
 
 export function imageFrom(bytes) {
+	if (isRt950Image(bytes)) return imageFromNative(bytes);
 	const keep = Math.max(CODEPLUG_SPAN, Math.min(bytes.length, idDbTop(bytes)));
 	return CodeplugImage.from(bytes.subarray(0, Math.min(bytes.length, keep)));
 }
@@ -68,6 +70,7 @@ export function fromBytes(bytes, board = null, { offerStockAes = false, firmware
 // {kind: "image" | "converted" | "foreign" | "yaml" | "csv" | "csv-set", ...} from a file the user picked (fromBytes
 // for the first three)
 export async function openFile(name, bytes) {
+	if (isRt950Image(bytes)) return { kind: "image", image: imageFromNative(bytes), board: "rt950" };
 	if (startsWith(bytes, "PK\u0003\u0004")) {
 		// a radio backup, or the editor's own .zip of CSV tables
 		const entries = await unzip(bytes);
@@ -116,6 +119,7 @@ export async function openFile(name, bytes) {
 
 // The bytes Save writes: the image up to the end of its ID database
 export function saveBytes(image) {
+	if (isRt950Image(image.bytes)) return image.bytes.slice();
 	return image.bytes.subarray(0, Math.max(CODEPLUG_SPAN, idDbTop(image.bytes)));
 }
 
@@ -187,6 +191,7 @@ export function datedName(name, when = new Date()) {
 // client announces the file's size, and only format N below the radio's openfw_end: a format C database goes in the
 // file as format N, cut to end (an image address, iddbEnd) as a write to the radio would be
 export function tftpBytes(image, end = Infinity) {
+	if (isRt950Image(image.bytes)) throw new Error("RT-950 Pro uses the programming cable; TFTP export is not supported.");
 	let img = image;
 	if (readHeader(img.bytes)?.format === "C") {
 		img = image.clone();

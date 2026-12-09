@@ -149,9 +149,28 @@ El [código fuente correspondiente y las instrucciones de compilación](https://
 incluyen la revisión de origen y el parche de la compilación experimental.
 La grabación y el funcionamiento de RF todavía requieren pruebas en un radio físico.
 
-El RT-950 Pro utiliza su propio protocolo BTF por Web Serial. Su acceso aparece únicamente en **Instalar**;
-los procedimientos de actualización, respaldo, recuperación y edición de codeplug de RadioFoundry no se aplican
-a este firmware. El instalador dedicado necesita conexión a Internet.
+Con la compilación que anuncia **RT950_CPS**, el **Editor de codeplug** principal ya puede leer y escribir el
+RT-950 Pro. Enciende el radio normalmente y deja **VFO & CH → Digital UART = Off**; el UART de diagnóstico
+activado no permite una sesión CPS. Conecta el cable de programación, abre **Editor de codeplug**,
+elige **USB / cable** y pulsa **Leer de la radio**. Edita **Radio**, **Canales**, **Contactos** y **Zonas**;
+usa **Escribir en radio** y revisa la confirmación antes de transferir. Guarda un `.bin` para conservar también
+los tres VFO y los campos propios del RT-950. No se necesita otro editor.
+
+El adaptador admite 990 canales, 990 contactos, 10 zonas de 80 canales, identidades por modo, tres VFO y selección
+de canal al encender. En un canal YSF, el formulario permite elegir **DN (V/D Mode 2)** o **VW**, y los DG-ID de
+recepción y transmisión. La TX digital utiliza potencia BAJA calibrada y un límite de 60 segundos. M17, P25,
+YSF DN/VW y D-STAR son simplex; DMR admite también frecuencias separadas de repetidor. Las opciones que el
+firmware no implementa se rechazan antes de iniciar la escritura: cifrado, trunking, listas de grupos RX,
+APRS, bases descargables de IDs y rutas D-STAR de repetidor.
+
+La configuración nativa se guarda de forma atómica en dos bancos de flash interna y se verifica al releerla.
+**La primera lectura muestra la configuración nativa inicial; no importa los canales del CPS de fábrica.**
+La primera escritura activa la configuración creada aquí. La calibración, las fuentes y el codeplug de fábrica
+en la SPI se conservan. El firmware anterior, sin `RT950_CPS`, debe actualizarse primero.
+
+La instalación y recuperación del firmware continúan usando el protocolo BTF en el instalador dedicado,
+que necesita conexión a Internet. El editor usa su propio protocolo de configuración versionado, no las
+direcciones de flash de RadioFoundry. Consulta [compatibilidad y protocolo del CPS RT-950](docs/rt950-cps.md).
 
 ## Cambiar la imagen cuando haya una compilación nueva
 
@@ -261,6 +280,7 @@ RadioFoundry. Static site, everything runs in the browser; Spanish at the root, 
 - **Browser:** Chrome or Edge on a desktop computer (Web Serial), over `https://` or `localhost`.
 - **Read radio:** with this project's firmware running, the editor can read the Baofeng DM-36 over a programming cable
   and the Baofeng DM-1701 and TYT MD-UV390 (5 W and 10 W Plus) over USB.
+- **RT-950 Pro (experimental):** with the `RT950_CPS` firmware, leave **VFO & CH → Digital UART = Off** (diagnostic UART mode cannot serve a CPS session), then use the main **Codeplug Editor → USB / cable → Read from Radio**. Edit Radio, Channels, Contacts and Zones, then **Write to Radio**. YSF channels offer DN and VW. The first native configuration is independent of the factory codeplug; factory channels are not imported. Firmware installation/recovery still uses the separate RT-950 BTF installer. See [RT-950 CPS details](docs/rt950-cps.md).
 - **DM36 Bluetooth (experimental):** with a Bluetooth-enabled DM36 firmware build, select **Settings → Connections →
   Host port → Bluetooth** on the radio. In the web editor choose **DM36 Bluetooth (experimental)** under **Radio connection**,
   click **Read from Radio**, then select **ET25SE_BLE**. This needs a browser with Web Bluetooth over HTTPS or localhost.

@@ -1,3 +1,4 @@
+import { isRt950Image, imageFromNative } from "../codeplug/rt950-format.js";
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
 // Codeplug files for the editor: what a file holds and the image in it (a codeplug image, a radio backup bundle, the
@@ -38,6 +39,7 @@ const fileFacts = (name, bytes, more = {}) => ({ ext: extOf(name), size: bytes.l
 const idDbTop = extent;
 
 export function imageFrom(bytes) {
+	if (isRt950Image(bytes)) return imageFromNative(bytes);
 	const keep = Math.max(CODEPLUG_SPAN, Math.min(bytes.length, idDbTop(bytes)));
 	return CodeplugImage.from(bytes.subarray(0, Math.min(bytes.length, keep)));
 }
@@ -71,6 +73,7 @@ export function fromBytes(bytes, board = null, { offerStockAes = false, firmware
 // {kind: "image" | "converted" | "foreign" | "yaml" | "csv" | "csv-set" | "protected", ...} from a file the user picked (fromBytes
 // for the first three)
 export async function openFile(name, bytes) {
+	if (isRt950Image(bytes)) return { kind: "image", image: imageFromNative(bytes), board: "rt950" };
 	if (isProtectedBackup(bytes)) return { kind: "protected", bytes };
 	if (/\.rfcps$/i.test(name)) throw new FileError("unknown_file", { ext: "rfcps", size: bytes.length });
 	if (startsWith(bytes, "PK\u0003\u0004")) {
@@ -127,6 +130,7 @@ export async function openFile(name, bytes) {
 
 // The bytes Save writes: the image up to the end of its ID database
 export function saveBytes(image) {
+	if (isRt950Image(image.bytes)) return image.bytes.slice();
 	return image.bytes.subarray(0, Math.max(CODEPLUG_SPAN, idDbTop(image.bytes)));
 }
 
@@ -285,6 +289,7 @@ export function datedName(name, when = new Date()) {
 // client announces the file's size, and only format N below the radio's openfw_end: a format C database goes in the
 // file as format N, cut to end (an image address, iddbEnd) as a write to the radio would be
 export function tftpBytes(image, end = Infinity) {
+	if (isRt950Image(image.bytes)) throw new Error("RT-950 Pro uses the programming cable; TFTP export is not supported.");
 	let img = image;
 	if (readHeader(img.bytes)?.format === "C") {
 		img = image.clone();

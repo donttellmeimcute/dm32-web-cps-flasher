@@ -218,6 +218,7 @@ export function setKind(m, c, kind, mode = "dmr") {
 	const tx = c.kind ? c.tagTx : !c.rxOnly;
 	setKind(m, c, 0);
 	Object.assign(c, { kind, system: null, tagTx: mod.defaultTx && tx, baseOwn: false, fallback: null, params: mod.newParams(), tagRaw: null });
+	if (m.rt950 && kind === 6) c.params.dt = 2;
 	for (const k of Object.keys(mod.flags ?? {})) c[k] = false;
 	if (mod.systemType) c.system = m.systems.find((s) => s.type === mod.systemType) ?? null;
 	Object.assign(c, standIn(m, c));

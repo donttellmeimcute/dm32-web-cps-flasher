@@ -1,3 +1,4 @@
+import { blankNative, imageFromNative } from "../codeplug/rt950-format.js";
 import { CABLES } from "../flasher/adapter.js";
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
@@ -131,8 +132,11 @@ function problems() {
 }
 
 // The connected radio's firmware features (its probe), which say the channel modes it runs; null without a radio
+function rt950Context() { return !!S.model?.rt950 || S.conn?.radio?.id === "rt950"; }
+function tableMax(tab) { return rt950Context() ? ({channels:990,contacts:990,zones:10}[tab] ?? TABLE_MAX[tab]) : TABLE_MAX[tab]; }
+
 function features() {
-	return S.conn ? S.conn.probe?.features ?? "" : null;
+	return S.conn ? S.conn.probe?.features ?? "" : S.model.rt950 ? "RT950_CPS,FM,DMR,M17,P25,YSF,DSTAR,AM_RX" : null;
 }
 
 function refresh() {
@@ -145,7 +149,7 @@ function refresh() {
 		systems: S.model.systems?.length || 0, iddb: S.model.iddb?.count || 0, problems: p.length,
 	};
 	// the Systems tab only where a mode that has systems is offered, or the codeplug has systems
-	tabs.replaceChildren(...TABS.filter((k) => k !== "systems" || systemsShown(S.model, features())).map((k) => {
+	tabs.replaceChildren(...TABS.filter((k) => (!rt950Context() || !["rxLists", "dtmfContacts", "aprs", "systems", "iddb"].includes(k) || S.model[k]?.length) && (k !== "systems" || systemsShown(S.model, features()))).map((k) => {
 		const b = h("button", { type: "button", role: "tab", "aria-selected": String(S.tab === k), class: k === "problems" && errors ? "has-errors" : "",
 			onclick: () => show(k) }, t(`editor.tab.${k}`), k in counts && k !== "radio" ? h("span", { class: "ed-count" }, String(counts[k])) : null);
 		return b;
@@ -176,9 +180,7 @@ function renderToolbar(errors) {
 	const save = h("details", { class: "ed-menu" }, h("summary", { class: "btn" }, t("editor.save")),
 		h("div", { class: "ed-menu-list" },
 			button(t("editor.save.bin"), () => saveFile("bin")),
-			button(t("clone.export"), () => cloneDialog(false)),
-			button(t("clone.import"), () => cloneDialog(true)),
-			button(t("editor.save.tftp"), () => saveFile("tftp")),
+			...(!rt950Context() ? [button(t("clone.export"), () => cloneDialog(false)), button(t("clone.import"), () => cloneDialog(true)), button(t("editor.save.tftp"), () => saveFile("tftp"))] : []),
 			...extensions.saveItems(api()).map(([label, fn]) => button(label, fn))));
 	save.addEventListener("click", (e) => {
 		if (e.target.closest(".ed-menu-list button")) save.open = false;
@@ -251,7 +253,7 @@ function renderView(p) {
 function tableActions(tab, g) {
 	const sel = g.selection();
 	const hasTarget = g.targets().length > 0;
-	const full = S.model[tab].length >= TABLE_MAX[tab];
+	const full = S.model[tab].length >= tableMax(tab);
 	const numbered = tab !== "zones";
 	const out = [
 		// first, so it sits above the row checkboxes it acts on; not on a table with nothing it can set (zones, RX lists)
@@ -334,7 +336,7 @@ function addRecord(tab, g) {
 	const r = blank(tab);
 	change(t("editor.undo.add"), () => {
 		S.model[tab].push(r);
-		if (tab !== "zones") assignNumbers(S.model[tab], TABLE_MAX[tab]);
+		if (tab !== "zones") assignNumbers(S.model[tab], tableMax(tab));
 	});
 	g.focusRow(r);
 	if (tab === "zones" || tab === "rxLists") openRecord(tab, r);
@@ -342,14 +344,14 @@ function addRecord(tab, g) {
 
 function duplicate(tab, g) {
 	const src = g.targets();
-	const room = TABLE_MAX[tab] - S.model[tab].length;
+	const room = tableMax(tab) - S.model[tab].length;
 	change(t("editor.undo.duplicate"), () => {
 		for (const r of src.slice(0, room)) {
 			const c = { ...r, number: null, name: (r.name + " +").slice(0, tab === "aprs" ? LIMITS.aprsName : LIMITS.name) };
 			for (const k of Object.keys(c)) if (Array.isArray(c[k])) c[k] = c[k].slice();
 			S.model[tab].push(c);
 		}
-		if (tab !== "zones") assignNumbers(S.model[tab], TABLE_MAX[tab]);
+		if (tab !== "zones") assignNumbers(S.model[tab], tableMax(tab));
 	});
 }
 
@@ -543,6 +545,26 @@ function radioTab() {
 	// one section: a heading and its fields in a grid
 	const section = (title, ...children) => h("div", {},
 		h("h3", {}, title), h("div", { class: "form-grid" }, ...children));
+	if (rt950Context()) {
+		const enabled = h("input", { type: "checkbox", id: "g-rt950-tx", checked: g.rt950TxEnable !== false });
+		enabled.addEventListener("change", () => change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general, rt950TxEnable: enabled.checked })));
+		const assignments = ["A", "B", "C"].map((letter) => field(`rt950Channel${letter}`, t("editor.rt950.start_channel", { vfo: letter }), 3,
+			t("editor.rt950.start_channel_help"), num(0, 990)));
+		return h("div", { class: "ed-radio-form" },
+			h("p", { class: "form-note" }, t("editor.rt950.help")),
+			section(t("editor.general.section_identity"),
+				field("dmrId", t("editor.general.dmr_id"), 8, t("editor.general.dmr_id_help"), num(0, 0xFFFFFF)),
+				field("radioName", t("editor.general.radio_name"), 10, t("editor.rt950.callsign_help"), text(10)),
+				field("rt950DstarCall", t("editor.rt950.dstar_call"), 8, null, text(8))),
+			section(t("editor.general.section_modes"), ...modeSettingsPart(api(), features()),
+				h("label", { for: "g-rt950-tx" }, enabled, " ", t("editor.rt950.tx_enable"))),
+			section(t("editor.rt950.startup"), ...assignments,
+				field("rt950VfoCount",t("editor.rt950.vfo_count"),1,null,num(2,3)),
+				field("rt950ActiveVfo",t("editor.rt950.active_vfo"),1,t("editor.rt950.active_vfo_help"),num(0,2))),
+			section(t("editor.rt950.vfos"), ...S.model.vfo.map((v,i)=>v ? button(`VFO ${"ABC"[i]} · ${v.name}`,()=>
+				formDialog(`VFO ${"ABC"[i]}`,channelForm(S.model,t,{features:features()}),v,t,(work)=>change(t("editor.undo.edit"),()=>Object.assign(v,work)))) : null)));
+
+	}
 	// the boot screen as the radio shows it, drawn from the model on every render: refresh() rebuilds the tab
 	// after each change, so an edited boot line shows in the preview at once
 	const preview = h("canvas", { width: BOOT_PREVIEW_WIDTH, height: BOOT_PREVIEW_HEIGHT,
@@ -857,7 +879,7 @@ function saveImage(kind, img) {
 
 function newCodeplug() {
 	const go = () => {
-		load(empty(), "codeplug");
+		load(rt950Context() ? decode(imageFromNative(blankNative())) : empty(), rt950Context() ? "rt950-codeplug" : "codeplug");
 		clearDraft();
 	};
 	if (S.dirty) confirmDialog(t("editor.new_confirm"), t("editor.new"), go);
@@ -1489,7 +1511,7 @@ async function start() {
 		S.dirty = !!draft.dirty;
 		refresh();
 		say(t("editor.draft_restored", { time: fmtDate(new Date(draft.at), { dateStyle: "medium", timeStyle: "short" }) }), "info");
-	} else load(empty(), "codeplug");
+	} else load(rt950Context() ? decode(imageFromNative(blankNative())) : empty(), rt950Context() ? "rt950-codeplug" : "codeplug");
 	if (!serialSupported() && !bluetoothSupported() && !S.sim) say(t("editor.no_serial"), "info");
 	if (S.sim) say(t("editor.sim"), "info");
 	if (location.hash === "#dm32-clone") cloneDialog(false);

@@ -260,7 +260,7 @@ export function modeSettingsPart(api, features) {
 		const st = k.module.settings;
 		if (!st) continue;
 		const now = m.modeSettings?.[k.id] ?? st.decode(null);
-		const rows = st.fields.map((spec) => {
+		const rows = st.fields.filter((spec) => !(m.rt950 || String(features || "").includes("RT950_CPS")) || k.id !== 6 || spec.key === "src").map((spec) => {
 			const id = `ms-${k.id}-${spec.key}`;
 			const input = h("input", { type: "text", id, value: formatSpec(spec, now[spec.key] || null, t), spellcheck: "false" });
 			const err = h("span", { class: "small ed-err" });

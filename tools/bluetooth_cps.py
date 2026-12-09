@@ -14,7 +14,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 BLUETOOTH_PATCH = ROOT / "generator/bluetooth-cps.patch"
 P25_KEY_ID_PATCH = ROOT / "generator/p25-key-id.patch"
-OVERLAYS = ("dm36-bluetooth", "auto-digital", "serial-cable-filters", "p25-key-id-format")
+RT950_PATCH = ROOT / "generator/rt950-cps.patch"
+OVERLAYS = ("dm36-bluetooth", "auto-digital", "serial-cable-filters", "p25-key-id-format", "rt950-native-cps-v1")
 PAGES = ("codeplug/index.html", "en/codeplug/index.html")
 CATALOG = re.compile(r'(<script type="application/json" id="i18n">)(.*?)(</script>)', re.S)
 ENTRY = re.compile(r'(<script type="module" src="(?:\.\./)+)static/(?:cps/[a-f0-9]{64}/)?js/editor/app\.js(?:\?v=[^"]+)?("></script>)')
@@ -25,7 +26,7 @@ def strings(language):
     values = json.loads((ROOT / f"generator/i18n/{language}.json").read_text())
     overlay_labels = {"editor.connection", "editor.keys.p25_id_format", "editor.keys.id_hex", "editor.keys.id_decimal"}
     return {key: value for key, value in values.items() if key in overlay_labels or
-            key.startswith(("editor.connection.", "editor.bluetooth.", "editor.radio_err.no_bluetooth",
+            key.startswith(("editor.connection.", "editor.bluetooth.", "editor.rt950.", "editor.problem.rt950", "editor.radio_err.no_bluetooth",
                             "editor.radio_err.no_answer_bluetooth", "editor.radio_err.bluetooth_radio"))}
 
 
@@ -51,6 +52,8 @@ def apply(stage):
         patches.append(BLUETOOTH_PATCH)
     if '"p25-kid-format"' not in (stage / "static/js/editor/modesview.js").read_text():
         patches.append(P25_KEY_ID_PATCH)
+    if 'import { blankNative, imageFromNative }' not in app.read_text():
+        patches.append(RT950_PATCH)
     for patch_path in patches:
         # Do not let git discover the enclosing site's repository and reinterpret relative paths.
         env = dict(os.environ, GIT_CEILING_DIRECTORIES=str(stage.parent))
@@ -59,6 +62,8 @@ def apply(stage):
         subprocess.run(["git", "apply", "-C1", "-"], input=patch, cwd=stage, env=env, check=True)
     shutil.copy(ROOT / "static/js/codeplug/bluetooth.js", stage / "static/js/codeplug/bluetooth.js")
     shutil.copy(ROOT / "static/js/flasher/adapter.js", stage / "static/js/flasher/adapter.js")
+    for module in ("rt950-format.js", "rt950-transport.js"):
+        shutil.copy(ROOT / "static/js/codeplug" / module, stage / "static/js/codeplug" / module)
     editor = app.read_text()
     if 'import { CABLES }' not in editor:
         cable_list = 'const CABLES = [0x0403, 0x1A86, 0x10C4, 0x067B].map((usbVendorId) => ({ usbVendorId }));'
