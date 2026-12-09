@@ -60,7 +60,7 @@ import { missingApi, kitPanel, kitLine } from "./manual.js?v=f4df8634cb";
 import { showBetaNotice } from "./beta.js?v=c16ffd9bbf";
 import { DROP_OK, START_KEEP, currentBuild, planUpdate } from "./update.js?v=c16ffd9bbf";
 import { loadReleaseCatalog } from "./releases.js?v=9edbe74371";
-import { availableModules, customFirmwareRelease, isStandardPreset, localBuildCommand, moduleEnabled, moduleMissingDependency, moduleOmissions } from "./custommodes.js?v=d408a415ad";
+import { availableModules, customFirmwareRelease, isPhase2Release, isStandardPreset, localBuildCommand, moduleEnabled, moduleMissingDependency, moduleOmissions, phase2Omissions, preferredFirmwarePreset } from "./custommodes.js?v=d0fbaa5ae3";
 import { readDfuInfo, choiceFor, hwoptAction, pendingHwopt, majorsFor, runsOriginal, BOOTLOADER } from "./origversion.js?v=c16ffd9bbf";
 import { readOriginal, deviceKind, spiSeconds, Guard } from "./origbackup.js?v=c16ffd9bbf";
 import { toSerial, CLICK_WAIT_MS } from "./netmode.js?v=c16ffd9bbf";
@@ -989,12 +989,13 @@ async function connectForUpdate(status) {
 	S.current = currentBuild(p, r, S.data.releases.filter((x) => x.board === r.id), S.data.reported, record);
 	S.decided = {};
 	planUpdate(S.current, S.selection, S.decided);
-	if (p.version?.preset === "custom" && !S.radio.flash.experimental) {
+	const installedPreset = S.current.preset || p.version?.preset;
+	const preferred = preferredFirmwarePreset(firmwareReleases(), r.id, installedPreset, p.features, p.version?.release);
+	if (preferred === "custom" && !S.radio.flash.experimental) {
 		S.firmwarePreset = "custom";
 		S.omittedModules = moduleOmissions(S.current.off, p.features);
 	} else {
-		S.firmwarePreset = S.current.preset || "full";
-		if (!firmwareReleases().some((r) => firmwarePresetId(r) === S.firmwarePreset)) S.firmwarePreset = "full";
+		S.firmwarePreset = preferred === "custom" ? preferredFirmwarePreset(firmwareReleases(), r.id) : preferred;
 	}
 	S.editBuild = false;
 	diag.note("update: radio", { board: p.board, git: p.git, git_time: p.version?.git_time ?? null, said: p.version?.preset ?? null,
@@ -1120,7 +1121,7 @@ function updateView() {
 			h("dl", { class: "kv-list" },
 				h("dt", {}, t("flash.update.radio")), h("dd", {}, S.radio.name),
 				h("dt", {}, t("flash.update.version")), h("dd", {}, t("flash.update.from_to", { from: firmwareName(p.version), to: updateVersion() }))),
-			firmwarePresetPicker(draw), custom ? customFirmwareOptions(draw) : null, backup, backupPanel, image, status));
+			firmwarePresetPicker(draw), firmwarePresetNotice(), custom ? customFirmwareOptions(draw) : null, backup, backupPanel, image, status));
 		const busy = building && !S.build.error;
 		const go = async () => {
 			if (!S.firmware && custom && !selectedFirmwareRelease()) return;
@@ -1219,7 +1220,7 @@ function selectRadio(r) {
 	S.langAdded = null;
 	S.firmware = null;
 	S.buildOptions = { ...r.flash.fixed_options };
-	S.firmwarePreset = "full";
+	S.firmwarePreset = preferredFirmwarePreset(S.data.releases, r.id);
 	S.omittedModules = moduleOmissions();
 	S.ownManifest = null;
 	S.ownImageRequest = null;
@@ -1238,7 +1239,9 @@ function selectedFirmwareRelease() {
 }
 
 function firmwarePresetPicker(redraw) {
-	const presets = [...new Set(firmwareReleases().map(firmwarePresetId).filter(isStandardPreset))];
+	const presets = [...new Set(firmwareReleases()
+		.filter((release) => release.variant !== "p25-phase2" || isPhase2Release(release))
+		.map(firmwarePresetId).filter((id) => isStandardPreset(id) || id === S.firmwarePreset))];
 	if (!S.radio.flash.experimental) presets.push("custom");
 	return h("label", { class: "form-row" },
 		h("span", {}, t("flash.preset.label")),
@@ -1252,6 +1255,17 @@ function firmwarePresetPicker(redraw) {
 			redraw();
 		} }, presets.map((id) => h("option", { value: id, selected: id === S.firmwarePreset },
 			tOr(`flash.preset.${id}`, id)))));
+}
+
+function firmwarePresetNotice() {
+	const release = S.firmware?.manifest || selectedFirmwareRelease();
+	if (!isPhase2Release(release)) return null;
+	const omitted = phase2Omissions(release).map((name) => tOr(`flash.phase2.omits.${name}`, name));
+	return h("div", { class: "notice info" },
+		h("p", {}, t("flash.phase2.receive")),
+		omitted.length ? h("p", {}, t("flash.phase2.omits", { names: omitted.join(", ") })) : null,
+		h("p", {}, t("flash.phase2.setup")),
+	);
 }
 
 function ownFirmwareFields(redraw) {
@@ -1316,6 +1330,7 @@ function buildView() {
 			: S.sim && !custom ? h("p", { class: "small muted" }, t("flash.sim.image")) : null;
 		wrap.replaceChildren(panel(t("flash.fw.title"),
 			firmwarePresetPicker(draw),
+			firmwarePresetNotice(),
 			custom ? customFirmwareOptions(draw) : rel ? h("dl", { class: "kv-list" },
 				h("dt", {}, t("flash.fw.version")), h("dd", {}, (rel.name || rel.version)),
 				h("dt", {}, t("flash.fw.size")), h("dd", {}, t("flash.fw.kb", { n: Math.round(rel.size / 1024) })),
