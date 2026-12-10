@@ -16,6 +16,9 @@ ROOT = Path(__file__).resolve().parents[1]
 # What generator/p25_data.py adds to the site's DM-32 entry for the P25 Phase 2 preset. The packaged editor, built by the
 # firmware release, does not carry it, so the board definition check leaves it out of the site's side.
 PHASE2_NOTE = " The P25 Phase 2 preset adds experimental TDMA reception on P25T channels; RF interoperability remains unverified."
+# Tests of modules only this site has (releases.js, its own custommodes.js with the Phase 2 presets). The staged package
+# does not carry them, and the publish workflow runs them against the site's own files.
+SITE_ONLY_TESTS = ("phase2-flasher.test.mjs",)
 CATALOG = re.compile(r'(<script type="application/json" id="i18n">)(.*?)(</script>)', re.S)
 ENTRY = re.compile(r'(<script type="module" src="(?:\.\./)+)static/(?:cps/[a-f0-9]{64}/)?js/editor/app\.js(?:\?v=[^"]+)?("></script>)')
 PAGES = ("codeplug/index.html", "en/codeplug/index.html")
@@ -103,7 +106,7 @@ def install(archive, version, digest):
         # Run the site's regressions against the exact module bytes going online.
         (stage / "data").mkdir()
         shutil.copy(catalog, stage / "data")
-        shutil.copytree(ROOT / "tests", stage / "tests")
+        shutil.copytree(ROOT / "tests", stage / "tests", ignore=shutil.ignore_patterns("__pycache__", *SITE_ONLY_TESTS))
         pin = "optional-read-pin.test.mjs"
         shutil.copy(ROOT / "generator" / pin, stage / "tests" / pin)
         shutil.copy(ROOT / "generator/bluetooth-cps.test.mjs", stage / "tests/bluetooth-cps.test.mjs")
