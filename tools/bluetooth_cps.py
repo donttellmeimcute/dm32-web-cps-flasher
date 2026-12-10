@@ -47,6 +47,16 @@ def apply(stage):
     for path in (stage / "static/js").rglob("*.js"):
         path.write_text(MODULE_VERSION.sub(r"\1", path.read_text()))
     app = stage / "static/js/editor/app.js"
+    # The overlay patches are written against an editor that imports CABLES from the adapter, as the first line, so a package
+    # that still defines the list itself gets that import first
+    editor = app.read_text()
+    if 'import { CABLES }' not in editor:
+        cable_list = 'const CABLES = [0x0403, 0x1A86, 0x10C4, 0x067B].map((usbVendorId) => ({ usbVendorId }));'
+        if editor.count(cable_list) != 1:
+            raise ValueError("Unexpected CPS cable list")
+        editor = editor.replace(cable_list + "\n", "")
+        editor = 'import { CABLES } from "../flasher/adapter.js";\n' + editor
+        app.write_text(editor)
     patches = []
     if 'import { BluetoothStream, bluetoothSupported }' not in app.read_text():
         patches.append(BLUETOOTH_PATCH)
@@ -64,14 +74,6 @@ def apply(stage):
     shutil.copy(ROOT / "static/js/flasher/adapter.js", stage / "static/js/flasher/adapter.js")
     for module in ("rt950-format.js", "rt950-transport.js"):
         shutil.copy(ROOT / "static/js/codeplug" / module, stage / "static/js/codeplug" / module)
-    editor = app.read_text()
-    if 'import { CABLES }' not in editor:
-        cable_list = 'const CABLES = [0x0403, 0x1A86, 0x10C4, 0x067B].map((usbVendorId) => ({ usbVendorId }));'
-        if editor.count(cable_list) != 1:
-            raise ValueError("Unexpected CPS cable list")
-        editor = editor.replace(cable_list + "\n", "")
-        editor = 'import { CABLES } from "../flasher/adapter.js";\n' + editor
-        app.write_text(editor)
     modes = stage / "static/js/codeplug/modes.js"
     registry = modes.read_text()
     if 'token: "AUTO"' not in registry:
