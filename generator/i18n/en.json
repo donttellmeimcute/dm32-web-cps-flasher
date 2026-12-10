@@ -70,6 +70,7 @@
   "home.credit_rf": "the original web flasher and codeplug editor (MIT, The RadioFoundry Authors).",
   "home.credit_open25": "the firmware base (GPL-3.0).",
   "home.credit_p25": "the P25 and NXDN derivative, and this adaptation of the site.",
+  "site.credit_w5adh": "Thanks to W5ADH for helping with the flasher’s new look.",
   "footer.license": "Site MIT (The RadioFoundry Authors) · firmware GPL-3.0-or-later",
   "footer.source": "Firmware source",
   "footer.site_source": "Site source",

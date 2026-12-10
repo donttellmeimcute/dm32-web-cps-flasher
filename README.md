@@ -261,6 +261,7 @@ También puedes apoyar el desarrollo del firmware y del flasher en Ko-fi: **<htt
 - **Open25-DM32** por tylerwatt12 — base del firmware (GPL-3.0). <https://github.com/tylerwatt12/Open25-DM32>
 - **Derivado P25/NXDN** por lyra XE1POC — firmware y esta adaptación del sitio.
   <https://github.com/donttellmeimcute/DM32-nxdn-p25>
+- Gracias a **W5ADH** por su ayuda con el nuevo estilo del flasher.
 
 El código del sitio es MIT (`LICENSE`); cada archivo conserva su cabecera SPDX. La imagen del firmware es
 GPL-3.0-or-later (obra combinada; partes MIT, ISC, BSD-2-Clause, OFL-1.1): textos en `firmware/LICENSES/`. Ver `NOTICE`.
@@ -305,6 +306,7 @@ RadioFoundry. Static site, everything runs in the browser; Spanish at the root, 
   every page starts with a Ko-fi and Throne support bar, in the page flow (it never covers the content).
 - **Credits:** RadioFoundry Authors (MIT, original flasher/editor), Open25-DM32 by tylerwatt12 (GPL-3.0 firmware base),
   P25/NXDN derivative by lyra XE1POC. Site code MIT (`LICENSE`), firmware GPL-3.0-or-later (`firmware/LICENSES/`).
+  Thanks to **W5ADH** for helping with the flasher’s new look.
 - **Support:** want firmware for another radio? Gift one from my wishlist: <https://throne.com/lyraarsgoetia>.
   Support development on Ko-fi: <https://ko-fi.com/lyraarsgoetia> (also in every page's footer).
 

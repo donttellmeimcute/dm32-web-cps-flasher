@@ -54,6 +54,9 @@ class DM32Site(B.Site):
 		if start < 0 or end < 0:
 			raise B.repo.SourceError("flash page: no flash log note to take out")
 		text = text[:start] + text[end + len("</details>"):]
+		credit = B.html.escape(self.t(lang, "site.credit_w5adh"))
+		stamp = '<p class="build-stamp">'
+		text = text.replace(stamp, f"<p>{credit}</p>\n\t\t{stamp}", 1)
 		root = os.path.relpath(self.out, os.path.dirname(p))
 		asset = "static/js/visit-counter.js"
 		with open(os.path.join(self.out, asset), "rb") as f:
