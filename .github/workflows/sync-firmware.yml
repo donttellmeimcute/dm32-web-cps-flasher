@@ -35,7 +35,9 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Check Phase 2 release synchronization
-        run: python3 -m unittest discover -s tests -p test_phase2_sync.py
+        run: |
+          python3 -m unittest discover -s tests -p test_phase2_sync.py
+          python3 -m unittest discover -s tests -p test_sync_cps_radios.py
 
       - name: Latest firmware release
         id: latest

@@ -13,9 +13,23 @@ from zipfile import ZipFile
 import bluetooth_cps
 
 ROOT = Path(__file__).resolve().parents[1]
+# What generator/p25_data.py adds to the site's DM-32 entry for the P25 Phase 2 preset. The packaged editor, built by the
+# firmware release, does not carry it, so the board definition check leaves it out of the site's side.
+PHASE2_NOTE = " The P25 Phase 2 preset adds experimental TDMA reception on P25T channels; RF interoperability remains unverified."
 CATALOG = re.compile(r'(<script type="application/json" id="i18n">)(.*?)(</script>)', re.S)
 ENTRY = re.compile(r'(<script type="module" src="(?:\.\./)+)static/(?:cps/[a-f0-9]{64}/)?js/editor/app\.js(?:\?v=[^"]+)?("></script>)')
 PAGES = ("codeplug/index.html", "en/codeplug/index.html")
+
+
+def editor_radios(site_radios):
+    """The site's radio catalog as the packaged editor knows it: without the Phase 2 preset p25_data.py adds."""
+    out = json.loads(json.dumps(site_radios))
+    for radio in out["radios"]:
+        if "config" in radio:
+            radio["config"].pop("p25-phase2", None)
+        if radio["id"] == "dm32":
+            radio["support"] = radio["support"].removesuffix(PHASE2_NOTE)
+    return out
 
 
 def editor_page(path, packaged, digest):
@@ -69,7 +83,7 @@ def install(archive, version, digest):
             # over the programming cable. Compare against the site's authoritative maps.
             packaged_radios = json.loads(z.read("data/radios.json"))
             catalog = ROOT / "data/radios.json"
-            site_radios = json.loads(catalog.read_bytes())
+            site_radios = editor_radios(json.loads(catalog.read_bytes()))
             dm32 = next(r for r in site_radios["radios"] if r["id"] == "dm32")
             dm36 = next(r for r in site_radios["radios"] if r["id"] == "dm36")
             dm36_editor = {k: dm36[k] for k in ("id", "name", "codeplug")}
