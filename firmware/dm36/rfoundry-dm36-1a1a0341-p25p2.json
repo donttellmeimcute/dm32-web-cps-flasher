@@ -7,13 +7,13 @@
   "git_full": "1a1a0341ab6c3f93bda1f5dcae3f7d0fef9429b0",
   "image": {
     "file": "rfoundry-dm36-1a1a0341-p25p2.bin",
-    "size": 856372,
-    "sha256": "d8fcb4b6ad48b77ece46a5ac237d342e70d6204d26d1a15f4a5245492c1722a2"
+    "size": 856368,
+    "sha256": "57208ea9a3f0005706d72fb5601288160f125282bdc22a5eae11e52b9d5618a0"
   },
   "ranges": [
     {
       "addr": "0x0300C000",
-      "size": 856372
+      "size": 856368
     }
   ],
   "sectors": [

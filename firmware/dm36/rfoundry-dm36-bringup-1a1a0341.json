@@ -7,13 +7,13 @@
   "git_full": "1a1a0341ab6c3f93bda1f5dcae3f7d0fef9429b0",
   "image": {
     "file": "rfoundry-dm36-bringup-1a1a0341.bin",
-    "size": 888264,
-    "sha256": "94e5bb20ed1427930fbcda4da81f40b79d4d5230988256508bd5cdb6bce8aef7"
+    "size": 888260,
+    "sha256": "fe5a849d4f3989c4008d4d2f2e5a385b7db6fa352c18f7a72b4e5c5a249cabce"
   },
   "ranges": [
     {
       "addr": "0x0300C000",
-      "size": 888264
+      "size": 888260
     }
   ],
   "sectors": [
