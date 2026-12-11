@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.11-bcd73cca",
-  "digest": "sha256:e06d7dee3b69ad2cf9196dd367750fd24189857169fd36eaf0393b75ad40d52e",
+  "version": "2026.12.11-c696ea6e",
+  "digest": "sha256:45c946bf29371be23b132d836e03d2ce32b9e7487ed4f2f03e994582234f17d8",
   "editor_digest": "sha256:97c7a6fec1cc825152075c9c651e86c50e49b9caebc522306ca63df42725f07a",
   "overlays": [
     "dm36-bluetooth",
