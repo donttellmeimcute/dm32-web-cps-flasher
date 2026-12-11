@@ -4,6 +4,8 @@
 
 El MD-9600, el RT90, el MD-380 (UHF o VHF), el DB25-D PRO, el DM-1801 Pro y el RT10 permiten asignar **Talk Around** a una tecla para responder directamente en la frecuencia de recepción de un canal FM o DMR. En modelos con la tecla Atrás y VFO, mantén presionada **Atrás** en Inicio para abrir el VFO guardado.
 
+En el RT10, lee el codeplug con el CPS web, abre **Radio → Modo directo (teclas laterales del RT10)**, marca las pulsaciones de SK1 o SK2 y escribe el codeplug al radio.
+
 This release adds multi-band VFO scanning and retains the shared DMR Tier III
 transmit correction on RadioFoundry
 [`72242ab0cea6bb463863e0fa5aa0bb4f8187b548`](https://github.com/RadioFoundry/RadioFoundry/tree/72242ab0cea6bb463863e0fa5aa0bb4f8187b548),

@@ -349,6 +349,44 @@ export function encodeAprs(a, r) {
 
 // The settings area's keys (kv.js KEYS; arsServer, ipGateway: DMR IDs, 0 = off; the Settings > Sound tones: true on,
 // false off) are fields too: null when the key is absent (the radio keeps its own setting)
+const QUICK_KEYS = EE + 0x7524;
+const QUICK_KEYS_V1 = 0x4B01;
+const QUICK_KEYS_V2 = 0x4B02;
+const KEYFN_TALKAROUND = 25;
+const RT10_KEYS = 4;
+
+function rt10QuickKeys(b) {
+	return new DataView(b.buffer, b.byteOffset + QUICK_KEYS, 20);
+}
+
+function rt10TalkaroundKeys(b) {
+	const slots = rt10QuickKeys(b);
+	const layout = slots.getUint16(0, true);
+	return Array.from({ length: RT10_KEYS }, (_, index) => {
+		if (layout === QUICK_KEYS_V2) return slots.getUint8(2 + index) === KEYFN_TALKAROUND;
+		if (layout === QUICK_KEYS_V1) return slots.getUint16(2 + 2 * index, true) === KEYFN_TALKAROUND;
+		return false;
+	});
+}
+
+function encodeRt10TalkaroundKeys(b, previous, next) {
+	if (!Array.isArray(next) || next.length !== RT10_KEYS ||
+	    !next.every((value) => typeof value === "boolean") ||
+	    next.every((enabled, index) => enabled === previous[index])) return;
+
+	const slots = rt10QuickKeys(b);
+	if (slots.getUint16(0, true) !== QUICK_KEYS_V2) {
+		const old = slots.getUint16(0, true) === QUICK_KEYS_V1
+			? Array.from({ length: 6 }, (_, index) => slots.getUint16(2 + 2 * index, true)) : [];
+		new Uint8Array(slots.buffer, slots.byteOffset, slots.byteLength).fill(0);
+		slots.setUint16(0, QUICK_KEYS_V2, true);
+		old.forEach((value, index) => slots.setUint8(2 + index, value <= 255 ? value : 0));
+	}
+	next.forEach((enabled, index) => {
+		if (enabled !== previous[index]) slots.setUint8(2 + index, enabled ? KEYFN_TALKAROUND : 0);
+	});
+}
+
 export function decodeGeneral(b) {
 	const g = b.subarray(GENERAL, GENERAL + GENERAL_SIZE);
 	const kv = decodeArea(b).entries;
@@ -361,6 +399,7 @@ export function decodeGeneral(b) {
 		privateHang: g[0x19] === 0xFF ? 0 : g[0x19],
 		bootLine1: getName(b, BOOT_TEXT, 16),
 		bootLine2: getName(b, BOOT_TEXT + 16, 16),
+		rt10TalkaroundKeys: rt10TalkaroundKeys(b),
 		...(bootImageValid(bootImage) ? { bootImage } : {}),
 		...(bootColor ? { bootColor } : {}),
 		...Object.fromEntries(KEYS.map((row) => [row.name, getKey(kv, row)])),
@@ -380,4 +419,5 @@ export function encodeGeneral(s, b) {
 	if (was.privateHang !== s.privateHang) g[0x19] = s.privateHang & 0xFF;
 	if (was.bootLine1 !== s.bootLine1) putName(b, BOOT_TEXT, 16, s.bootLine1);
 	if (was.bootLine2 !== s.bootLine2) putName(b, BOOT_TEXT + 16, 16, s.bootLine2);
+	encodeRt10TalkaroundKeys(b, was.rt10TalkaroundKeys, s.rt10TalkaroundKeys);
 }

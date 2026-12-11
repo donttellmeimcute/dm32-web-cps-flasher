@@ -552,11 +552,25 @@ function radioTab() {
 	}
 	const modeRows = modeSettingsPart(api(), features());
 	const keyRows = keyringPart(api(), features());
+	const rt10Keys = S.conn?.radio?.id === "rt10" && features().split(",").includes("TALKAROUND")
+		? g.rt10TalkaroundKeys.map((enabled, index) => {
+			const key = index < 2 ? "SK1" : "SK2";
+			const label = t(index % 2 ? "editor.rt10.key_hold" : "editor.rt10.key_press", { key });
+			const checkbox = h("input", { type: "checkbox", checked: enabled });
+			checkbox.addEventListener("change", () => change(t("editor.undo.edit"), () => {
+				const current = S.model.general;
+				const assignments = current.rt10TalkaroundKeys.slice();
+				assignments[index] = checkbox.checked;
+				S.model.general = { ...current, rt10TalkaroundKeys: assignments };
+			}));
+			return h("label", {}, checkbox, " ", label);
+		}) : [];
 	const parts = [
 		h("div", { class: "ed-radio-form" },
 			section(t("editor.general.section_identity"),
 				field("dmrId", t("editor.general.dmr_id"), 8, t("editor.general.dmr_id_help"), num(0, 0xFFFFFF)),
 				field("radioName", t("editor.general.radio_name"), LIMITS.radioName, t("editor.general.radio_name_help"), text(LIMITS.radioName))),
+			...(rt10Keys.length ? [section(t("editor.rt10.talkaround"), ...rt10Keys)] : []),
 			section(t("editor.general.section_boot"),
 				field("bootLine1", t("editor.general.boot1"), LIMITS.bootText, null, text(LIMITS.bootText)),
 				field("bootLine2", t("editor.general.boot2"), LIMITS.bootText, null, text(LIMITS.bootText)),
