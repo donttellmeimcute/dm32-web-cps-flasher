@@ -1,4 +1,7 @@
-MD-9600 v26.12b11: Talk Around and saved VFO shortcut, receive-only digital detection, pinned RadioFoundry base, multi-band VFO scan and Tier III TX correction
+Multi-board firmware v26.12b12
+
+Handhelds check their batteries at startup and once a minute under normal conditions.
+The MD-9600, RT90 and DB25-D PRO keep their existing external supply monitoring.
 
 Base source and license:
 https://github.com/RadioFoundry/RadioFoundry/tree/72242ab0cea6bb463863e0fa5aa0bb4f8187b548
@@ -9,6 +12,7 @@ source/scanner-rx-bands.patch
 source/auto-digital.patch
 source/auto-mappings.patch
 source/talkaround-vfo-home.patch
+source/battery-poll.patch
 source/build.py
 source/README.md
 https://github.com/donttellmeimcute/dm32-web-cps-flasher/tree/main/firmware/md9600/source

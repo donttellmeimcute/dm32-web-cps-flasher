@@ -2,7 +2,7 @@
   "source": "https://github.com/donttellmeimcute/DM32-nxdn-p25.git",
   "revision": "f72c12bdd51845379db373ddcb5a7e7f4395e67c",
   "radiofoundry": "e89121e97a314f0ddd0475f848713ba10710d7db",
-  "version": "v26.12b10",
+  "version": "v26.12b11",
   "toolchain": "arm-none-eabi-gcc (Arm GNU Toolchain 14.3.Rel1 (Build arm-14.174)) 14.3.1 20250623",
   "source_date_epoch": 1796500894,
   "patches": {
@@ -19,6 +19,7 @@
     "auto-mappings.patch": "1c035474174885a4f0d2195497ad460af29ff4079e5d4ad5bb9a8a393880c012",
     "digital-rx-audio.patch": "b7e53458d47ef1e74cf5b833f6830f53243aa35c1ab2e16f2127d0b788f1cd81",
     "talkaround-key-vfo-home.patch": "75e5142f5eed8f36f408622bced231e30b3132f1b26ea9a279d64de8b418f246",
-    "dstar-shared-interop.patch": "9a652524aa0ead5e8ee2861fd1fff5947b712a015ca647f77486ab974d78e58d"
+    "dstar-shared-interop.patch": "9a652524aa0ead5e8ee2861fd1fff5947b712a015ca647f77486ab974d78e58d",
+    "battery-poll.patch": "389cc2d7c99e9d7885976d969b939eedb1d1cd1574eb090c2f5580fbeec205ca"
   }
 }

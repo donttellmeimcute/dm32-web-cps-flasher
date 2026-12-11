@@ -1,6 +1,6 @@
 # Baofeng DM-1701 · Experimental
 
-## Lectura de batería
+## Lectura de batería · v26.12b11
 
 [El cambio de batería](battery-poll.patch) toma una lectura al iniciar y después cada 60 segundos.
 Las lecturas bajas o fallidas se vuelven a comprobar cada segundo. La primera detección puede

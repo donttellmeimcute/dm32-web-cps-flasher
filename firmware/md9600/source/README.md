@@ -1,6 +1,6 @@
-# TYT MD-9600 / Retevis RT90 · v26.12b5
+# TYT MD-9600 / Retevis RT90 · v26.12b12
 
-## Lectura de batería
+## Lectura de batería · v26.12b12
 
 [El cambio de batería](battery-poll.patch) toma una lectura al iniciar y después cada 60 segundos.
 Las lecturas bajas o fallidas se vuelven a comprobar cada segundo. La primera detección puede
