@@ -1,5 +1,11 @@
 # Baofeng DM-1701 · Experimental
 
+## Lectura de batería
+
+[El cambio de batería](battery-poll.patch) toma una lectura al iniciar y después cada 60 segundos.
+Las lecturas bajas o fallidas se vuelven a comprobar cada segundo. La primera detección puede
+tardar un minuto y se aplaza durante la transmisión y los 3 segundos siguientes.
+
 Port del firmware de XE1POC para el DM-1701. Usa la placa STM32F405 de RadioFoundry, el módem HR_C6000 y el transceptor AT1846S, con el mapa de pines, la pantalla y la calibración del DM-1701. El arranque, el audio, la potencia y la interoperabilidad por RF requieren pruebas en un equipo físico.
 
 La imagen incluye FM, DMR (con Tier III), P25 fase 1 (con seguimiento troncal en recepción), NXDN48/96, YSF, M17 y D-STAR. Incluye DES-OFB en P25, el scrambler de NXDN, APRS, MDC-1200, CW experimental sobre FM, Monitor Scan, gráfica RSSI y seguimiento satelital por TLE. El DM-1701 trae de fábrica los pines para un módulo GPS opcional.
@@ -76,7 +82,7 @@ La compilación usa DM32-nxdn-p25 en `f72c12bd`, RadioFoundry en `e89121e9` y lo
 
 El parche de escaneo adapta el cambio compartido a esta base: conserva su comportamiento de inicio de un rango explícito y las funciones disponibles del port.
 
-El archivo generado `provenance.json` registra los commits de base y el SHA-256 de cada parche local. Los campos `git_full` y `git_time` del manifiesto identifican la base DM32; la versión `v26.12b5` y los hashes identifican esta compilación modificada. El commit de base por sí solo no contiene los parches locales.
+El archivo generado `provenance.json` registra los commits de base y el SHA-256 de cada parche local. Los campos `git_full` y `git_time` del manifiesto identifican la base DM32; la versión y los hashes identifican esta compilación modificada. El commit de base por sí solo no contiene los parches locales.
 
 El wrapper fija `SOURCE_DATE_EPOCH=1796500894` para conservar los campos de fecha y hora CPS del b5 publicado (`2026-12-05 20:01:34`), que procedían de `__DATE__` y `__TIME__`. El valor queda registrado en `provenance.json`; permite reconstruir la misma imagen byte por byte sin cambiar los campos `git_full` y `git_time` de la base. También ejecuta `make check-run` para verificar que todas las pruebas registradas pertenecen a un grupo automático.
 

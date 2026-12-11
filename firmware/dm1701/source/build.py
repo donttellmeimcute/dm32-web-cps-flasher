@@ -17,7 +17,7 @@ SOURCE = Path(__file__).resolve().parent
 DM32_REPO = "https://github.com/donttellmeimcute/DM32-nxdn-p25.git"
 DM32_REV = "f72c12bdd51845379db373ddcb5a7e7f4395e67c"
 RADIOFOUNDRY_REV = "e89121e97a314f0ddd0475f848713ba10710d7db"
-VERSION = "v26.12b10"
+VERSION = "v26.12b10-bat"
 # Keep the CPS build timestamp reproducible across local and CI builds.
 SOURCE_DATE_EPOCH = 1796500894
 SHARED_ENHANCEMENTS_REV = "82dc0e338316430a7db650a18bfd5a26917e370d"
@@ -27,8 +27,9 @@ PATCHES = (
     "tier3-grant-parameters.patch", "tier3-access-alignment.patch",
     "tier3-send-completion.patch", "scanner-all-rx-bands.patch", "ysf-station-info.patch", "auto-digital.patch", "auto-mappings.patch",
     "digital-rx-audio.patch", "talkaround-key-vfo-home.patch", "dstar-shared-interop.patch",
+    "battery-poll.patch",
 )
-HOST_TESTS = ("ysfTest", "ysfEngineTest", "radioCoreTestYsf", "radioCoreTest", "dmrCallTest", "dmrCallTestAes", "t3AccessTest", "t3MsTest", "t3PduTest",
+HOST_TESTS = ("batteryTest", "ysfTest", "ysfEngineTest", "radioCoreTestYsf", "radioCoreTest", "dmrCallTest", "dmrCallTestAes", "t3AccessTest", "t3MsTest", "t3PduTest",
               "hrc6000DmrTest", "hrc6000AirTest", "hrc7000DmrTest", "radioFeaturesTest", "radioListenBandsTest",
               "radioListenBandsTestMonitor", "radioCoreTestMonitor", "uiSignalToolsTest", "uiFlowTest",
               "keyassignTest", "uiFlowTestDstar", "dstarLateHeaderTest")

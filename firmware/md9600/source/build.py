@@ -16,11 +16,11 @@ import sys
 SOURCE = Path(__file__).resolve().parent
 REPO = "https://github.com/RadioFoundry/RadioFoundry.git"
 REVISION = "72242ab0cea6bb463863e0fa5aa0bb4f8187b548"
-VERSION = "v26.12b11"
+VERSION = "v26.12b11-bat"
 PATCHES = ("dmr-tier3-tx.patch", "scanner-rx-bands.patch", "auto-digital.patch",
-           "auto-mappings.patch", "talkaround-vfo-home.patch")
+           "auto-mappings.patch", "talkaround-vfo-home.patch", "battery-poll.patch")
 SUBMODULES = ("FreeRTOS-Kernel", "cmsis-core", "cmsis-device-f4", "stm32f4xx-hal-driver", "tinyusb")
-HOST_TESTS = ("radioCoreTestP25T", "radioCoreTestNxdn", "radioCoreTest", "dmrCallTest", "t3AccessTest", "t3MsTest", "t3PduTest",
+HOST_TESTS = ("batteryTest", "radioCoreTestP25T", "radioCoreTestNxdn", "radioCoreTest", "dmrCallTest", "t3AccessTest", "t3MsTest", "t3PduTest",
               "hrc6000DmrTest", "hrc7000DmrTest", "radioFeaturesTest", "radioListenBandsTest", "uiFlowTest", "keyassignTest")
 
 

@@ -1,5 +1,12 @@
 # TYT MD-9600 / Retevis RT90 · v26.12b5
 
+## Lectura de batería
+
+[El cambio de batería](battery-poll.patch) toma una lectura al iniciar y después cada 60 segundos.
+Las lecturas bajas o fallidas se vuelven a comprobar cada segundo. La primera detección puede
+tardar un minuto y se aplaza durante la transmisión y los 3 segundos siguientes. Los modelos
+con alimentación externa conservan la frecuencia de lectura de la fuente.
+
 ## Talk Around y VFO · v26.12b11
 
 El MD-9600, el RT90, el MD-380 (UHF o VHF), el DB25-D PRO, el DM-1801 Pro y el RT10 permiten asignar **Talk Around** a una tecla para responder directamente en la frecuencia de recepción de un canal FM o DMR. En modelos con la tecla Atrás y VFO, mantén presionada **Atrás** en Inicio para abrir el VFO guardado.
@@ -60,15 +67,14 @@ sha256sum --check SHA256SUMS
 Use `--cross /path/to/arm-none-eabi-` if the compiler is not in `PATH`.
 `--work /path/to/empty-directory` keeps the prepared source, host tests and
 build products. The script fetches the exact source revision and its pinned
-submodules, applies both patches, runs the radio/Tier III/HR_C6000, scanner and UI
+submodules, applies the listed patches, runs the radio/Tier III/HR_C6000, scanner and UI
 regressions,
 builds the firmware, checks task stacks and packages the application without
 the proprietary AMBE codec. The generated `provenance.json` records the source
 revision and SHA-256 of every local patch.
 
-The manifest's `git_full` and `git_time` identify the upstream base. The version
-`v26.12b5` and the patch hashes identify this modified build; the unmodified
-upstream commit alone does not contain the correction.
+The manifest's `git_full` and `git_time` identify the upstream base. The build version
+and patch hashes identify the local changes.
 
 Source and license: [RadioFoundry](https://github.com/RadioFoundry/RadioFoundry/blob/72242ab0cea6bb463863e0fa5aa0bb4f8187b548/LICENSE).
 The build helper and patch preserve the source files' MIT licensing and author
