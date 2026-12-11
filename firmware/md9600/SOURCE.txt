@@ -1,4 +1,4 @@
-MD-9600 v26.12b7: receive-only digital detection, pinned RadioFoundry base, multi-band VFO scan and Tier III TX correction
+MD-9600 v26.12b11: Talk Around and saved VFO shortcut, receive-only digital detection, pinned RadioFoundry base, multi-band VFO scan and Tier III TX correction
 
 Base source and license:
 https://github.com/RadioFoundry/RadioFoundry/tree/72242ab0cea6bb463863e0fa5aa0bb4f8187b548
@@ -8,6 +8,7 @@ source/dmr-tier3-tx.patch
 source/scanner-rx-bands.patch
 source/auto-digital.patch
 source/auto-mappings.patch
+source/talkaround-vfo-home.patch
 source/build.py
 source/README.md
 https://github.com/donttellmeimcute/dm32-web-cps-flasher/tree/main/firmware/md9600/source

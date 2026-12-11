@@ -8,6 +8,12 @@ El AT1846S carece de recepción AM aeronáutica y el DM-1701 carece de receptor 
 
 YSF usa un canal de 12.5 kHz para V/D-1, DN, VW y Data FR. El selector muestra una sola opción YSF. Los canales guardados toman el perfil de desviación normal aunque se hayan programado como Narrow.
 
+## Talk Around y D-STAR · v26.12b10
+
+Asigna **Talk Around** en **Ajustes → Teclas programables** a una pulsación corta o larga. La opción permite responder directamente por la frecuencia de recepción de un canal FM o DMR. Mantén presionada **Atrás** en Inicio para abrir el VFO guardado.
+
+D-STAR recupera encabezados de voz recibidos después del inicio de la llamada y conserva el sufijo del indicativo en el historial. El módem HR_C6000 conserva su filtro de transmisión. Gracias a 9V1BF por ayudar a mejorar D-STAR.
+
 ## Audio digital en recepción · v26.12b9
 
 La reproducción de voz digital usa la FIFO de audio del HR_C6000 cuando el módem entrega muestras FM al demodulador. El cambio adapta al DM-1701 y al RT84 la ruta del [port TYT verificado en el RT3S](https://github.com/donttellmeimcute/MD-UV390-firmware/commit/4dac6f04a24ccf8ebb56c1ce47777ef79697da88). Incluye el control de cola y el drenado de audio al terminar la llamada. La confirmación de recepción D-STAR y YSF en estos dos modelos sigue pendiente.

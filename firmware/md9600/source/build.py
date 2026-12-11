@@ -16,11 +16,12 @@ import sys
 SOURCE = Path(__file__).resolve().parent
 REPO = "https://github.com/RadioFoundry/RadioFoundry.git"
 REVISION = "72242ab0cea6bb463863e0fa5aa0bb4f8187b548"
-VERSION = "v26.12b7"
-PATCHES = ("dmr-tier3-tx.patch", "scanner-rx-bands.patch", "auto-digital.patch", "auto-mappings.patch")
+VERSION = "v26.12b11"
+PATCHES = ("dmr-tier3-tx.patch", "scanner-rx-bands.patch", "auto-digital.patch",
+           "auto-mappings.patch", "talkaround-vfo-home.patch")
 SUBMODULES = ("FreeRTOS-Kernel", "cmsis-core", "cmsis-device-f4", "stm32f4xx-hal-driver", "tinyusb")
 HOST_TESTS = ("radioCoreTestP25T", "radioCoreTestNxdn", "radioCoreTest", "dmrCallTest", "t3AccessTest", "t3MsTest", "t3PduTest",
-              "hrc6000DmrTest", "hrc7000DmrTest", "radioFeaturesTest", "radioListenBandsTest", "uiFlowTest")
+              "hrc6000DmrTest", "hrc7000DmrTest", "radioFeaturesTest", "radioListenBandsTest", "uiFlowTest", "keyassignTest")
 
 
 def run(*args, cwd, env=None, capture=False):
@@ -67,7 +68,7 @@ def compile_and_package(tree, work, out, compiler, jobs, board="md9600", band=No
         "--git", REVISION, "--toolchain", toolchain, "--out", out, cwd=tree, env=env)
     image_id = board + ("-vhf" if band == "vhf" else "")
     manifest = json.loads((out / f"rfoundry-{image_id}-{VERSION}.json").read_text(encoding="utf-8"))
-    missing = {"DMR", "DMR_TRUNK", "AUTO_DIGITAL"}.difference(manifest["features"].split(","))
+    missing = {"DMR", "DMR_TRUNK", "AUTO_DIGITAL", "TALKAROUND"}.difference(manifest["features"].split(","))
     if missing:
         raise SystemExit(f"Missing firmware modes: {', '.join(sorted(missing))}")
     if manifest["codec"]["included"] is not False:

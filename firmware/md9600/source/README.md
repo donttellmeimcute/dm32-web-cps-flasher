@@ -1,5 +1,9 @@
 # TYT MD-9600 / Retevis RT90 · v26.12b5
 
+## Talk Around y VFO · v26.12b11
+
+El MD-9600, el RT90, el MD-380 (UHF o VHF), el DB25-D PRO, el DM-1801 Pro y el RT10 permiten asignar **Talk Around** a una tecla para responder directamente en la frecuencia de recepción de un canal FM o DMR. En modelos con la tecla Atrás y VFO, mantén presionada **Atrás** en Inicio para abrir el VFO guardado.
+
 This release adds multi-band VFO scanning and retains the shared DMR Tier III
 transmit correction on RadioFoundry
 [`72242ab0cea6bb463863e0fa5aa0bb4f8187b548`](https://github.com/RadioFoundry/RadioFoundry/tree/72242ab0cea6bb463863e0fa5aa0bb4f8187b548),
