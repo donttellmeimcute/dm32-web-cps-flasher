@@ -39,6 +39,12 @@ export const isStandardPreset = (id) => ["p25-phase2", "full", "multimode", "dmr
 export const isPhase2Release = (release) => release?.variant === "p25-phase2" &&
 	["dm32", "dm36"].includes(release.board) && featureSet(release.features).has("P25_PHASE2");
 
+export function hasDstarGaussianTx(release) {
+	if (!["dm32", "dm36"].includes(release?.board)) return false;
+	const enabled = featureSet(release.features);
+	return enabled.has("DSTAR") && enabled.has("DSTAR_TX_GMSK");
+}
+
 // Full installations and ordinary updates use the board-specific Phase 2
 // package when published. An installed lean/custom selection remains a choice of
 // its own; changing the picker later does not call this default again.

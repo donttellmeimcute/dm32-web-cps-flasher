@@ -60,7 +60,7 @@ import { missingApi, kitPanel, kitLine } from "./manual.js?v=f4df8634cb";
 import { showBetaNotice } from "./beta.js?v=c16ffd9bbf";
 import { DROP_OK, START_KEEP, currentBuild, planUpdate } from "./update.js?v=c16ffd9bbf";
 import { loadReleaseCatalog } from "./releases.js?v=9edbe74371";
-import { availableModules, customFirmwareRelease, isPhase2Release, isStandardPreset, localBuildCommand, moduleEnabled, moduleMissingDependency, moduleOmissions, phase2Omissions, preferredFirmwarePreset } from "./custommodes.js?v=d0fbaa5ae3";
+import { availableModules, customFirmwareRelease, hasDstarGaussianTx, isPhase2Release, isStandardPreset, localBuildCommand, moduleEnabled, moduleMissingDependency, moduleOmissions, phase2Omissions, preferredFirmwarePreset } from "./custommodes.js?v=3ec0737735";
 import { readDfuInfo, choiceFor, hwoptAction, pendingHwopt, majorsFor, runsOriginal, BOOTLOADER } from "./origversion.js?v=c16ffd9bbf";
 import { readOriginal, deviceKind, spiSeconds, Guard } from "./origbackup.js?v=c16ffd9bbf";
 import { toSerial, CLICK_WAIT_MS } from "./netmode.js?v=c16ffd9bbf";
@@ -1259,13 +1259,15 @@ function firmwarePresetPicker(redraw) {
 
 function firmwarePresetNotice() {
 	const release = S.firmware?.manifest || selectedFirmwareRelease();
-	if (!isPhase2Release(release)) return null;
-	const omitted = phase2Omissions(release).map((name) => tOr(`flash.phase2.omits.${name}`, name));
-	return h("div", { class: "notice info" },
-		h("p", {}, t("flash.phase2.receive")),
-		omitted.length ? h("p", {}, t("flash.phase2.omits", { names: omitted.join(", ") })) : null,
-		h("p", {}, t("flash.phase2.setup")),
-	);
+	const paragraphs = [];
+	if (isPhase2Release(release)) {
+		const omitted = phase2Omissions(release).map((name) => tOr(`flash.phase2.omits.${name}`, name));
+		paragraphs.push(h("p", {}, t("flash.phase2.receive")));
+		if (omitted.length) paragraphs.push(h("p", {}, t("flash.phase2.omits", { names: omitted.join(", ") })));
+		paragraphs.push(h("p", {}, t("flash.phase2.setup")));
+	}
+	if (hasDstarGaussianTx(release)) paragraphs.push(h("p", {}, t("flash.dstar.gaussian_tx")));
+	return paragraphs.length ? h("div", { class: "notice info" }, ...paragraphs) : null;
 }
 
 function ownFirmwareFields(redraw) {

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 import {
-	customFirmwareRelease, isPhase2Release, isStandardPreset, moduleOmissions,
+	customFirmwareRelease, hasDstarGaussianTx, isPhase2Release, isStandardPreset, moduleOmissions,
 	phase2Omissions, preferredFirmwarePreset,
 } from "../static/js/flasher/custommodes.js";
 import { loadReleaseCatalog } from "../static/js/flasher/releases.js";
@@ -16,6 +16,14 @@ const phase2 = (board) => ({ ...full(board), variant: "p25-phase2",
 		.concat("P25_PHASE2").join(",") });
 
 for (const board of ["dm32", "dm36"]) {
+	test(`${board} identifies Gaussian D-STAR TX on the selected firmware`, () => {
+		for (const release of [full(board), phase2(board)]) {
+			assert.equal(hasDstarGaussianTx(release), false);
+			assert.equal(hasDstarGaussianTx({ ...release, features: `${release.features},DSTAR_TX_GMSK` }), true);
+		}
+		assert.equal(hasDstarGaussianTx({ board, features: "DSTAR_TX_GMSK" }), false);
+	});
+
 	test(`${board} defaults to Phase 2 on a new install and an ordinary Full update`, () => {
 		const releases = [full(board), phase2(board)];
 		assert.equal(preferredFirmwarePreset(releases, board), "p25-phase2");
@@ -126,6 +134,7 @@ test("both languages explain the experimental default, setup and omitted modes",
 		assert.match(strings["flash.phase2.receive"], /RF/);
 		assert.match(strings["flash.phase2.omits"], /\{names\}/);
 		assert.match(strings["flash.phase2.setup"], /P25T/);
+		assert.match(strings["flash.dstar.gaussian_tx"], /D-STAR.*Icom/);
 		assert.ok(strings["flash.phase2.omits.DMR_REPLAY"]);
 	}
 });

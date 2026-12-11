@@ -111,6 +111,7 @@
   "flash.phase2.omits.M17": "M17",
   "flash.phase2.omits.DMR_REPLAY": "replay de llamadas DMR",
   "flash.phase2.setup": "Después de instalar, configura un sistema P25 troncal y un canal P25T en el CPS. Empieza con Solo escucha; la pantalla muestra P25 P2 al seguir una llamada Phase 2.",
+  "flash.dstar.gaussian_tx": "Incluye TX gaussiana en D-STAR. Falta la prueba por aire con Icom.",
   "flash.preset.multimode": "Multimodo · FM, DMR, P25, NXDN, YSF",
   "flash.preset.dmr-fm": "DMR + FM",
   "flash.preset.custom": "Elegir funciones para compilar localmente",

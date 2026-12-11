@@ -111,6 +111,7 @@
   "flash.phase2.omits.M17": "M17",
   "flash.phase2.omits.DMR_REPLAY": "DMR call replay",
   "flash.phase2.setup": "After installing, configure a P25 trunked system and a P25T channel in the CPS. Start with Listen only; the screen shows P25 P2 while following a Phase 2 call.",
+  "flash.dstar.gaussian_tx": "Includes D-STAR Gaussian TX. Over-the-air testing with Icom is pending.",
   "flash.preset.multimode": "Multimode · FM, DMR, P25, NXDN, YSF",
   "flash.preset.dmr-fm": "DMR + FM",
   "flash.preset.custom": "Choose individual features for a local build",
