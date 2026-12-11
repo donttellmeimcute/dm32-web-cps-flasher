@@ -390,6 +390,7 @@
      "DMR_UDP_COMPRESS",
      "DSTAR",
      "DSTAR_TX_EQ",
+     "DSTAR_TX_GMSK",
      "DTMF",
      "DUAL_WATCH",
      "FAULT_TRACE",
