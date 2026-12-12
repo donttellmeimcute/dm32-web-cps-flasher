@@ -69,7 +69,7 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          if [[ "$EVENT" == schedule ]] &&
+          if [[ "$EVENT" == schedule ]] && false &&
             curl -fsS --max-time 20 -H 'Cache-Control: no-cache' \
               "https://donttellmeimcute.github.io/dm32-web-cps-flasher/data/releases.json?rev=$(git rev-parse HEAD)" \
               -o "$RUNNER_TEMP/live.json" &&
@@ -79,6 +79,9 @@ jobs:
           fi
           mkdir "$RUNNER_TEMP/site"
           git archive HEAD | tar -x -C "$RUNNER_TEMP/site"
+          if curl -fsSL --max-time 30 https://www.amsat.org/tle/daily-bulletin.txt -o "$RUNNER_TEMP/amsat-tle.txt" && grep -q "^1 " "$RUNNER_TEMP/amsat-tle.txt" && grep -q "^2 " "$RUNNER_TEMP/amsat-tle.txt"; then
+            cp "$RUNNER_TEMP/amsat-tle.txt" "$RUNNER_TEMP/site/data/amsat-tle.txt"
+          fi
           echo "deploy=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v3
         if: steps.site.outputs.deploy == 'true'
