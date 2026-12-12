@@ -1,7 +1,7 @@
 {
-  "version": "2026.12.12-656a7a38",
-  "digest": "sha256:d593901fcc3f64eda51c8d7fd59e5b0cb01d75cccce621c4234f6e9b80a799f3",
-  "editor_digest": "sha256:478bf6cb47d2ade96c545ea9c31a7172df67bb3990ffb94b8144121f37835f7d",
+  "version": "2026.12.12-9ed3a101",
+  "digest": "sha256:58a658d13a156e4e69fb5d52ebee1612136d587d5a223d0ccc4a85e3dd2565c8",
+  "editor_digest": "sha256:ba8de5a5da8c75601909d6fdc42426d769feb4833c96b5fb8b638b75c3292d5c",
   "overlays": [
     "dm36-bluetooth",
     "auto-digital",
