@@ -16,7 +16,7 @@
 // fields, raw}], secret (the module's fields, {raw} for a type without, null for none), flagsRaw, raw}.
 // m.modeSettings: {kind id: the module's fields}.
 
-import { decodeArea, getValue, setValue, deleteValue, dedupe, putArea, KV_ADDR, KV_SIZE, KV_HDR, KEYS, getKey, keyValid, keyValue, RECORD_KEYS, getRecord, sameRecord, recordValid, recordValue } from "./kv.js";
+import { kvCapacity, decodeArea, getValue, setValue, deleteValue, dedupe, putArea, KV_ADDR, KV_SIZE, KV_HDR, KEYS, getKey, keyValid, keyValue, RECORD_KEYS, getRecord, sameRecord, recordValid, recordValue } from "./kv.js";
 import { BOOT_IMAGE_KEY, bootImageValid } from "./bootimage.js";
 import { getName, putName } from "./fields.js";
 import { redactDmrBasicKeys, aniByte, LIMITS } from "./records.js";
@@ -448,7 +448,7 @@ export function modeAreaUse(m, b, baseNames) {
 	const entries = area.state === "valid" ? dedupe(area.entries) : [];
 	const out = modeEntries(m, entries, baseNames);
 	const hdr = area.state === "valid" ? b[KV_ADDR + 5] : KV_HDR;
-	return { used: out.reduce((n, e) => n + 4 + e.value.length, 0), max: KV_SIZE - hdr };
+	return { used: out.reduce((n, e) => n + 4 + e.value.length, 0), max: kvCapacity(b, out, hdr) };
 }
 
 // --- Editing ---

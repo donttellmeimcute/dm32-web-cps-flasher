@@ -15,8 +15,9 @@ ROOT = Path(__file__).resolve().parents[1]
 BLUETOOTH_PATCH = ROOT / "generator/bluetooth-cps.patch"
 P25_KEY_ID_PATCH = ROOT / "generator/p25-key-id.patch"
 RT950_PATCH = ROOT / "generator/rt950-cps.patch"
+RFKV_PATCH = ROOT / "generator/rfkv.patch"
 RT10_KEY_PATCH = ROOT / "generator/rt10-keys.patch"
-OVERLAYS = ("dm36-bluetooth", "auto-digital", "serial-cable-filters", "p25-key-id-format", "rt950-native-cps-v1", "rt10-talkaround")
+OVERLAYS = ("dm36-bluetooth", "auto-digital", "serial-cable-filters", "p25-key-id-format", "rt950-native-cps-v1", "rt10-talkaround", "rfkv-channel-continuation")
 PAGES = ("codeplug/index.html", "en/codeplug/index.html")
 CATALOG = re.compile(r'(<script type="application/json" id="i18n">)(.*?)(</script>)', re.S)
 ENTRY = re.compile(r'(<script type="module" src="(?:\.\./)+)static/(?:cps/[a-f0-9]{64}/)?js/editor/app\.js(?:\?v=[^"]+)?("></script>)')
@@ -67,6 +68,8 @@ def apply(stage):
         patches.append(RT950_PATCH)
     if 'editor.rt10.talkaround' not in app.read_text():
         patches.append(RT10_KEY_PATCH)
+    if "export function kvTail(" not in (stage / "static/js/codeplug/kv.js").read_text():
+        patches.append(RFKV_PATCH)
     for patch_path in patches:
         # Do not let git discover the enclosing site's repository and reinterpret relative paths.
         env = dict(os.environ, GIT_CEILING_DIRECTORIES=str(stage.parent))

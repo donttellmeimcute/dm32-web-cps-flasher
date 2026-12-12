@@ -1,6 +1,7 @@
 import { isRt950Image, imageFromNative } from "../codeplug/rt950-format.js";
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 lyra XE1POC (changes)
 // Codeplug files for the editor: what a file holds and the image in it (a codeplug image, a radio backup bundle, the
 // USB network codeplug.bin), and the draft the page keeps in the browser between visits. A file in another layout (a
 // stock TYT-family codeplug, docs/spec/codeplug-stock-tyt.md, or a stock DM-32UV one, dm32-stock-codeplug.md) is
@@ -18,7 +19,7 @@ import { empty, encode } from "../codeplug/model.js";
 import { KEY_BASE, KEY_MAX, MODE_KEY, MODE_LIMITS, P25_LIST_BASE, withoutSecrets } from "../codeplug/channelmodes.js";
 import { LIMITS } from "../codeplug/records.js";
 import { isProtectedBackup } from "../codeplug/protected-backup.js";
-import { areaForWrite, decodeArea, dedupe, getValue, putArea, KV_ADDR, KV_SIZE } from "../codeplug/kv.js";
+import { kvTail, areaForWrite, decodeArea, dedupe, getValue, putArea, KV_ADDR, KV_SIZE } from "../codeplug/kv.js";
 
 // code: the editor.err.* text; params: what the file was, for the error report (never its contents)
 export class FileError extends Error {
@@ -144,6 +145,8 @@ export function secretFreeBytes(image) {
 // Imported keys need to follow their on-air IDs, not the ring slots a fresh file happened to use. Preserve the
 // destination's unrelated keys and reject a conflicting ID before any write. The file isn't changed on a failure.
 export function stockAesAreaForWrite(file, radio, base) {
+	if (kvTail(file) || kvTail(radio) || kvTail(base))
+		throw new RangeError("Import stock keys separately before expanding the codeplug");
 	const entries = decodeArea(file).entries;
 	const isAes = ({ key, value }) => key >= KEY_BASE && key < KEY_BASE + KEY_MAX &&
 		value.length >= 5 && value[0] === 0xFF && value[1] === 0x25;

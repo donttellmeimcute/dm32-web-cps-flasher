@@ -32,6 +32,14 @@ Ambos tienen un modo de práctica sin radio: `flash/#sim=dm32-stock` (DM-32UV co
 > imagen arranca en la radio, pero la voz y el cifrado aún no se han probado en el aire. Guarda siempre la copia de seguridad que ofrece el flasher. Úsala bajo tu propia
 > responsabilidad, en frecuencias en las que tengas licencia.
 
+## Codeplugs grandes en el DM-32UV
+
+El editor web puede repartir los ajustes RFKV entre dos sectores de 4 KiB. El segundo almacena únicamente etiquetas de modo por canal. Los sistemas y las claves permanecen en el sector principal. La capacidad útil combinada llega a 8,160 bytes, según el tamaño de los registros.
+
+Antes de programar, guarda un respaldo completo. Usa el firmware y el editor con soporte de continuación y acceso completo por cable. Los archivos grandes se pueden guardar y abrir sin conexión. Un firmware que no indique compatibilidad no podrá recibirlos desde el editor. Para cambiar las etiquetas de canal de un archivo ampliado, usa el editor. Una vez ampliado, reduce el archivo a un sector antes de volver a una versión anterior.
+
+El primer sector adicional está en `0xF000`. Para cambiar sus registros, el editor alterna con `0xD000` y se detiene si el espacio contiene datos ajenos. Comprueba el bloque nuevo antes de cambiar el enlace del sector principal `0xE000`. La recuperación ante desconexiones protege los ajustes RFKV. El resto del codeplug se programa por bloques independientes.
+
 ## Requisitos
 
 - **Chrome o Edge en una computadora de escritorio** (Windows, macOS o Linux). El flasher y el editor usan

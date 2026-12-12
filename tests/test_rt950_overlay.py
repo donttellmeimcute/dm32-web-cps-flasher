@@ -27,7 +27,10 @@ class Rt950OverlayTest(unittest.TestCase):
             stage = Path(directory)
             shutil.copytree(ROOT / "static/cps" / digest / "js", stage / "static/js")
             self.assertEqual(overlays.apply(stage), digest)
-            # Remove exactly the RT950 delta, as a future verified CPS package lacks it.
+            # RFKV changes the same transport methods. Undo it first, then
+            # rebuild both overlays in publication order and compare all bytes.
+            self.assertIn("rfkv-channel-continuation", state["overlays"])
+            subprocess.run(["git", "apply", "--reverse", "-C1", str(overlays.RFKV_PATCH)], cwd=stage, check=True)
             subprocess.run(["git", "apply", "--reverse", "-C1", str(ROOT / "generator/rt950-cps.patch")], cwd=stage, check=True)
             for filename in ("rt950-format.js", "rt950-transport.js"):
                 (stage / "static/js/codeplug" / filename).unlink()

@@ -1,0 +1,378 @@
+diff --git a/static/js/codeplug/channelmodes.js b/static/js/codeplug/channelmodes.js
+index ff4bb3d..ffb9d8f 100644
+--- a/static/js/codeplug/channelmodes.js
++++ b/static/js/codeplug/channelmodes.js
+@@ -16,7 +16,7 @@
+ // fields, raw}], secret (the module's fields, {raw} for a type without, null for none), flagsRaw, raw}.
+ // m.modeSettings: {kind id: the module's fields}.
+ 
+-import { decodeArea, getValue, setValue, deleteValue, dedupe, putArea, KV_ADDR, KV_SIZE, KV_HDR, KEYS, getKey, keyValid, keyValue, RECORD_KEYS, getRecord, sameRecord, recordValid, recordValue } from "./kv.js";
++import { kvCapacity, decodeArea, getValue, setValue, deleteValue, dedupe, putArea, KV_ADDR, KV_SIZE, KV_HDR, KEYS, getKey, keyValid, keyValue, RECORD_KEYS, getRecord, sameRecord, recordValid, recordValue } from "./kv.js";
+ import { BOOT_IMAGE_KEY, bootImageValid } from "./bootimage.js";
+ import { getName, putName } from "./fields.js";
+ import { redactDmrBasicKeys, aniByte, LIMITS } from "./records.js";
+@@ -448,7 +448,7 @@ export function modeAreaUse(m, b, baseNames) {
+ 	const entries = area.state === "valid" ? dedupe(area.entries) : [];
+ 	const out = modeEntries(m, entries, baseNames);
+ 	const hdr = area.state === "valid" ? b[KV_ADDR + 5] : KV_HDR;
+-	return { used: out.reduce((n, e) => n + 4 + e.value.length, 0), max: KV_SIZE - hdr };
++	return { used: out.reduce((n, e) => n + 4 + e.value.length, 0), max: kvCapacity(b, out, hdr) };
+ }
+ 
+ // --- Editing ---
+diff --git a/static/js/codeplug/fastlink.js b/static/js/codeplug/fastlink.js
+index 5db3a25..f13d220 100644
+--- a/static/js/codeplug/fastlink.js
++++ b/static/js/codeplug/fastlink.js
+@@ -1,5 +1,6 @@
+ // SPDX-License-Identifier: MIT
+ // Copyright (c) 2026 The RadioFoundry Authors
++// Copyright (c) 2026 lyra XE1POC (changes)
+ // The fast codeplug protocol (docs/spec/cps-fast.md): the debug link's CODEPLUG command, 4 KB blocks compared by
+ // CRC-32 and moved as LZ4 streams. transport.js uses it when the radio lists CPS_FAST; the open-firmware CPS stays the
+ // way for everything else. Addresses are image addresses, as in transport.js: the radio adds its base.
+@@ -98,7 +99,7 @@ export class FastLink {
+ 		}
+ 		if (d.length < 26 || d[0] !== 1) return null;
+ 		this.limits = {
+-			version: d[0], staging: !!(d[1] & 1), writable: !!(d[1] & 2), block: u16le(d, 2), sums: d[4], data: d[5],
++			version: d[0], kvTags: !!(d[1] & 4), staging: !!(d[1] & 1), writable: !!(d[1] & 2), block: u16le(d, 2), sums: d[4], data: d[5],
+ 			read: u16le(d, 6), eeSize: u32le(d, 8), flashStart: u32le(d, 12), end: u32le(d, 16), base: u32le(d, 20),
+ 			stageMax: u16le(d, 24),
+ 		};
+diff --git a/static/js/codeplug/kv.js b/static/js/codeplug/kv.js
+index 3cb27bf..4faf226 100644
+--- a/static/js/codeplug/kv.js
++++ b/static/js/codeplug/kv.js
+@@ -1,6 +1,7 @@
+ // SPDX-License-Identifier: MIT
+ // Copyright (c) 2026 The RadioFoundry Authors
+-// The codeplug settings area (docs/spec/codeplug-settings.md): keyed values in one 4 KB sector of the EEPROM image,
++// Copyright (c) 2026 lyra XE1POC (changes)
++// The codeplug settings area (docs/spec/codeplug-settings.md): keyed values in a root sector and an optional channel tag sector of the EEPROM image,
+ // for settings the open-firmware layout has no field for. Entries are {key, value: Uint8Array}, in the area's order.
+ // A writer keeps the keys it doesn't know byte for byte and never writes over an area of a version it doesn't know.
+ 
+@@ -55,8 +56,18 @@ const u32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] <<
+ 
+ // The area in an image's bytes: {state, entries}. state: "valid"; "empty" (an erased sector); "bad" (anything else
+ // that isn't a valid area, version 0 too); "newer" (our magic with a later version). Only a valid area has entries
+-export function decodeArea(bytes) {
+-	const s = bytes.subarray(KV_ADDR, KV_ADDR + KV_SIZE);
++// A continuation holds only channel mode tags, never identity or key records.
++// The two slots alternate. The sole commit point is the journaled root sector.
++const PRIMARY = 0xF000, ALTERNATE = 0xD000;
++const tag = (e) => e.key >= 0x0400 && e.key < 0x0800;
++const page = (b, a) => b.subarray(a, a + KV_SIZE);
++export function kvTail(bytes) {
++	if (!bytes || !MAGIC.every((x, i) => bytes[KV_ADDR + i] === x)) return 0;
++	const next = u32(bytes, KV_ADDR + 12);
++	return next === PRIMARY || next === ALTERNATE ? next : 0;
++}
++
++function decodePage(s) {
+ 	if (s.length < KV_SIZE) return { state: "empty", entries: [] };
+ 	if (!MAGIC.every((x, i) => s[i] === x)) return { state: s.every((x) => x === 0xFF) ? "empty" : "bad", entries: [] };
+ 	// no version 0 was ever written: a damaged byte, not a later version's area that must be left alone
+@@ -76,6 +87,70 @@ export function decodeArea(bytes) {
+ 	return { state: "valid", entries };
+ }
+ 
++function validTail(s, records, last = 0x03FF) {
++	if (s.length !== KV_SIZE || s[5] !== KV_HDR || u32(s, 12) || !records.length) return false;
++	for (const e of records) {
++		if (!tag(e) || e.key <= last) return false;
++		last = e.key;
++	}
++	return true;
++}
++
++export function decodeArea(bytes) {
++	const head = decodePage(page(bytes, KV_ADDR)), offset = kvTail(bytes);
++	if (head.state !== "valid" || !offset) return head;
++	const tail = page(bytes, offset), more = decodePage(tail);
++	const last = head.entries.reduce((m, e) => tag(e) ? Math.max(m, e.key) : m, 0x03FF);
++	if (!validTail(tail, more.entries, last)) return { state: "bad", entries: [] };
++	return { state: "valid", entries: head.entries.concat(more.entries) };
++}
++
++// An unrecognized page may belong to another layout. Never claim it.
++function available(s) {
++	return s.length === KV_SIZE && (s.every(x => x === 255) || validTail(s, decodePage(s).entries));
++}
++
++export function kvCapacity(bytes, records, hdr) {
++	const free = KV_SIZE - hdr;
++	if (hdr !== KV_HDR || bytes.length < PRIMARY + KV_SIZE ||
++		(kvTail(bytes) === 0 && u32(bytes, KV_ADDR + 12) && decodePage(page(bytes, KV_ADDR)).state === "valid"))
++		return free;
++	if (!available(page(bytes, PRIMARY)) && !kvTail(bytes)) return free;
++	let extra = 0;
++	for (const e of records.filter(tag).sort((a, b) => b.key - a.key)) {
++		if (extra + 4 + e.value.length > KV_SIZE - KV_HDR) break;
++		extra += 4 + e.value.length;
++	}
++	return free + extra;
++}
++
++// Select an inactive page on the connected radio, regardless of the source file's layout.
++export async function kvUpload(bytes, read) {
++	const offset = kvTail(bytes);
++	if (!offset) return 0;
++	if (decodeArea(bytes).state !== "valid") throw new RangeError("Damaged RFKV continuation");
++	const root = await read(KV_ADDR), source = page(bytes, offset);
++	const active = decodePage(root);
++	const old = active.state === "valid" ? u32(root, 12) : 0;
++	if (!["valid", "empty"].includes(active.state) || (old && old !== PRIMARY && old !== ALTERNATE))
++		throw new RangeError("Cannot replace an unknown RFKV layout");
++	let target = old === PRIMARY ? ALTERNATE : PRIMARY;
++	if (old) {
++		const installed = await read(old);
++		if (!validTail(installed, decodePage(installed).entries)) throw new RangeError("Damaged RFKV continuation on radio");
++		if (sameBytes(installed, source)) target = old;
++	}
++	if (target !== old && !available(await read(target)))
++		throw new RangeError("RFKV continuation slot is occupied");
++	if (target !== offset) {
++		if (!available(page(bytes, target))) throw new RangeError("File continuation slot is occupied");
++		bytes.set(source, target);
++		source.fill(0xFF);
++		bytes.set(idValue(target), KV_ADDR + 12);
++	}
++	return target;
++}
++
+ // A key's value: the first entry's (4, "one entry per key"), or null when absent
+ export function getValue(entries, key) {
+ 	return entries.find((e) => e.key === key)?.value ?? null;
+@@ -215,11 +290,32 @@ export function encodeArea(entries, prev = null) {
+ // Write entries into an image's bytes as the area, only when the sector's bytes change. Refuses (returns false,
+ // writes nothing) over an area of a newer version. True when the sector holds the entries afterwards
+ export function putArea(bytes, entries) {
+-	const state = decodeArea(bytes).state;
++	const state = decodeArea(bytes).state, current = kvTail(bytes);
+ 	if (state === "newer") return false;
+-	const have = bytes.subarray(KV_ADDR, KV_ADDR + KV_SIZE);
+-	const s = encodeArea(entries, state === "valid" ? have : null);
+-	if (!s.every((x, i) => x === have[i])) have.set(s);
++	if (current && state !== "valid") throw new RangeError("Damaged RFKV continuation");
++	const have = page(bytes, KV_ADDR), prev = state === "valid" ? have : null;
++	const hdr = prev ? prev[5] : KV_HDR;
++	const all = dedupe(entries);
++	let used = all.reduce((n, e) => n + 4 + e.value.length, 0);
++	if (used <= KV_SIZE - hdr) {
++		const one = encodeArea(all, prev);
++		if (current) {
++			one.fill(0, 12, 16);
++			page(bytes, current).fill(0xFF);
++		}
++		have.set(one);
++		return true;
++	}
++	if (used > kvCapacity(bytes, all, hdr)) throw new RangeError("codeplug settings area full");
++	const overflow = all.filter(tag).sort((a, b) => b.key - a.key);
++	let n = 0;
++	while (used > KV_SIZE - hdr) used -= 4 + overflow[n++].value.length;
++	const tail = overflow.slice(0, n).reverse(), first = tail[0].key;
++	const head = encodeArea(all.filter(e => !tag(e) || e.key < first), prev);
++	const second = encodeArea(tail), offset = current || PRIMARY;
++	head.set(idValue(offset), 12);
++	bytes.set(second, offset);
++	have.set(head);
+ 	return true;
+ }
+ 
+@@ -252,10 +348,18 @@ const sameBytes = (a, b) => a === b || (a != null && b != null && a.length === b
+ export function areaForWrite(file, radio, base = null, { forceKeys = [] } = {}) {
+ 	const sector = (b) => b.subarray(KV_ADDR, KV_ADDR + KV_SIZE);
+ 	const f = decodeArea(file), r = decodeArea(radio);
++	if ((kvTail(file) && f.state !== "valid") || (kvTail(radio) && r.state !== "valid") ||
++		(kvTail(base) && decodeArea(base).state !== "valid")) throw new RangeError("Damaged RFKV continuation");
+ 	const forced = new Set(forceKeys.filter((key) => getValue(f.entries, key) != null));
+ 	if (r.state === "newer" && forced.size) throw new RangeError("Newer codeplug settings area; cannot write channel modes safely");
+-	const edited = forced.size > 0 || !base || !sector(file).every((x, i) => x === sector(base)[i]);
++	const edited = forced.size > 0 || !base ||
++		(kvTail(file) && !sameBytes(page(file, kvTail(file)), page(base, kvTail(file)))) || !sector(file).every((x, i) => x === sector(base)[i]);
+ 	if (r.state === "newer" || !edited || f.state !== "valid") {
++		const offset = kvTail(radio);
++		if (offset) {
++			if (!available(page(file, offset))) throw new RangeError("File continuation slot is occupied");
++			file.set(page(radio, offset), offset);
++		}
+ 		sector(file).set(sector(radio));
+ 		return;
+ 	}
+@@ -267,5 +371,7 @@ export function areaForWrite(file, radio, base = null, { forceKeys = [] } = {})
+ 		if (!forced.has(key) && sameBytes(getValue(was, key), now)) continue;
+ 		entries = now == null ? deleteValue(entries, key) : setValue(entries, key, now);
+ 	}
+-	sector(file).set(encodeArea(entries, sector(radio)));
++	if (kvTail(file) || kvTail(radio) || (radio[KV_ADDR + 5] === KV_HDR && !u32(radio, KV_ADDR + 12) && !u32(file, KV_ADDR + 12)))
++		putArea(file, entries);
++	else sector(file).set(encodeArea(entries, sector(radio)));
+ }
+diff --git a/static/js/codeplug/transport.js b/static/js/codeplug/transport.js
+index 8105922..776e18e 100644
+--- a/static/js/codeplug/transport.js
++++ b/static/js/codeplug/transport.js
+@@ -14,6 +14,7 @@ import { isRt950Image, keepRt950Identity } from "./rt950-format.js";
+ // sectors: a sector the codeplug shares with the radio's own settings (0x6000) keeps them.
+ 
+ import { CodeplugImage, EDITOR_REGIONS, IDDB_HEADER, CODEPLUG_SPAN } from "./image.js";
++import { KV_ADDR, kvTail, kvUpload, decodeArea } from "./kv.js";
+ import { readHeader, extent, AREA1, AREA1_SIZE, AREA2 } from "./iddb.js";
+ import { GENERAL, BOOT_TEXT } from "./records.js";
+ import { Link, probe, whyNoAnswer } from "../flasher/link.js";
+@@ -256,7 +257,14 @@ export class CpsSerial {
+ 			this.moved += this.rt950.moved - before;
+ 			return image;
+ 		}
+-		return this.fastOr(() => this.fastRead({ iddb, progress, signal, cache }), () => this.cpsRead({ iddb, progress, signal }));
++		const img = await this.fastOr(() => this.fastRead({ iddb, progress, signal, cache }), () => this.cpsRead({ iddb, progress, signal }));
++		const offset = kvTail(img.bytes);
++		if (offset) {
++			if (!this.fast?.kvTags || this.fl?.readPin) throw new Error("RFKV continuation needs compatible firmware and full access");
++			await this.fastBlocks(img, [[offset, offset + BLOCK]], { signal, cache });
++			if (decodeArea(img.bytes).state !== "valid") throw new Error("Damaged RFKV continuation");
++		}
++		return img;
+ 	}
+ 
+ 	// The ID database's records into img, a read() without iddb (it holds the header): iddbBytes(img) bytes
+@@ -317,6 +325,11 @@ export class CpsSerial {
+ 			if (iddb) throw new Error("RT-950 Pro: downloadable ID databases are not supported.");
+ 			return this.rt950.plan(want, have);
+ 		}
++		if (kvTail(want.bytes) || kvTail(have?.bytes)) {
++			if (!this.fast?.kvTags || this.rt950 || this.fl?.readPin)
++				throw new Error("RFKV continuation needs compatible DM32 firmware and full programming access");
++			return this.fastPlan(want, have, { iddb });
++		}
+ 		return this.fastOr(() => this.fastPlan(want, have, { iddb }), () => this.cpsPlan(want, have, { iddb }));
+ 	}
+ 
+@@ -382,6 +395,11 @@ export class CpsSerial {
+ 		if (!this.rt950 && isRt950Image(want.bytes)) throw new Error("RT-950 Pro files can only be written to compatible RT-950 Pro firmware.");
+ 		if (this.rt950) return this.rt950.write(want, have, { iddb, progress, signal });
+ 		if (iddb && idDbEnd(want.bytes) > this.end) throw new TransportError("iddb_too_big");
++		if (kvTail(want.bytes) || kvTail(have?.bytes)) {
++			if (!this.fast?.kvTags || this.rt950 || this.fl?.readPin)
++				throw new Error("RFKV continuation needs compatible DM32 firmware and full programming access");
++			return this.fastWrite(want, have, { iddb, progress, signal });
++		}
+ 		return this.fastOr(() => this.fastWrite(want, have, { iddb, progress, signal }), () => this.cpsWrite(want, have, { iddb, progress, signal }));
+ 	}
+ 
+@@ -493,9 +511,17 @@ export class CpsSerial {
+ 
+ 	async fastPlan(want, have, { iddb = false } = {}) {
+ 		const cp = writeRanges(this.regions), db = iddb ? iddbRanges(want) : [];
++		const tail = await kvUpload(want.bytes, a => this.fl.read(a));
++		if (tail) cp.push([tail, tail + BLOCK]);
+ 		want.ensure(Math.max(...[...cp, ...db].map(([, b]) => b)));
+ 		const sums = await this.fastSums(blocksOf([...cp, ...db]).map(([a]) => a));
+ 		const codeplug = await this.fastChanged(want, have, cp, sums);
++		if (tail || kvTail(have?.bytes)) {
++			// Program the unused tag page first. Commit the root last. A
++			// refused block must abort this session without a legacy retry.
++			const priority = a => a === KV_ADDR ? 2 : a === tail ? 0 : 1;
++			codeplug.sort(([a], [b]) => priority(a) - priority(b));
++		}
+ 		const ids = iddb ? await this.fastChanged(want, have, db, sums) : [];
+ 		// the database's header block: rewritten first erased and again last whenever any of it changes (iddb-compact.md
+ 		// 4.3), so a write cut short leaves no database rather than a mix
+@@ -516,7 +542,8 @@ export class CpsSerial {
+ 		const refused = [];
+ 		if (codeplug.length) {
+ 			const staged = this.fast.staging && codeplug.length <= this.fast.stageMax;
+-			await this.fastSession(staged, codeplug, { signal, step, refused });
++			const chain = kvTail(want.bytes) || kvTail(have?.bytes);
++			await this.fastSession(staged, codeplug, { signal, step, refused: chain ? null : refused });
+ 		}
+ 		if (ids.length) {
+ 			// header block first with the header erased, the rest, then the header block as it should be
+diff --git a/static/js/editor/app.js b/static/js/editor/app.js
+index 89c4f72..8046889 100644
+--- a/static/js/editor/app.js
++++ b/static/js/editor/app.js
+@@ -19,7 +19,7 @@ import { LIMITS, decodeGeneral } from "../codeplug/records.js";
+ import { BOOT_IMAGE_EDGE, packBootImage, BOOT_COLOR_EDGE, packBootColor, bootColorForWrite } from "../codeplug/bootimage.js";
+ import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges } from "../codeplug/transport.js";
+ import { FastError } from "../codeplug/fastlink.js";
+-import { KEYS, RECORD_KEYS, SIG_STEPS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, recordValid, sameRecord } from "../codeplug/kv.js";
++import { kvTail, KEYS, RECORD_KEYS, SIG_STEPS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, recordValid, sameRecord } from "../codeplug/kv.js";
+ import { convert as convertDb, readHeader as dbHeader } from "../codeplug/iddb.js";
+ import { convertIddb, iddbEnd } from "../codeplug/sources/output.js";
+ import { FakeCpsRadio } from "../codeplug/fakecps.js";
+@@ -1092,6 +1092,8 @@ async function sameCodeplug(c, img) {
+ 	const now = await withProgress(t("editor.reading", { radio: c.radio.name }), (bar, signal) =>
+ 		c.transport.read({ iddb: false, signal, cache: img, progress: (n, total) => bar.set(n, total) }));
+ 	const at = (x, a, b) => x.bytes.subarray(a, Math.min(b, x.bytes.length));
++	const offset = kvTail(img.bytes);
++	if (offset && !equal(at(now, offset, offset + 0x1000), at(img, offset, offset + 0x1000))) return false;
+ 	return EDITOR_REGIONS.every(([a, b]) => equal(at(now, a, b), at(img, a, b)));
+ }
+ 
+diff --git a/static/js/editor/dm32clone.js b/static/js/editor/dm32clone.js
+index cb4df5d..70dbccb 100644
+--- a/static/js/editor/dm32clone.js
++++ b/static/js/editor/dm32clone.js
+@@ -2,7 +2,7 @@
+ import { parseKv } from "../flasher/link.js";
+ import { zip, unzip } from "../flasher/zip.js";
+ import { CodeplugImage, EDITOR_REGIONS, CODEPLUG_SPAN } from "../codeplug/image.js";
+-import { decodeArea, encodeArea, KV_ADDR } from "../codeplug/kv.js";
++import { decodeArea, kvTail, putArea, KV_SIZE, KV_ADDR } from "../codeplug/kv.js";
+ import { withoutSecrets } from "../codeplug/channelmodes.js";
+ 
+ const format = "dm32-portable/1";
+@@ -62,13 +62,18 @@ export async function applyPrefs(link, prefs) {
+ function portable(bytes) {
+ 	const result = CodeplugImage.blank();
+ 	for (const [a,b] of EDITOR_REGIONS) result.bytes.set(bytes.subarray(a,b), a);
++	const offset = kvTail(bytes);
++	if (offset) result.bytes.set(bytes.subarray(offset, offset + KV_SIZE), offset);
+ 	const area = decodeArea(result.bytes);
+ 	if (area.state !== "empty" && area.state !== "valid")
+ 		throw new Error("Cannot verify the settings in this codeplug");
+ 	withoutSecrets(result.bytes);
+ 	if (area.state === "valid") {
+ 		// Copy only live settings. Spare bytes can retain values from an older sector.
+-		result.bytes.set(encodeArea(decodeArea(result.bytes).entries), KV_ADDR);
++		const entries = decodeArea(result.bytes).entries;
++		result.bytes.fill(0xFF, KV_ADDR, KV_ADDR + KV_SIZE);
++		if (offset) result.bytes.fill(0xFF, offset, offset + KV_SIZE);
++		putArea(result.bytes, entries);
+ 	}
+ 	return result;
+ }
+diff --git a/static/js/editor/files.js b/static/js/editor/files.js
+index ce2949c..da133df 100644
+--- a/static/js/editor/files.js
++++ b/static/js/editor/files.js
+@@ -1,6 +1,7 @@
+ import { isRt950Image, imageFromNative } from "../codeplug/rt950-format.js";
+ // SPDX-License-Identifier: MIT
+ // Copyright (c) 2026 The RadioFoundry Authors
++// Copyright (c) 2026 lyra XE1POC (changes)
+ // Codeplug files for the editor: what a file holds and the image in it (a codeplug image, a radio backup bundle, the
+ // USB network codeplug.bin), and the draft the page keeps in the browser between visits. A file in another layout (a
+ // stock TYT-family codeplug, docs/spec/codeplug-stock-tyt.md, or a stock DM-32UV one, dm32-stock-codeplug.md) is
+@@ -18,7 +19,7 @@ import { empty, encode } from "../codeplug/model.js";
+ import { KEY_BASE, KEY_MAX, MODE_KEY, MODE_LIMITS, P25_LIST_BASE, withoutSecrets } from "../codeplug/channelmodes.js";
+ import { LIMITS } from "../codeplug/records.js";
+ import { isProtectedBackup } from "../codeplug/protected-backup.js";
+-import { areaForWrite, decodeArea, dedupe, getValue, putArea, KV_ADDR, KV_SIZE } from "../codeplug/kv.js";
++import { kvTail, areaForWrite, decodeArea, dedupe, getValue, putArea, KV_ADDR, KV_SIZE } from "../codeplug/kv.js";
+ 
+ // code: the editor.err.* text; params: what the file was, for the error report (never its contents)
+ export class FileError extends Error {
+@@ -144,6 +145,8 @@ export function secretFreeBytes(image) {
+ // Imported keys need to follow their on-air IDs, not the ring slots a fresh file happened to use. Preserve the
+ // destination's unrelated keys and reject a conflicting ID before any write. The file isn't changed on a failure.
+ export function stockAesAreaForWrite(file, radio, base) {
++	if (kvTail(file) || kvTail(radio) || kvTail(base))
++		throw new RangeError("Import stock keys separately before expanding the codeplug");
+ 	const entries = decodeArea(file).entries;
+ 	const isAes = ({ key, value }) => key >= KEY_BASE && key < KEY_BASE + KEY_MAX &&
+ 		value.length >= 5 && value[0] === 0xFF && value[1] === 0x25;

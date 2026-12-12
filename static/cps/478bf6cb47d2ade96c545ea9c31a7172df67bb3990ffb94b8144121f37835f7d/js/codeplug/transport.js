@@ -14,6 +14,7 @@ import { isRt950Image, keepRt950Identity } from "./rt950-format.js";
 // sectors: a sector the codeplug shares with the radio's own settings (0x6000) keeps them.
 
 import { CodeplugImage, EDITOR_REGIONS, IDDB_HEADER, CODEPLUG_SPAN } from "./image.js";
+import { KV_ADDR, kvTail, kvUpload, decodeArea } from "./kv.js";
 import { readHeader, extent, AREA1, AREA1_SIZE, AREA2 } from "./iddb.js";
 import { GENERAL, BOOT_TEXT } from "./records.js";
 import { Link, probe, whyNoAnswer } from "../flasher/link.js";
@@ -256,7 +257,14 @@ export class CpsSerial {
 			this.moved += this.rt950.moved - before;
 			return image;
 		}
-		return this.fastOr(() => this.fastRead({ iddb, progress, signal, cache }), () => this.cpsRead({ iddb, progress, signal }));
+		const img = await this.fastOr(() => this.fastRead({ iddb, progress, signal, cache }), () => this.cpsRead({ iddb, progress, signal }));
+		const offset = kvTail(img.bytes);
+		if (offset) {
+			if (!this.fast?.kvTags || this.fl?.readPin) throw new Error("RFKV continuation needs compatible firmware and full access");
+			await this.fastBlocks(img, [[offset, offset + BLOCK]], { signal, cache });
+			if (decodeArea(img.bytes).state !== "valid") throw new Error("Damaged RFKV continuation");
+		}
+		return img;
 	}
 
 	// The ID database's records into img, a read() without iddb (it holds the header): iddbBytes(img) bytes
@@ -316,6 +324,11 @@ export class CpsSerial {
 		if (this.rt950) {
 			if (iddb) throw new Error("RT-950 Pro: downloadable ID databases are not supported.");
 			return this.rt950.plan(want, have);
+		}
+		if (kvTail(want.bytes) || kvTail(have?.bytes)) {
+			if (!this.fast?.kvTags || this.rt950 || this.fl?.readPin)
+				throw new Error("RFKV continuation needs compatible DM32 firmware and full programming access");
+			return this.fastPlan(want, have, { iddb });
 		}
 		return this.fastOr(() => this.fastPlan(want, have, { iddb }), () => this.cpsPlan(want, have, { iddb }));
 	}
@@ -382,6 +395,11 @@ export class CpsSerial {
 		if (!this.rt950 && isRt950Image(want.bytes)) throw new Error("RT-950 Pro files can only be written to compatible RT-950 Pro firmware.");
 		if (this.rt950) return this.rt950.write(want, have, { iddb, progress, signal });
 		if (iddb && idDbEnd(want.bytes) > this.end) throw new TransportError("iddb_too_big");
+		if (kvTail(want.bytes) || kvTail(have?.bytes)) {
+			if (!this.fast?.kvTags || this.rt950 || this.fl?.readPin)
+				throw new Error("RFKV continuation needs compatible DM32 firmware and full programming access");
+			return this.fastWrite(want, have, { iddb, progress, signal });
+		}
 		return this.fastOr(() => this.fastWrite(want, have, { iddb, progress, signal }), () => this.cpsWrite(want, have, { iddb, progress, signal }));
 	}
 
@@ -493,9 +511,17 @@ export class CpsSerial {
 
 	async fastPlan(want, have, { iddb = false } = {}) {
 		const cp = writeRanges(this.regions), db = iddb ? iddbRanges(want) : [];
+		const tail = await kvUpload(want.bytes, a => this.fl.read(a));
+		if (tail) cp.push([tail, tail + BLOCK]);
 		want.ensure(Math.max(...[...cp, ...db].map(([, b]) => b)));
 		const sums = await this.fastSums(blocksOf([...cp, ...db]).map(([a]) => a));
 		const codeplug = await this.fastChanged(want, have, cp, sums);
+		if (tail || kvTail(have?.bytes)) {
+			// Program the unused tag page first. Commit the root last. A
+			// refused block must abort this session without a legacy retry.
+			const priority = a => a === KV_ADDR ? 2 : a === tail ? 0 : 1;
+			codeplug.sort(([a], [b]) => priority(a) - priority(b));
+		}
 		const ids = iddb ? await this.fastChanged(want, have, db, sums) : [];
 		// the database's header block: rewritten first erased and again last whenever any of it changes (iddb-compact.md
 		// 4.3), so a write cut short leaves no database rather than a mix
@@ -516,7 +542,8 @@ export class CpsSerial {
 		const refused = [];
 		if (codeplug.length) {
 			const staged = this.fast.staging && codeplug.length <= this.fast.stageMax;
-			await this.fastSession(staged, codeplug, { signal, step, refused });
+			const chain = kvTail(want.bytes) || kvTail(have?.bytes);
+			await this.fastSession(staged, codeplug, { signal, step, refused: chain ? null : refused });
 		}
 		if (ids.length) {
 			// header block first with the header erased, the rest, then the header block as it should be
