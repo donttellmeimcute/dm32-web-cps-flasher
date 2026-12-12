@@ -20,6 +20,7 @@ STATIC = ROOT / "static"
 PAGES = [
     "index.html", "flash/index.html", "codeplug/index.html",
     "en/index.html", "en/flash/index.html", "en/codeplug/index.html",
+    "satellite/index.html", "en/satellite/index.html",
 ]
 RUNTIME_ONLY = ("downloads/", "firmware/")  # cached on fetch, never precached
 
@@ -48,7 +49,7 @@ def precache_list():
             if not p.is_file():
                 continue
             rel = p.relative_to(ROOT).as_posix()
-            if rel.startswith(RUNTIME_ONLY):
+            if rel == "data/amsat-tle.txt" or rel.startswith(RUNTIME_ONLY):
                 continue
             if rel.startswith("static/cps/"):
                 # The directory already contains the immutable release digest.
@@ -103,6 +104,7 @@ self.addEventListener("fetch", (e) => {{
 	if (req.method !== "GET") return;
 	const url = new URL(req.url);
 	if (url.origin !== location.origin) return;
+	if (url.pathname === new URL("data/amsat-tle.txt", self.registration.scope).pathname) return;
 	if (url.search.includes("check=")) return;	// the editor's own freshness check
 	if (url.pathname.startsWith(new URL("static/cps/", self.registration.scope).pathname)) {{
 		// The content digest identifies all module bytes; the entry point may also have a query string.
