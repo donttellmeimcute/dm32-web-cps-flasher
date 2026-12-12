@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 lyra XE1POC (changes)
 // The flasher's steps for the HR_C7000 radios, which install through the C7 stub over the
 // programming cable instead of a bootloader (stub.js, c7000.js):
 //
@@ -17,7 +18,7 @@
 
 import { h, t, notice, button, panel, progressBar, logBox, download, filePicker, localTime, partNames } from "./dom.js?v=c16ffd9bbf";
 import { hex, sha256, sleep } from "./bytes.js?v=c16ffd9bbf";
-import { SerialStream, Link, CableError, probe, serialSupported, serialApi, knownRadioPort, grantedPorts } from "./link.js?v=c16ffd9bbf";
+import { SerialStream, Link, CableError, probe, serialSupported, serialApi, knownRadioPort, grantedPorts } from "./link.js?v=f69cb0bb0c";
 import { Stub, stubImages, univForBoard, StubError, DONE_LED, MEM, ROM_REPEAT, hasRomFlag } from "./stub.js?v=c16ffd9bbf";
 import * as c7 from "./c7000.js?v=368136dfde";
 import { openVendorFile, describe as describeVendorFile, analysisCandidate, whyNot } from "./vendorfile.js?v=cb0e34e218";
@@ -74,8 +75,13 @@ const LOADERS = {
 };
 const updateMode = () => !!LOADERS[flash().update_mode];
 const requireFullBackup = () => flash().experimental === true;
-const fullBackupSaved = (c) => c.model === boardId() && c.backupSaved &&
-	c.progmem?.length === progSize() && c.q128?.length === S().radio.backup.spi_size;
+// The DB25-D stores its data on NAND and correctly declares zero bytes of SPI NOR.
+// Verify the same full memory spans the connected stub was asked to read.
+export function completeBackup(c, board, programBytes, dataBytes) {
+	return c.model === board && c.backupSaved === true && programBytes > 0 && dataBytes > 0 &&
+		c.progmem?.length === programBytes && c.q128?.length === dataBytes;
+}
+const fullBackupSaved = (c) => completeBackup(c, boardId(), progSize(), dataSize());
 const stuckMode = () => !!LOADERS[flash().update_mode]?.stuck;
 const iap = (c) => LOADERS[flash().update_mode].make(c);
 const progSize = () => c7.totalSize(C(), boardId());

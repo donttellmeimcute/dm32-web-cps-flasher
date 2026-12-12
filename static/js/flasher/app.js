@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 lyra XE1POC (changes)
 // The web flasher: a step-by-step page over the modules beside it. Three tasks:
 //
 //   update    a radio that runs RadioFoundry: connect once, keep its build (or edit it), write the current release
@@ -29,7 +30,7 @@ import { radioPicture, holdKeys, hasNoScreen } from "./radiotop.js?v=c16ffd9bbf"
 import { validRef, refShort, defaultRef, firmwareName, betaLink } from "./version.js?v=c16ffd9bbf";
 import { verify, segments, forDevBuild } from "./manifest.js?v=885d0048e2";
 import { Dfu, DfuError, NormalModeError, WebUsbTransport, checkKey, usbSupported } from "./dfu.js?v=c16ffd9bbf";
-import { Link, LinkError, CableError, SerialStream, RFOUNDRY_USB, RFOUNDRY_NET, probe, whyNoAnswer, noAnswerKey, serialSupported, serialApi, browserErrorKey, knownRadioPort } from "./link.js?v=c16ffd9bbf";
+import { Link, LinkError, CableError, SerialStream, RFOUNDRY_USB, RFOUNDRY_NET, probe, whyNoAnswer, noAnswerKey, serialSupported, serialApi, browserErrorKey, knownRadioPort } from "./link.js?v=f69cb0bb0c";
 import { readRadio, makeBundle, openBundle, bundleFolder, notBundle, bundleName, describeFirmware, CODEPLUG_SPAN } from "./backup.js?v=c16ffd9bbf";
 import { targets, planInternal, planStock, codeplugSectors, writeCodeplug, codeplugLayout } from "./restore.js?v=1c017b3d05";
 import { Selection } from "./select.js?v=c16ffd9bbf";
@@ -41,7 +42,7 @@ import { codecSegments, loadCodec, readCodec, saveCodec } from "./codecsave.js?v
 import { FakeRadio, simulation, randomBytes, rng } from "./fake.js?v=c16ffd9bbf";
 import { t, tOr, num, LANG, ROOT, HOME, h, download, filePicker, progressBar, stopBars, logBox, notice, button, spinner, panel, localTime, partNames, barsRunning } from "./dom.js?v=c16ffd9bbf";
 import { stepHistory } from "./stephistory.js?v=c16ffd9bbf";
-import * as c7ui from "./c7000ui.js?v=425c46b38d";
+import * as c7ui from "./c7000ui.js?v=c7c07e9ef1";
 import { variantWarning, variantVerdict } from "./iapui.js?v=37761d2ae5";
 import { groups as variantGroups } from "./variant.js?v=c16ffd9bbf";
 import { FakeC7000, c7000Simulation, fakeC7000Options } from "./fakec7000.js?v=38abba2f5b";

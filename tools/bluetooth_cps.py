@@ -74,6 +74,9 @@ def apply(stage):
         subprocess.run(["git", "apply", "-C1", "--check", "-"], input=patch, cwd=stage, env=env, check=True)
         subprocess.run(["git", "apply", "-C1", "-"], input=patch, cwd=stage, env=env, check=True)
     shutil.copy(ROOT / "static/js/codeplug/bluetooth.js", stage / "static/js/codeplug/bluetooth.js")
+    # Use the same paced macOS Web Serial transport as the flasher. Packaged imports use plain paths.
+    link = (ROOT / "static/js/flasher/link.js").read_text()
+    (stage / "static/js/flasher/link.js").write_text(MODULE_VERSION.sub(r"\1", link))
     shutil.copy(ROOT / "static/js/flasher/adapter.js", stage / "static/js/flasher/adapter.js")
     for module in ("rt950-format.js", "rt950-transport.js"):
         shutil.copy(ROOT / "static/js/codeplug" / module, stage / "static/js/codeplug" / module)
