@@ -18,7 +18,10 @@ ROOT = Path(__file__).resolve().parents[1]
 PHASE2_NOTE = " The P25 Phase 2 preset adds experimental TDMA reception on P25T channels; RF interoperability remains unverified."
 # These tests need the site's flasher, board catalogs and installed editor digest.
 # Run them on the assembled site before the sync job can commit it.
-SITE_ONLY_TESTS = ("phase2-flasher.test.mjs", "backup-and-cable.test.mjs")
+SITE_ONLY_TESTS = (
+    "phase2-flasher.test.mjs", "backup-and-cable.test.mjs",
+    "backup-recovery.test.mjs", "loader-entry.test.mjs",
+)
 CATALOG = re.compile(r'(<script type="application/json" id="i18n">)(.*?)(</script>)', re.S)
 ENTRY = re.compile(r'(<script type="module" src="(?:\.\./)+)static/(?:cps/[a-f0-9]{64}/)?js/editor/app\.js(?:\?v=[^"]+)?("></script>)')
 PAGES = ("codeplug/index.html", "en/codeplug/index.html")

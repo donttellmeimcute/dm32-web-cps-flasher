@@ -1,3 +1,5 @@
 Refresh the web flasher catalog from the published firmware releases.
 
 MD-UV390 5 W and MD-UV390 Plus 10 W: uv390-91b08453 (continuous P25 receive audio).
+
+Refresh the DM32 catalog after checking backup recovery and RAM loader entry on the assembled site.
