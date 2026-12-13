@@ -30,7 +30,7 @@ import { radioPicture, holdKeys, hasNoScreen } from "./radiotop.js?v=c16ffd9bbf"
 import { validRef, refShort, defaultRef, firmwareName, betaLink } from "./version.js?v=c16ffd9bbf";
 import { verify, segments, forDevBuild } from "./manifest.js?v=885d0048e2";
 import { Dfu, DfuError, NormalModeError, WebUsbTransport, checkKey, usbSupported } from "./dfu.js?v=c16ffd9bbf";
-import { Link, LinkError, CableError, SerialStream, RFOUNDRY_USB, RFOUNDRY_NET, probe, whyNoAnswer, noAnswerKey, serialSupported, serialApi, browserErrorKey, knownRadioPort } from "./link.js?v=f69cb0bb0c";
+import { Link, LinkError, CableError, SerialStream, RFOUNDRY_USB, RFOUNDRY_NET, probe, whyNoAnswer, noAnswerKey, serialSupported, serialApi, browserErrorKey, knownRadioPort } from "./link.js?v=7d53ac3c88";
 import { readRadio, makeBundle, openBundle, bundleFolder, notBundle, bundleName, describeFirmware, CODEPLUG_SPAN } from "./backup.js?v=c16ffd9bbf";
 import { targets, planInternal, planStock, codeplugSectors, writeCodeplug, codeplugLayout } from "./restore.js?v=1c017b3d05";
 import { Selection } from "./select.js?v=c16ffd9bbf";
@@ -42,7 +42,7 @@ import { codecSegments, loadCodec, readCodec, saveCodec } from "./codecsave.js?v
 import { FakeRadio, simulation, randomBytes, rng } from "./fake.js?v=c16ffd9bbf";
 import { t, tOr, num, LANG, ROOT, HOME, h, download, filePicker, progressBar, stopBars, logBox, notice, button, spinner, panel, localTime, partNames, barsRunning } from "./dom.js?v=c16ffd9bbf";
 import { stepHistory } from "./stephistory.js?v=c16ffd9bbf";
-import * as c7ui from "./c7000ui.js?v=c7c07e9ef1";
+import * as c7ui from "./c7000ui.js?v=678321d157";
 import { variantWarning, variantVerdict } from "./iapui.js?v=37761d2ae5";
 import { groups as variantGroups } from "./variant.js?v=c16ffd9bbf";
 import { FakeC7000, c7000Simulation, fakeC7000Options } from "./fakec7000.js?v=38abba2f5b";
@@ -55,7 +55,7 @@ import * as openfw from "./openfw.js?v=c16ffd9bbf";
 import { register, backendOf, bundleBackend, allBackends } from "./backends.js?v=c16ffd9bbf";
 import * as diag from "../diag.js?v=c16ffd9bbf";
 import { initReporting, reportLine, reportingActive, errorNotice, reportButton, setAdapter } from "../report.js?v=c16ffd9bbf";
-import * as adapter from "./adapter.js?v=3892f5fe79";
+import * as adapter from "./adapter.js?v=9e66d8c399";
 import * as crumbs from "./trail.js?v=6d70cf1a47";
 import { missingApi, kitPanel, kitLine } from "./manual.js?v=f4df8634cb";
 import { showBetaNotice } from "./beta.js?v=c16ffd9bbf";
@@ -990,7 +990,12 @@ async function connectForUpdate(status) {
 	S.current = currentBuild(p, r, S.data.releases.filter((x) => x.board === r.id), S.data.reported, record);
 	S.decided = {};
 	planUpdate(S.current, S.selection, S.decided);
-	const installedPreset = S.current.preset || p.version?.preset;
+	// The board can report the Phase 2 image as custom, and feature matching can
+	// mistake an older -p25p2 build for another preset after the catalog changes.
+	const installedPreset = /-p25p2$/.test(p.version?.release || "") && firmwareReleases().some(isPhase2Release)
+		? "p25-phase2" : S.current.preset || p.version?.preset;
+	S.firmware = null;
+	S.build = null;
 	const preferred = preferredFirmwarePreset(firmwareReleases(), r.id, installedPreset, p.features, p.version?.release);
 	if (preferred === "custom" && !S.radio.flash.experimental) {
 		S.firmwarePreset = "custom";
@@ -1417,10 +1422,14 @@ const selectionKey = (sel) => `${VERSION_REF || ""}:${sel.radio.id}:${JSON.strin
 // Download the selected preset and verify it against the release catalog and its manifest.
 async function requestBuild(redraw) {
 	const key = selectionKey(S.selection);
-	S.build = { selection: key, text: t("flash.fw.loading") };
+	const pending = S.build = { selection: key, text: t("flash.fw.loading") };
+	const preset = S.firmwarePreset;
+	const current = () => S.build === pending && preset === S.firmwarePreset && key === selectionKey(S.selection);
 	redraw();
 	try {
-		S.data.releases = await loadReleaseCatalog(ROOT, true);
+		const catalog = await loadReleaseCatalog(ROOT, true);
+		if (!current()) return;
+		S.data.releases = catalog;
 		const rel = selectedFirmwareRelease();
 		if (!rel) throw new Error(t("flash.build.no_image"));
 		const get = async (url) => {
@@ -1430,14 +1439,15 @@ async function requestBuild(redraw) {
 		};
 		const [m, img] = await Promise.all([get(rel.manifest).then((r) => r.json()),
 			get(rel.image).then((r) => r.arrayBuffer()).then((x) => new Uint8Array(x))]);
-		if (m.image?.sha256 !== rel.sha256 || firmwarePresetId(m) !== firmwarePresetId(rel))
+		if (m.image?.sha256 !== rel.sha256 || firmwarePresetId(m) !== firmwarePresetId(rel) || m.version !== rel.version)
 			throw new Error(`${rel.manifest} is not the manifest releases.json lists`);
 		await verify(m, img, fb(), S.board.id, S.radio.flash?.fixed_options);
+		if (!current()) return;
 		S.firmware = { manifest: m, image: img, source: rel.name || t("flash.fw.source", { version: m.version }),
 			origin: "release", variant: m.variant || "full" };
 		S.build = null;
 	} catch (e) {
-		if (S.build?.selection === key) S.build.error = { text: t("flash.fw.unavailable", { error: errorText(e) }), rec: diag.currentError() };
+		if (current()) S.build.error = { text: t("flash.fw.unavailable", { error: errorText(e) }), rec: diag.currentError() };
 	}
 	redraw();
 }

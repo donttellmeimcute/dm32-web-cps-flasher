@@ -16,3 +16,12 @@ test("Web Serial offers both AIOC CDC identities without treating them as USB-UA
 	assert.ok(CABLES.some((filter) => filter.usbVendorId === 0x1A86 && filter.usbProductId === undefined));
 	assert.equal(usbSerialChip({ usbVendorId: 0x1A86, usbProductId: 0x7523 }), true);
 });
+
+test("the RT Systems USB-K4Y is available without admitting every RT Systems product", () => {
+	const port = { usbVendorId: 0x2100, usbProductId: 0x9E5D };
+	assert.deepEqual(CABLES.filter((f) => f.usbVendorId === port.usbVendorId), [port]);
+	assert.equal(fromSerialInfo(port).chip, "RT Systems USB-K4Y");
+	assert.ok(usbSerialChip(port));
+	assert.equal(usbSerialChip({ ...port, usbProductId: 0x9E5E }), false);
+	assert.equal(fromSerialInfo({ usbVendorId: 0x2100 }).chip, "other");
+});

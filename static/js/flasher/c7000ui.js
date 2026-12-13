@@ -18,7 +18,7 @@
 
 import { h, t, notice, button, panel, progressBar, logBox, download, filePicker, localTime, partNames } from "./dom.js?v=c16ffd9bbf";
 import { hex, sha256, sleep } from "./bytes.js?v=c16ffd9bbf";
-import { SerialStream, Link, CableError, probe, serialSupported, serialApi, knownRadioPort, grantedPorts } from "./link.js?v=f69cb0bb0c";
+import { SerialStream, Link, CableError, probe, serialSupported, serialApi, knownRadioPort, grantedPorts } from "./link.js?v=7d53ac3c88";
 import { Stub, stubImages, univForBoard, StubError, DONE_LED, MEM, ROM_REPEAT, hasRomFlag } from "./stub.js?v=c16ffd9bbf";
 import * as c7 from "./c7000.js?v=368136dfde";
 import { openVendorFile, describe as describeVendorFile, analysisCandidate, whyNot } from "./vendorfile.js?v=cb0e34e218";
@@ -36,7 +36,7 @@ import { Iap, checkInstallImage } from "./iap.js?v=c16ffd9bbf";
 import { BfLoader } from "./bfloader.js?v=c16ffd9bbf";
 import { errorNotice, reportLine, reportButton } from "../report.js?v=c16ffd9bbf";
 import * as diag from "../diag.js?v=c16ffd9bbf";
-import { CABLES, fromSerialInfo, isCh340 } from "./adapter.js?v=3892f5fe79";
+import { CABLES, fromSerialInfo, isCh340 } from "./adapter.js?v=9e66d8c399";
 import * as crumbs from "./trail.js?v=6d70cf1a47";
 
 const CH340 = 0x1A86;

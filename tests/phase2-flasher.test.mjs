@@ -125,6 +125,16 @@ test("choosing Full after the default keeps Full through a fresh catalog and ima
 	await context.install(() => {});
 	assert.equal(S.firmware.manifest.variant, "full");
 	assert.deepEqual(verified, ["p25-phase2", "full"]);
+	// A slow response from Install must not overwrite a newer Update selection.
+	S.firmware = null;
+	context.verify = async () => { S.firmwarePreset = "p25-phase2"; S.build = null; };
+	await context.install(() => {});
+	assert.equal(S.firmware, null);
+	context.fetch = async () => ({ ok: true, json: async () => ({ ...releases[1], version: "stale", image: { sha256: releases[1].sha256 } }),
+		arrayBuffer: async () => new Uint8Array([1, 2]).buffer });
+	await context.install(() => {});
+	assert.equal(S.firmware, null);
+	assert.ok(S.build.error);
 });
 
 test("both languages explain the experimental default, setup and omitted modes", () => {

@@ -13,7 +13,10 @@ const AIOC = [
 	{ usbVendorId: 0x1209, usbProductId: 0x7388 },
 	{ usbVendorId: 0x0D8C, usbProductId: 0x000C },
 ];
-export const CABLES = [...Array.from(CHIPS.keys(), (usbVendorId) => ({ usbVendorId })), ...AIOC];
+// USB-K4Y enumerates as a COM port via the RT Systems driver. Match only that cable.
+const K4Y = { usbVendorId: 0x2100, usbProductId: 0x9E5D };
+const isK4Y = (vid, pid) => vid === K4Y.usbVendorId && pid === K4Y.usbProductId;
+export const CABLES = [...Array.from(CHIPS.keys(), (usbVendorId) => ({ usbVendorId })), ...AIOC, K4Y];
 
 // the radio's own USB serial port (RadioFoundry, the stub and the open-firmware CPS all enumerate with it)
 const RADIO_USB = { vid: 0x1FC9, pid: 0x0094 };
@@ -21,6 +24,7 @@ const RADIO_USB = { vid: 0x1FC9, pid: 0x0094 };
 const id16 = (n) => (Number.isInteger(n) && n >= 0 && n <= 0xFFFF ? n : null);
 
 function chipOf(vid, pid) {
+	if (isK4Y(vid, pid)) return "RT Systems USB-K4Y";
 	if (vid === RADIO_USB.vid && pid === RADIO_USB.pid) return "radio USB";
 	if (AIOC.some(({usbVendorId, usbProductId}) => vid === usbVendorId && pid === usbProductId)) return "AIOC";
 	return CHIPS.get(vid) || (vid === null ? "" : "other");
@@ -43,7 +47,7 @@ export function fromUsbDevice(dev) {
 export const isCh340 = (a) => a?.vid === CH340_VID;
 
 // A Web Serial port's getInfo() names one of the programming cables' USB-serial chips
-export const usbSerialChip = (info) => CHIPS.has(id16(info?.usbVendorId));
+export const usbSerialChip = (info) => CHIPS.has(id16(info?.usbVendorId)) || isK4Y(info?.usbVendorId, info?.usbProductId);
 
 // One short line: "1a86:7523 CH340"
 export function describe(a) {
