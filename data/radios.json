@@ -1047,6 +1047,7 @@
      "NXDN",
      "NXDN_SCRAMBLER",
      "P25",
+     "P25_ADP",
      "P25_DES",
      "P25_PHASE2",
      "P25_TRUNK",
