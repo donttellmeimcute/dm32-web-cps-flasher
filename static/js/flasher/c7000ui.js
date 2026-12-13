@@ -19,25 +19,25 @@
 import { h, t, notice, button, panel, progressBar, logBox, download, filePicker, localTime, partNames } from "./dom.js?v=c16ffd9bbf";
 import { hex, sha256, sleep } from "./bytes.js?v=c16ffd9bbf";
 import { SerialStream, Link, CableError, probe, serialSupported, serialApi, knownRadioPort, grantedPorts } from "./link.js?v=7d53ac3c88";
-import { Stub, stubImages, univForBoard, StubError, DONE_LED, MEM, ROM_REPEAT, hasRomFlag } from "./stub.js?v=c16ffd9bbf";
-import * as c7 from "./c7000.js?v=368136dfde";
-import { openVendorFile, describe as describeVendorFile, analysisCandidate, whyNot } from "./vendorfile.js?v=cb0e34e218";
+import { Stub, stubImages, univForBoard, StubError, DONE_LED, MEM, ROM_REPEAT, hasRomFlag } from "./stub.js?v=45dbaf244e";
+import * as c7 from "./c7000.js?v=45dbaf244e";
+import { openVendorFile, describe as describeVendorFile, analysisCandidate, whyNot } from "./vendorfile.js?v=45dbaf244e";
 import { pickProblem } from "./explain.js?v=c16ffd9bbf";
-import { upgradeSlot } from "./c7000v1.js?v=db2b38a2df";
+import { upgradeSlot } from "./c7000v1.js?v=45dbaf244e";
 import { radioTop, hasNoScreen } from "./radiotop.js?v=c16ffd9bbf";
 import { putBlob, getBlob } from "./codecsave.js?v=c16ffd9bbf";
-import { makeBundle, describeFirmware, bundleName } from "./backup.js?v=c16ffd9bbf";
+import { makeBundle, describeFirmware, bundleName } from "./backup.js?v=45dbaf244e";
 import { register } from "./backends.js?v=c16ffd9bbf";
-import { makeStockRoutes, variantVerdict, noCodecNotice } from "./iapui.js?v=37761d2ae5";
+import { makeStockRoutes, variantVerdict, noCodecNotice } from "./iapui.js?v=45dbaf244e";
 import { confirmNoCodec } from "./nocodec.js?v=c16ffd9bbf";
 import { versionText, writable } from "./variant.js?v=c16ffd9bbf";
-import { Usmart, stockVersion, stockName } from "./usmart.js?v=c16ffd9bbf";
+import { Usmart, stockVersion, stockName } from "./usmart.js?v=45dbaf244e";
 import { Iap, checkInstallImage } from "./iap.js?v=c16ffd9bbf";
 import { BfLoader } from "./bfloader.js?v=c16ffd9bbf";
 import { errorNotice, reportLine, reportButton } from "../report.js?v=c16ffd9bbf";
 import * as diag from "../diag.js?v=c16ffd9bbf";
 import { CABLES, fromSerialInfo, isCh340 } from "./adapter.js?v=9e66d8c399";
-import * as crumbs from "./trail.js?v=6d70cf1a47";
+import * as crumbs from "./trail.js?v=45dbaf244e";
 
 const CH340 = 0x1A86;
 const ROM_WAIT = 180000;		// how long the page listens for the boot ROM per try
@@ -337,6 +337,7 @@ function connectPanel(onReady, { onUpdateMode = null, restart = false } = {}) {
 				c.rfoundry = p;
 				if (!S().board.debuglink_names.includes(p.board))
 					return cableStep({ text: t("flash.err.wrong_board", { board: p.board, name: S().board.name }) });
+				if (await Stub.rfoundryUsesCodecWindow(link, p.features)) return rfoundryFailure(null, true);
 				const offer = await Stub.rfoundryOffer(link);
 				if (offer) return fromRFoundry(offer);
 				return await restartRFoundry();
@@ -403,11 +404,17 @@ function connectPanel(onReady, { onUpdateMode = null, restart = false } = {}) {
 			c.how = "rfoundry";
 			await ready(t("flash.c7.connect.found_rfoundry_stub"), stub);
 		} catch (e) {
-			failed(() => {
-				show({ led: "off", screen: "rfoundry" }, errorNotice(t("flash.c7.connect.rfoundry_failed", { error: ctx.errorText(e) })));
-				act(button(t("flash.c7.connect.power_instead"), () => powerCycle(), { primary: true }));
-			});
+			failed(() => rfoundryFailure(e, e.code === "stub-transfer"));
 		}
+	};
+
+	const rfoundryFailure = (error, useFm) => {
+		show({ led: "off", screen: "rfoundry" },
+			error ? errorNotice(ctx.errorText(error)) : null,
+			useFm ? notice(t("flash.c7.connect.rfoundry_switch_fm"), "info") : null);
+		act(button(t("flash.iap.none.again"), find, { primary: useFm }),
+			toIap && button(t("flash.iap.none.update_mode"), toIap, { primary: !useFm }),
+			button(t("flash.iap.none.power_on"), () => powerCycle(), { quiet: useFm || !!toIap, primary: !useFm && !toIap }));
 	};
 
 	// RadioFoundry without the stub hand-over: its CPS reboot (C 0, C 6 1) is a soft reset, and a soft reset runs the boot ROM,
@@ -1402,7 +1409,7 @@ async function bringChannels(c, status, left) {
 	let m, tr, conv;
 	const from = c.calArea ? "backup" : "radio";
 	try {
-		m = await import("./migrate.js?v=723d0ff51a");
+		m = await import("./migrate.js?v=45dbaf244e");
 		const { CpsSerial } = await import("../codeplug/transport.js?v=c646c8ea83");
 		tr = new CpsSerial(c.stream, { cable: true });
 		let stock = c.calArea;
