@@ -8,8 +8,8 @@
 // RadioFoundry's codeplug (codeplug/stock_baofeng.js): the install converts the read its check step took and writes it
 // through the codeplug interface (writeConverted).
 
-import { CODEPLUG_SPAN } from "./backup.js?v=c16ffd9bbf";
-import { codeplugSectors } from "./restore.js?v=1c017b3d05";
+import { CODEPLUG_SPAN } from "./backup.js?v=45dbaf244e";
+import { codeplugSectors } from "./restore.js?v=45dbaf244e";
 import { classify } from "../codeplug/detect.js?v=d2dd5fb3ba";
 import { STOCK, detectStock, importStock } from "../codeplug/stock_tyt.js?v=a41dac85a2";
 import { empty, encode, decode } from "../codeplug/model.js?v=1fd60e66a2";

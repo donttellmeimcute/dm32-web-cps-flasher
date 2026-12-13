@@ -4,7 +4,7 @@
 // recognize a file; a converter turns one format into another. Converters with status "planned" are listed so users
 // see what's coming; only "ready" ones run. Adding a conversion is adding an entry here with a convert() function.
 
-import { openBundle, CODEPLUG_SPAN } from "./backup.js?v=c16ffd9bbf";
+import { openBundle, CODEPLUG_SPAN } from "./backup.js?v=45dbaf244e";
 import { startsWith } from "./bytes.js?v=c16ffd9bbf";
 import { classify } from "../codeplug/detect.js?v=d2dd5fb3ba";
 import { CodeplugImage, TFTP_SIZE } from "../codeplug/image.js?v=c16ffd9bbf";
