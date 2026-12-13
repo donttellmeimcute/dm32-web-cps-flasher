@@ -24,13 +24,21 @@ Ambos tienen un modo de práctica sin radio: `flash/#sim=dm32-stock` (DM-32UV co
 (con RadioFoundry) y `codeplug/#sim`.
 
 > **17/11/2026: cambio de base.** El firmware se compila ahora sobre RadioFoundry actual (DMR Tier III, AM, NXDN96,
-> AES-256 en DMR, P25 y NXDN, tonos de permiso estilo Motorola). Ya no trae P25 fase 2 ni TX troncal P25, y las claves
+> AES-256 en DMR, P25 y NXDN, tonos de permiso estilo Motorola). Las claves
 > AES van en el llavero del codeplug: vuelve a cargarlas después de actualizar. Detalles en
 > [DM32-nxdn-p25](https://github.com/donttellmeimcute/DM32-nxdn-p25#cambio-de-base-qu%C3%A9-se-pierde-y-qu%C3%A9-hacer).
 
 > **Firmware experimental.** La voz P25 y NXDN se verificó en ambos sentidos con la base anterior; con la nueva base la
 > imagen arranca en la radio, pero la voz y el cifrado aún no se han probado en el aire. Guarda siempre la copia de seguridad que ofrece el flasher. Úsala bajo tu propia
 > responsabilidad, en frecuencias en las que tengas licencia.
+
+## P25 al instalar o actualizar
+
+En el DM-32UV y el DM-36, **P25 Phase 2** es el perfil experimental que ofrece el flasher por defecto cuando está disponible. También recibe P25 Fase 1. Para comparar **Instalar** y **Actualizar**, comprueba el perfil seleccionado y la versión completa al terminar. El sufijo `-p25p2` identifica la imagen con voz TDMA. **Full** conserva la repetición de llamadas DMR y, en el DM-36, M17. Puedes cambiar de perfil desde **Actualizar**.
+
+La compensación de ecos para P25 Fase 1 se activa automáticamente en los perfiles con P25 de [DM32](https://github.com/donttellmeimcute/DM32-nxdn-p25/commit/3ee1a6abc2a8c3526ecbd24df56886e49f9ba23c), [DM36](https://github.com/donttellmeimcute/DM36-firmware/commit/fe11e45fd8cb6c6e35f140213afc1be0d8af3859) y [TYT MD-UV380/390](https://github.com/donttellmeimcute/MD-UV390-firmware/commit/4472443df28444a91b30a9f494b0af4e01582804) a partir de esas revisiones. No hace falta modificar el codeplug. Actúa sobre el audio del discriminador. La mejora se comprobó con ecos simulados y puede variar según el sitio simulcast.
+
+El editor muestra **P25 ADP (ARC4-40)** si el firmware anuncia `P25_ADP`. En canales P25 troncales con esa clave solo se habilita recepción de Fase 1.
 
 ## Codeplugs grandes en el DM-32UV
 
@@ -44,7 +52,7 @@ El primer sector adicional está en `0xF000`. Para cambiar sus registros, el edi
 
 - **Chrome o Edge en una computadora de escritorio** (Windows, macOS o Linux). El flasher y el editor usan
   **Web Serial**, que Firefox y Safari no tienen.
-- El cable de programación de la DM-32UV.
+- El cable de programación de la DM-32UV. El flasher y el editor admiten el identificador USB del RT Systems USB-K4Y (`2100:9E5D`). Cierra el editor antes de abrir el mismo puerto en el flasher.
 - El sitio debe servirse por `https://` o desde `localhost` (Web Serial no funciona en `file://`).
 
 ## Codeplug de la DM-36 por Bluetooth (experimental)
