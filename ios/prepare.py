@@ -25,6 +25,8 @@ for language in ("es", "en"):
             "iPhone/iPad: offline file editing and DM36 Bluetooth read/write. Use Android or desktop for wired radios.")
     html = re.sub(r'<p class="notice ed-offline-note">.*?</p>',
                   lambda _: '<p class="notice ed-offline-note">' + note + '</p>', html, count=1, flags=re.S)
+    # The supporters widget needs the website and does not belong in the offline editor.
+    html = re.sub(r'<script type="module" src="(?:\.\./)+static/js/kofi-supporters\.js\?v=[^"]+"></script>', '', html)
     # A native bridge may only be invoked by the shipped, local editor. No remote scripts or iframe content.
     html = re.sub(r'<script\b[^>]*\bsrc=["\']https?://[^"\']+["\'][^>]*>\s*</script>', '', html, flags=re.I)
     if re.search(r'<script\b[^>]*\bsrc=', html, flags=re.I):
