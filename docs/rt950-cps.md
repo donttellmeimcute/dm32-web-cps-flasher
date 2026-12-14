@@ -33,6 +33,7 @@ BTF; this editor only transfers configuration.
 | VFO | A/B/C frequencies, native mode, TX/RX-only, startup memory assignment |
 | Analog | FM RX/TX; AM/USB/LSB receive-only |
 | Digital | M17, DMR, inverted DMR, P25 conventional, YSF DN, D-STAR, YSF VW |
+| Digital monitors | NXDN48, NXDN96, P25T (Phase 1/2), DMR Tier III |
 | Identity | DMR ID; P25 unit ID (0 uses DMR ID); per-mode callsigns and channel source overrides |
 | Digital access | DMR CC/slot, P25 RX/TX NAC, YSF RX/TX DG-ID, M17 CAN/destination |
 | Analog access | Supported CTCSS/DCS tones; native squelch 0–9; busy-channel lockout |
@@ -43,8 +44,21 @@ DMR implements repeater TX. M17/P25/YSF/D-STAR TX is simplex. Analog RX uses the
 300–390 and 400–520 MHz ranges; TX validation uses the supported VHF/UHF ranges. DCS currently requires the
 same RX/TX code and polarity because the native runtime shares that hardware setting.
 
-DMR RX remains monitor-oriented. A contact chooses the TX destination; it does not implement received talkgroup
-address filtering. P25 RX NAC and YSF RX DG-ID filtering are available. RX group lists, encryption, trunking,
+Select **NXDN48 RX**, **NXDN96 RX**, **P25T P1/P2 RX** or **DMR Tier III RX**
+in the channel form. These choices require `RT950_ADV_RX` on a connected device.
+The editor can also prepare files offline. A write to an older radio is
+blocked before a native transfer starts.
+
+- Enter the conventional frequency for NXDN and the control frequency for P25T or Tier III.
+- RX group 0 accepts all groups. NXDN RAN 0 accepts all RANs. A blank P25T NAC accepts any NAC.
+- For Tier III, set the control color code. Use base 0 for broadcast channel definitions.
+  If the system uses a fixed plan, enter the receive frequency in Hz of the first
+  logical channel, its channel number and the carrier spacing.
+- The monitor follows clear group calls. The grant selects the voice frequency and
+  slot. PTT, registration, affiliation and private calls are unavailable in these modes.
+
+Conventional DMR RX remains monitor-oriented. A contact chooses the TX destination; it does not implement received talkgroup
+address filtering. P25 RX NAC and YSF RX DG-ID filtering are available. RX group lists, encryption, active trunk access,
 APRS, downloadable DMR ID databases, MDC signaling and routed D-STAR calls are rejected. The UI hides unsupported
 options in a native RT-950 file; imported unsupported data produces explicit validation errors.
 
@@ -56,9 +70,12 @@ editable; valid operational identities must be configured before digital PTT.
 
 The wire snapshot is `RT95CP01`, version 1, exactly 129280 bytes, little endian. It comprises a 256-byte header,
 990 channel records of 128 bytes, three VFO records of 128 bytes, and ten zone records of 192 bytes. The native
-firmware header `include/app/rt950_config.h` is the authoritative ABI. Contact slots are packed into the last
-32 bytes of channel records independently of whether that memory channel exists. RX DG-ID occupies record
-byte 90; P25 global unit ID occupies header bytes 84–87.
+firmware header `include/app/rt950_config.h` is the authoritative ABI. Contacts occupy bytes 96–119 of each channel record independently of whether a channel
+exists. RX DG-ID occupies byte 90 and P25 global unit ID occupies header bytes 84–87.
+Native modes 11–14 require the RX-only flag. The group filter uses bytes 16–19.
+NXDN48/96 use byte 91 for RAN and P25T uses bytes 22–23 for RX NAC. Tier III
+uses bytes 120–123 for RX base Hz, 124–125 for the first channel and 126 for
+the spacing index (5, 6.25, 10, 12.5, 15, 20, 25 or 30 kHz).
 
 The browser's `.bin` combines its standard editor image prefix with the complete native snapshot. Only native
 bytes are transferred to the radio. The prefix is a projection for existing editor helpers, not an RT-950 flash

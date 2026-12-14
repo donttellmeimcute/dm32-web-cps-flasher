@@ -166,7 +166,7 @@ export class CpsSerial {
 		this.probe = p;
 		const features = String(p.features || "").split(",");
 		if (radio.id === "rt950" && features.includes("RT950_CPS")) {
-			this.rt950 ??= new Rt950Protocol(this.link);
+			this.rt950 = new Rt950Protocol(this.link, features.includes("RT950_ADV_RX"));
 			await this.rt950.info();
 			this.fast = null; this.flash = null; this.compact = false; this.colorSplash = false;
 			return { radio, probe: p };

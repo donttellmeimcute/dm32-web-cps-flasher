@@ -194,3 +194,45 @@ test("a native file cannot be accidentally written through a normal radio's raw 
  await assert.rejects(()=>p.write(imageFromNative(fixture),CodeplugImage.blank()),/only be written/);
  assert.deepEqual(fake.writes,[]);assert.equal(fake.commits,0);
 });
+
+test("RT950 monitors are RX-only, survive edits and require a capable radio",async()=>{
+ const m=populated(), features=FEATURES+",RT950_ADV_RX";
+ const fields=channelForm(m,x=>x,{features}),find=k=>fields.find(f=>f.key===k);
+ const mode=find("mode"),old=channelForm(m,x=>x,{features:FEATURES}).find(f=>f.key==="mode");
+ const list=[...m.channels.slice(0,4),m.vfo[0]];
+ for(const [i,c] of list.entries()) {
+  const key="rt-rx"+(11+i%4);
+  assert.ok(!old.options(c).some(([v])=>v===key));
+  assert.ok(mode.options(c).some(([v])=>v===key));
+  mode.set(c,key);
+  assert.equal(mode.get(c),key);
+  assert.ok(c.rxOnly&&find("rxOnly").disabled(c));
+  find("rxOnly").set(c,false);
+  assert.ok(c.rxOnly);
+  c.rt950Group=9;
+  if(i<2)c.rt950Ran=7;
+  if(i===2)c.rt950Nac=0x293;
+  if(i===3)Object.assign(c,{rt950First:1,rt950Base:438000000,rt950Spacing:3});
+ }
+ const image=encode(m),restored=decode(image);
+ assert.deepEqual(restored.channels.slice(0,4).map(c=>c.rt950NativeMode),[11,12,13,14]);
+ assert.equal(restored.vfo[0].rt950NativeMode,11);
+ assert.equal(restored.channels[0].rt950Ran,7);
+ assert.equal(restored.channels[2].rt950Nac,0x293);
+ assert.equal(restored.channels[3].rt950Base,438000000);
+ assert.equal(restored.contacts[3].id,4);
+ assert.ok(restored.channels.slice(0,4).every(c=>c.rxOnly&&c.rt950Group===9));
+ assert.deepEqual(nativeBytes(encode(restored)),nativeBytes(image));
+ const radio=new NativeRadio(),legacy=new Rt950Protocol(radio);
+ await assert.rejects(legacy.plan(image),/update the firmware/);
+ assert.ok(!radio.commands.some(([,op])=>op===OP.BEGIN));
+ const current=new Rt950Protocol(radio,true),prior=await current.read();
+ const result=await current.write(image,prior);
+ await current.verify(image,result.plan);
+ const c=m.channels[0];
+ c.rt950Ran=64;assert.throws(()=>encode(m),/RAN/);c.rt950Ran=0;
+ c.rxOnly=false;assert.throws(()=>encode(m),/RX-only/);c.rxOnly=true;
+ m.channels[3].rt950First=0;assert.throws(()=>encode(m),/Tier III/);
+ mode.set(c,"dmr");assert.equal(mode.get(c),"dmr");assert.equal(find("rt950Ran").show(c),false);
+ if(process.env.RT950_ADV_OUT)writeFileSync(process.env.RT950_ADV_OUT,nativeBytes(image));
+});

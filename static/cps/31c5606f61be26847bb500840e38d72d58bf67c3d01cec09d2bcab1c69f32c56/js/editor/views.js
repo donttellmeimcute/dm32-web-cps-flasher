@@ -70,7 +70,10 @@ const kindText = (id, t) => {
 	const key = `editor.mode_name.${kindRow(id)?.token}`, s = kindRow(id) ? t(key) : key;
 	return s === key ? kindName(id) : s;
 };
+const monitors = {11:"NXDN48 RX",12:"NXDN96 RX",13:"P25T P1/P2 RX",14:"DMR Tier III RX"};
+const monitor = (r) => !r?.kind && r?.mode === "dmr" && Object.hasOwn(monitors, r.rt950NativeMode);
 const modeText = (r, t) => {
+	if (monitor(r)) return monitors[r.rt950NativeMode];
 	const band = listenBand(r.rxHz);
 	if (isLowFm(r)) return "FM";
 	if (r.kind === 5 && [2,3].includes(r.rt950NativeMode)) return r.rt950NativeMode === 2 ? "USB" : "LSB";
@@ -89,11 +92,24 @@ function modeColumn(m, t, features) {
 		options: (r) => {
 			const out = [["fm", "FM"], ["dmr", "DMR"], ...kinds.map((k) => [`k${k.id}`, kindText(k.id, t)])];
 			if (rt950) out.push(["rt-usb", "USB"], ["rt-lsb", "LSB"]);
+			if (rt950 && (features == null || String(features).split(",").includes("RT950_ADV_RX")))
+				for (const [id,label] of Object.entries(monitors)) out.push(["rt-rx"+id,label]);
+			else if (rt950 && monitor(r)) out.push(["rt-rx"+r.rt950NativeMode,monitors[r.rt950NativeMode]]);
 			if (r?.kind && !kinds.some((k) => k.id === r.kind)) out.push([`k${r.kind}`, kindText(r.kind, t)]);
 			return out;
 		},
-		get: (r) => (rt950 && r.kind === 5 && [2,3].includes(r.rt950NativeMode) ? r.rt950NativeMode === 2 ? "rt-usb" : "rt-lsb" : r.kind ? `k${r.kind}` : r.mode),
+		get: (r) => monitor(r) ? "rt-rx"+r.rt950NativeMode : (rt950 && r.kind === 5 && [2,3].includes(r.rt950NativeMode) ? r.rt950NativeMode === 2 ? "rt-usb" : "rt-lsb" : r.kind ? `k${r.kind}` : r.mode),
 		set: (r, v) => {
+			if (rt950 && v.startsWith("rt-rx")) {
+				const id = Number(v.slice(5));
+				if (!Object.hasOwn(monitors,id) || (monitor(r) && r.rt950NativeMode === id)) return;
+				setKind(m, r, 0, "dmr");
+				Object.assign(r, { rt950NativeMode:id, rxOnly:true, power:3, contact:null, rt950Target:null,
+					rt950Inverted:false, rt950Ran:0, rt950Nac:65535, rt950Group:0,
+					rt950Base:0, rt950First:1, rt950Spacing:3 });
+				return;
+			}
+			if (monitor(r)) r.rt950NativeMode = null;
 			if (rt950 && v.startsWith("rt-")) { setKind(m, r, 5); r.rt950NativeMode = v === "rt-usb" ? 2 : 3; return; }
 			if (v === "k5" && rt950) r.rt950NativeMode = 1;
 			if (v === (r.kind ? `k${r.kind}` : r.mode)) return;
@@ -109,13 +125,14 @@ function modeColumn(m, t, features) {
 const kindMod = (r) => (r.kind ? kindRow(r.kind)?.module ?? null : null);
 // A channel of a kind keeps the record's fields its module lists (a talk target, a unit ID); the rest of FM and DMR
 // stays as stored and is not shown
-const recordField = (r, key) => !r.kind || !!kindMod(r)?.recordFields?.includes(key);
+const recordField = (r, key) => monitor(r) ? (r.rt950NativeMode === 14 && key === "colorCode") : !r.kind || !!kindMod(r)?.recordFields?.includes(key);
 // Frequencies of its own: a trunked kind's are its system's
 const ownFreqs = (r) => !r.kind || kindMod(r)?.ownFreqs !== false;
 // Receive only: for a channel of a kind, its tag's transmit allowed turned round (the record is receive only)
-const keyedRxOnly = (r) => kindMod(r)?.rxKeyOnly && (r.params?.aes || r.params?.des || r.params?.adp);
+const keyedRxOnly = (r) => monitor(r) || kindMod(r)?.rxKeyOnly && (r.params?.aes || r.params?.des || r.params?.adp);
 const rxOnlyGet = (r) => isLowFm(r) || (r.kind ? !r.tagTx || Boolean(keyedRxOnly(r)) : r.rxOnly);
 const rxOnlySet = (r, v) => {
+	if (monitor(r)) return;
 	// Column setters return an error string or nothing, never the assigned Boolean: Bulk Edit treats truthy as an error.
 	if (r.kind) r.tagTx = !v && !keyedRxOnly(r);
 	else r.rxOnly = !!v;
@@ -284,7 +301,7 @@ export function columns(table, m, t, { features = null } = {}) {
 			only("dmr", col("contact", "editor.col.contact", "select", pick, { options: () => refOptions(m.contacts, t), format: (v) => refLabel(v, t), sortValue: (r) => refLabel(r.contact, t) })),
 			...(rt950 ? [] : [only("dmr", col("rxList", "editor.col.rx_list", "select", pick, { options: () => refOptions(m.rxLists, t), format: (v) => refLabel(v, t), sortValue: (r) => refLabel(r.rxList, t) }))]),
 			{
-				...col("rxOnly", "editor.col.rx_only", "bool", bool), get: rxOnlyGet, readOnly: isLowFm,
+				...col("rxOnly", "editor.col.rx_only", "bool", bool), get: rxOnlyGet, readOnly: (r) => isLowFm(r) || monitor(r),
 				set: (r, v) => { if (!isLowFm(r)) rxOnlySet(r, v); },
 			},
 			rt950 ? col("allSkip", "editor.rt950.skip", "bool", (r,k,v)=>{r.allSkip=r.zoneSkip=!!v;}) : col("zoneSkip", "editor.col.zone_skip", "bool", bool),
@@ -592,8 +609,23 @@ export function channelForm(m, t, { features = null } = {}) {
 		return f;
 	});
 	native.push({...chk("rt950Busy","editor.rt950.busy"),help:t("editor.rt950.busy_help")},
-		{...chk("rt950Inverted","editor.rt950.inverted"),show:r=>!r.kind&&r.mode==="dmr"},
+		{...chk("rt950Inverted","editor.rt950.inverted"),show:r=>!monitor(r)&&!r.kind&&r.mode==="dmr"},
 		{...txt("rt950SourceCall","editor.rt950.source_call",(r,k,v)=>{const value=String(v).trim().toUpperCase();if(!/^[ -~]{0,10}$/.test(value))return t("editor.err.too_long",{max:10});r[k]=value;}),show:r=>[6,7,9].includes(r.kind),help:t("editor.rt950.source_call_help")});
+	const nx = r => monitor(r) && r.rt950NativeMode <= 12;
+	const t3 = r => monitor(r) && r.rt950NativeMode === 14;
+	const fixed = r => t3(r) && r.rt950Base > 0;
+	native.push(
+		{...txt("rt950Group","editor.rt950.group",int(0,0xffffff)(t)),show:monitor},
+		{...txt("rt950Ran","editor.rt950.ran",int(0,63)(t)),show:nx},
+		{...txt("rt950Nac","editor.rt950.nac",(r,k,v) => {
+			const value = String(v).trim();
+			if (!value) { r[k]=65535; return; }
+			return int(0,4095)(t)(r,k,value);
+		},v=>v===65535?"":String(v)),show:r=>monitor(r)&&r.rt950NativeMode===13},
+		{...txt("rt950Base","editor.rt950.base",int(0,480000000)(t)),show:t3},
+		{...txt("rt950First","editor.rt950.first",int(1,4094)(t)),show:fixed},
+		sel("rt950Spacing","editor.rt950.spacing",()=>[5,6.25,10,12.5,15,20,25,30].map((v,i)=>[i,v+" kHz"]),{show:fixed})
+	);
 	return native;
 }
 
