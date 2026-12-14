@@ -46,6 +46,10 @@ jobs:
         with:
           name: sdr-brown-ios-engine-diagnostics
           path: |
+            build-sdr-ios/vcpkg-manifest-install.log
+            vcpkg/buildtrees/*/*-out.log
+            vcpkg/buildtrees/*/*-err.log
+            vcpkg/buildtrees/*/config-*.log
             build-sdr-ios/CMakeCache.txt
             build-sdr-ios/CMakeFiles/CMakeConfigureLog.yaml
             build-sdr-ios/ios_brown_bridge/brown_neo_link_smoke

@@ -5,7 +5,13 @@
   "dependencies": [
     "mbe-neo",
     "openssl",
-    "libsndfile",
+    {
+      "name": "libsndfile",
+      "default-features": false,
+      "features": [
+        "external-libs"
+      ]
+    },
     "codec2",
     "expat",
     "curl"
