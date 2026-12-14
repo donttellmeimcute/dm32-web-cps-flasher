@@ -19,6 +19,7 @@ PHASE2_NOTE = " The P25 Phase 2 preset adds experimental TDMA reception on P25T 
 # These tests need the site's flasher, board catalogs and installed editor digest.
 # Run them on the assembled site before the sync job can commit it.
 SITE_ONLY_TESTS = (
+    "satellite-sync.test.mjs", "custom-modes.test.mjs",
     "phase2-flasher.test.mjs", "backup-and-cable.test.mjs",
     "backup-recovery.test.mjs", "loader-entry.test.mjs",
 )
