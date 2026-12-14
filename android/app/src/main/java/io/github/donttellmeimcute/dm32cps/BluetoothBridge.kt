@@ -179,8 +179,9 @@ class BluetoothBridge(private val activity: Activity, web: WebView) {
     private fun startScan() {
         try {
             val id = scanCall ?: return
-            check(adapter?.isEnabled == true) { "Enable Bluetooth in Android settings." }
-            val ble = adapter.bluetoothLeScanner ?: error("Bluetooth LE scanning is unavailable.")
+            val bt = adapter ?: error("This device does not have Bluetooth.")
+            check(bt.isEnabled) { "Enable Bluetooth in Android settings." }
+            val ble = bt.bluetoothLeScanner ?: error("Bluetooth LE scanning is unavailable.")
             scanner = ble
             devices.clear()
             val listener = object : ScanCallback() {
