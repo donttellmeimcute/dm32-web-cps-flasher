@@ -83,9 +83,9 @@ function toneIndex(value) {
 	return t && i >= 0 ? [i,0xff,0] : null;
 }
 
-export function hasAdvancedRx(b) {
+export function hasAdvancedRx(b,txOnly=false) {
 	for (let a = RT950.header; a < RT950.zoneOffset; a += RT950.record)
-		if ((b[a] & 1) && b[a+1] >= 11) return true;
+		if ((b[a] & 1) && b[a+1] >= 11 && (!txOnly || !(b[a] & 2))) return true;
 	return false;
 }
 
@@ -107,10 +107,16 @@ function readChannel(b, a, number, contacts) {
 		colorCode:b[a+24],timeslot:b[a+25],rt950Busy:!!(b[a]&16),rt950Inverted:mode===6,
 		rt950SourceCall:text(b,a+36,10),rt950NativeMode:mode});
 	if (mode >= 11) {
-		if (!(b[a] & 2) || (b[a] & 4)) throw new Error("RT-950 Pro: invalid monitor permissions.");
+		if (b[a] & 4) throw new Error("RT-950 Pro: invalid monitor permissions.");
 		c.rt950Group = u32(b,a+16);
 		if (mode <= 12) c.rt950Ran = b[a+91];
-		if (mode === 13) c.rt950Nac = u16(b,a+22);
+		if (mode === 13) {
+			c.rt950Nac = u16(b,a+22);
+			c.rt950TxNac = u16(b,a+20);
+			c.rt950Wacn = u32(b,a+92) >>> 12;
+			c.rt950Sysid = u32(b,a+92) & 4095;
+		}
+		if (mode === 14) c.rt950Syscode = u32(b,a+92);
 		if (mode === 14) {
 			c.rt950Base = u32(b,a+120);
 			c.rt950First = u16(b,a+124);
@@ -191,10 +197,23 @@ export function rt950Problems(m) {
 		const label=c.number?`Channel ${c.number}`:"VFO",mode=nativeMode(c),tx=c.kind?c.tagTx!==false:!c.rxOnly,p=c.params||{};
 		if(!ascii(c.name||"",16))bad("channels",c,"name",`${label}: name must be at most 16 printable ASCII characters.`);
 		if(mode>=11) {
-			if (!integer(mode,11,14) || tx || c.contact || c.rt950Target)
-				bad("channels",c,"mode",label + " requires an RX-only monitor without a TX contact.");
+			if (!integer(mode,11,14) || c.contact || c.rt950Target)
+				bad("channels",c,"mode",label + " requires a group ID in place of a contact.");
 			if (!integer(c.rt950Group ?? 0, 0, mode===14 ? 0xffffff : 0xffff))
-				bad("channels",c,"rt950Group",label + " has an invalid monitor group.");
+				bad("channels",c,"rt950Group",label + " has an invalid talkgroup.");
+			if (tx) {
+				if (!integer(c.dmrId,1,mode<=12 ? 0xffef : mode===14 ? 0xfffdff : 0xfffffe) ||
+					!integer(c.rt950Group,1,mode===14 ? 0xfffdff : 0xffff))
+					bad("channels",c,"dmrId",label + " needs an explicit unit ID and group for TX. Otherwise keep RX-only.");
+				if (c.txHz % 10 || (mode>=13 && c.txHz===c.rxHz))
+					bad("channels",c,"txHz",label + " needs a 10 Hz step and trunking requires a separate control uplink.");
+				if (mode===13 && (!integer(c.rt950Wacn,1,0xfffff) || (c.rt950Wacn>>>8)===0xbee ||
+					!integer(c.rt950Sysid,1,0xfff) || c.rt950Sysid===10 ||
+					![c.rt950Nac,c.rt950TxNac].every(n=>integer(n,0,4095)&&![0xf7e,0xf7f].includes(n))))
+					bad("channels",c,"rt950Wacn",label + " needs a TX-capable P25 WACN, system ID and exact RX and TX NAC.");
+				if (mode===14 && (!integer(c.rt950Syscode,1,65535) || !(c.rt950Syscode&3) || !c.rt950Base))
+					bad("channels",c,"rt950Syscode",label + " needs a Tier III system code including PAR and a fixed mobile TX base.");
+			}
 			if (mode<=12 && !integer(c.rt950Ran ?? 0,0,63))
 				bad("channels",c,"rt950Ran",label + " needs an NXDN RAN from 0 to 63.");
 			if (mode===13 && (c.rt950Nac ?? 0xffff)!==0xffff && !integer(c.rt950Nac,0,4095))
@@ -202,7 +221,7 @@ export function rt950Problems(m) {
 			if (mode===14 && (c.rt950Base ?? 0)!==0 &&
 				(!integer(c.rt950Base,136000000,480000000) || !rfBand(c.rt950Base) || c.rt950Base%10 ||
 				!integer(c.rt950First,1,4094) || !integer(c.rt950Spacing,0,7)))
-				bad("channels",c,"rt950Base",label + " needs a valid Tier III RX base, first channel and spacing.");
+				bad("channels",c,"rt950Base",label + " needs a valid Tier III base, first channel and spacing.");
 			if (c.rxHz % 10) bad("channels",c,"rxHz",label + " needs a 10 Hz tuning step.");
 		}
 		if(mode==null)bad("channels",c,"mode",`${label}: this digital mode is not supported by RT-950 Pro.`);
@@ -210,7 +229,7 @@ export function rt950Problems(m) {
 		if(!analogRx(c.rxHz)||((mode>=4)&&!rfBand(c.rxHz)))bad("channels",c,"rxHz",`${label}: RX must be within 136–174, 220–260, 300–390 or 400–520 MHz; digital RX uses 136–174 or 400–480 MHz.`);
 		if(tx&&(!rfBand(c.txHz)||rfBand(c.txHz)!==rfBand(c.rxHz)))bad("channels",c,"txHz",`${label}: TX and RX must be in the same supported VHF/UHF band.`);
 		if(tx&&mode>=1&&mode<=3)bad("channels",c,"rxOnly",`${label}: AM/SSB are receive-only.`);
-		if(tx&&mode>=4&&mode!==5&&mode!==6&&c.txHz!==c.rxHz)bad("channels",c,"txHz",`${label}: this digital mode currently requires simplex operation.`);
+		if(tx&&mode>=4&&mode<11&&mode!==5&&mode!==6&&c.txHz!==c.rxHz)bad("channels",c,"txHz",`${label}: this digital mode currently requires simplex operation.`);
 		if(![0,1,3,6,9,10].includes(c.power))bad("channels",c,"power",`${label}: select Low, Mid or High power.`);
 		if(mode>=4&&tx&&c.power>=6)bad("channels",c,"power",`${label}: digital TX currently uses calibrated LOW power only.`);
 		if(![12.5,25].includes(c.bw))bad("channels",c,"bw",`${label}: bandwidth must be 12.5 or 25 kHz.`);
@@ -274,7 +293,12 @@ function writeChannel(b,a,c,m){
 	put16(b,a+20,p.txNac??0x293);put16(b,a+22,[0xf7e,0xf7f].includes(p.rxNac)?0xffff:p.rxNac??0xffff);
 	if (mode >= 11) put32(b,a+16,c.rt950Group ?? 0);
 	if (mode === 11 || mode === 12) b[a+91] = c.rt950Ran ?? 0;
-	if (mode === 13) put16(b,a+22,c.rt950Nac ?? 0xffff);
+	if (mode === 13) {
+		put16(b,a+22,c.rt950Nac ?? 0xffff);
+		put16(b,a+20,c.rt950TxNac ?? 0x293);
+		put32(b,a+92,((c.rt950Wacn ?? 0)<<12) | (c.rt950Sysid ?? 0));
+	}
+	if (mode === 14) put32(b,a+92,c.rt950Syscode ?? 0);
 	if (mode === 14) {
 		put32(b,a+120,c.rt950Base ?? 0);
 		put16(b,a+124,c.rt950First ?? 1);

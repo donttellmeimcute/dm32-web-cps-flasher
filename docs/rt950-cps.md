@@ -33,32 +33,54 @@ BTF; this editor only transfers configuration.
 | VFO | A/B/C frequencies, native mode, TX/RX-only, startup memory assignment |
 | Analog | FM RX/TX; AM/USB/LSB receive-only |
 | Digital | M17, DMR, inverted DMR, P25 conventional, YSF DN, D-STAR, YSF VW |
-| Digital monitors | NXDN48, NXDN96, P25T (Phase 1/2), DMR Tier III |
+| Experimental digital modes | NXDN48, NXDN96, P25T (Phase 1/2), DMR Tier III |
 | Identity | DMR ID; P25 unit ID (0 uses DMR ID); per-mode callsigns and channel source overrides |
 | Digital access | DMR CC/slot, P25 RX/TX NAC, YSF RX/TX DG-ID, M17 CAN/destination |
 | Analog access | Supported CTCSS/DCS tones; native squelch 0–9; busy-channel lockout |
 | Transmission | Global enable, channel RX-only, calibrated LOW digital power, 60-second digital timeout |
 
-Digital RX/TX is limited to 136–174 or 400–480 MHz. Digital split channels must remain in one band, and only
-DMR implements repeater TX. M17/P25/YSF/D-STAR TX is simplex. Analog RX uses the firmware's 136–174, 220–260,
+Digital RX/TX is limited to 136–174 or 400–480 MHz. Use same-band pairs for DMR, NXDN and trunked access.
+M17, conventional P25, YSF and D-STAR TX are simplex. Analog RX uses the firmware's 136–174, 220–260,
 300–390 and 400–520 MHz ranges; TX validation uses the supported VHF/UHF ranges. DCS currently requires the
 same RX/TX code and polarity because the native runtime shares that hardware setting.
 
-Select **NXDN48 RX**, **NXDN96 RX**, **P25T P1/P2 RX** or **DMR Tier III RX**
-in the channel form. These choices require `RT950_ADV_RX` on a connected device.
-The editor can also prepare files offline. A write to an older radio is
-blocked before a native transfer starts.
+### NXDN and authorized trunking
 
-- Enter the conventional frequency for NXDN and the control frequency for P25T or Tier III.
-- RX group 0 accepts all groups. NXDN RAN 0 accepts all RANs. A blank P25T NAC accepts any NAC.
-- For Tier III, set the control color code. Use base 0 for broadcast channel definitions.
-  If the system uses a fixed plan, enter the receive frequency in Hz of the first
-  logical channel, its channel number and the carrier spacing.
-- The monitor follows clear group calls. The grant selects the voice frequency and
-  slot. PTT, registration, affiliation and private calls are unavailable in these modes.
+Select **NXDN48**, **NXDN96**, **P25T P1/P2** or **DMR Tier III**. The
+editor defaults these channels to **RX only**. A connected radio must
+advertise `RT950_ADV_RX` for monitoring and `RT950_ADV_TX` to enable TX.
+Older firmware is rejected before a write starts. The same checks apply to
+codeplugs prepared offline. Back up the existing codeplug before editing.
+
+Group 0 listens to all groups. RAN 0 accepts all RANs in NXDN. A blank P25
+receive NAC accepts any NAC. In receive-only Tier III, use base 0 for
+broadcast channel definitions or the first logical channel's RX frequency
+in Hz for a fixed plan.
+
+**Enabling trunked TX allows automatic registration as soon as the channel
+is selected.** Use only an authorized test system. Enter the assigned unit
+ID and a nonzero group on the channel itself. Select Low power, enable global
+transmit permission and clear **RX only**. The editor accepts decimal values.
+
+- For NXDN, enter the voice RX/TX frequencies and RAN. TX uses clear EHR group voice.
+- For P25T, set the control downlink and uplink, WACN, system ID and exact RX and TX NACs.
+  Wait for **P25 ready** after registration and affiliation. PTT requests a group grant.
+  Phase 1 supports clear group TX. Phase 2 remains receive-only.
+- For Tier III, set the control downlink and uplink, color code and full system
+  code including PAR. Set the fixed plan's first logical channel, **mobile TX**
+  base frequency in Hz and spacing. The firmware derives the duplex split from
+  the control pair. Recheck the base when changing a listening channel to active
+  access. Wait for **T3 ready**. Access requires aligned slots and a site that
+  does not require a subscriber authentication key.
+
+Keep PTT held while requesting the channel. Releasing it cancels the local
+request. A missing, late or denied grant cannot key group voice. The mode
+has no direct fallback. Test results cover synthetic networks and ARM emulation.
+See the [firmware PR](https://github.com/donttellmeimcute/RT-950-Pro-Web-Flasher/pull/1)
+for the OP25 credits, source and bench-test limitations.
 
 Conventional DMR RX remains monitor-oriented. A contact chooses the TX destination; it does not implement received talkgroup
-address filtering. P25 RX NAC and YSF RX DG-ID filtering are available. RX group lists, encryption, active trunk access,
+address filtering. P25 RX NAC and YSF RX DG-ID filtering are available. RX group lists, encryption, private trunked calls,
 APRS, downloadable DMR ID databases, MDC signaling and routed D-STAR calls are rejected. The UI hides unsupported
 options in a native RT-950 file; imported unsupported data produces explicit validation errors.
 
@@ -72,9 +94,11 @@ The wire snapshot is `RT95CP01`, version 1, exactly 129280 bytes, little endian.
 990 channel records of 128 bytes, three VFO records of 128 bytes, and ten zone records of 192 bytes. The native
 firmware header `include/app/rt950_config.h` is the authoritative ABI. Contacts occupy bytes 96–119 of each channel record independently of whether a channel
 exists. RX DG-ID occupies byte 90 and P25 global unit ID occupies header bytes 84–87.
-Native modes 11–14 require the RX-only flag. The group filter uses bytes 16–19.
-NXDN48/96 use byte 91 for RAN and P25T uses bytes 22–23 for RX NAC. Tier III
-uses bytes 120–123 for RX base Hz, 124–125 for the first channel and 126 for
+Native modes 11–14 use the RX-only flag as the access gate. Bytes 12–15 hold the explicit unit ID and 16–19 the group.
+NXDN48/96 use byte 91 for RAN. P25T uses bytes 20–21 for TX NAC and 22–23 for RX NAC.
+Bytes 92–95 store the P25 WACN in the upper 20 bits and system ID in the lower
+12, or the 16-bit Tier III code with zero upper bits. Tier III
+uses bytes 120–123 for the base frequency in Hz, 124–125 for the first channel and 126 for
 the spacing index (5, 6.25, 10, 12.5, 15, 20, 25 or 30 kHz).
 
 The browser's `.bin` combines its standard editor image prefix with the complete native snapshot. Only native

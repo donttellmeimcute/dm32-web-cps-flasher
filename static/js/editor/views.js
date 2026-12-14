@@ -70,7 +70,8 @@ const kindText = (id, t) => {
 	const key = `editor.mode_name.${kindRow(id)?.token}`, s = kindRow(id) ? t(key) : key;
 	return s === key ? kindName(id) : s;
 };
-const monitors = {11:"NXDN48 RX",12:"NXDN96 RX",13:"P25T P1/P2 RX",14:"DMR Tier III RX"};
+const monitors = {11:"NXDN48",12:"NXDN96",13:"P25T P1/P2",14:"DMR Tier III"};
+const advancedTx = features => features == null || String(features).split(",").includes("RT950_ADV_TX");
 const monitor = (r) => !r?.kind && r?.mode === "dmr" && Object.hasOwn(monitors, r.rt950NativeMode);
 const modeText = (r, t) => {
 	if (monitor(r)) return monitors[r.rt950NativeMode];
@@ -105,11 +106,12 @@ function modeColumn(m, t, features) {
 				if (!Object.hasOwn(monitors,id) || (monitor(r) && r.rt950NativeMode === id)) return;
 				setKind(m, r, 0, "dmr");
 				Object.assign(r, { rt950NativeMode:id, rxOnly:true, power:3, contact:null, rt950Target:null,
-					rt950Inverted:false, rt950Ran:0, rt950Nac:65535, rt950Group:0,
+					rt950Inverted:false, rt950Ran:0, rt950Nac:65535, rt950Group:0, dmrId:0,
+					rt950TxNac:0x293, rt950Wacn:0, rt950Sysid:0, rt950Syscode:0,
 					rt950Base:0, rt950First:1, rt950Spacing:3 });
 				return;
 			}
-			if (monitor(r)) r.rt950NativeMode = null;
+			if (monitor(r)) Object.assign(r,{rt950NativeMode:null,dmrId:0,rxOnly:true});
 			if (rt950 && v.startsWith("rt-")) { setKind(m, r, 5); r.rt950NativeMode = v === "rt-usb" ? 2 : 3; return; }
 			if (v === "k5" && rt950) r.rt950NativeMode = 1;
 			if (v === (r.kind ? `k${r.kind}` : r.mode)) return;
@@ -125,14 +127,14 @@ function modeColumn(m, t, features) {
 const kindMod = (r) => (r.kind ? kindRow(r.kind)?.module ?? null : null);
 // A channel of a kind keeps the record's fields its module lists (a talk target, a unit ID); the rest of FM and DMR
 // stays as stored and is not shown
-const recordField = (r, key) => monitor(r) ? (r.rt950NativeMode === 14 && key === "colorCode") : !r.kind || !!kindMod(r)?.recordFields?.includes(key);
+const recordField = (r, key) => monitor(r) ? (key === "dmrId" || (r.rt950NativeMode === 14 && key === "colorCode")) : !r.kind || !!kindMod(r)?.recordFields?.includes(key);
 // Frequencies of its own: a trunked kind's are its system's
 const ownFreqs = (r) => !r.kind || kindMod(r)?.ownFreqs !== false;
 // Receive only: for a channel of a kind, its tag's transmit allowed turned round (the record is receive only)
-const keyedRxOnly = (r) => monitor(r) || kindMod(r)?.rxKeyOnly && (r.params?.aes || r.params?.des);
+const keyedRxOnly = (r) => kindMod(r)?.rxKeyOnly && (r.params?.aes || r.params?.des);
 const rxOnlyGet = (r) => isLowFm(r) || (r.kind ? !r.tagTx || Boolean(keyedRxOnly(r)) : r.rxOnly);
-const rxOnlySet = (r, v) => {
-	if (monitor(r)) return;
+const rxOnlySet = (r, v, features) => {
+	if (monitor(r) && !advancedTx(features)) return;
 	// Column setters return an error string or nothing, never the assigned Boolean: Bulk Edit treats truthy as an error.
 	if (r.kind) r.tagTx = !v && !keyedRxOnly(r);
 	else r.rxOnly = !!v;
@@ -273,8 +275,8 @@ export function columns(table, m, t, { features = null } = {}) {
 			only("dmr", col("contact", "editor.col.contact", "select", pick, { options: () => refOptions(m.contacts, t), format: (v) => refLabel(v, t), sortValue: (r) => refLabel(r.contact, t) })),
 			...(rt950 ? [] : [only("dmr", col("rxList", "editor.col.rx_list", "select", pick, { options: () => refOptions(m.rxLists, t), format: (v) => refLabel(v, t), sortValue: (r) => refLabel(r.rxList, t) }))]),
 			{
-				...col("rxOnly", "editor.col.rx_only", "bool", bool), get: rxOnlyGet, readOnly: (r) => isLowFm(r) || monitor(r),
-				set: (r, v) => { if (!isLowFm(r)) rxOnlySet(r, v); },
+				...col("rxOnly", "editor.col.rx_only", "bool", bool), get: rxOnlyGet, readOnly: (r) => isLowFm(r) || (monitor(r) && !advancedTx(features)),
+				set: (r, v) => { if (!isLowFm(r)) rxOnlySet(r, v, features); },
 			},
 			rt950 ? col("allSkip", "editor.rt950.skip", "bool", (r,k,v)=>{r.allSkip=r.zoneSkip=!!v;}) : col("zoneSkip", "editor.col.zone_skip", "bool", bool),
 		];
@@ -489,7 +491,7 @@ export function channelForm(m, t, { features = null } = {}) {
 		} },
 		txt("tot", "editor.col.tot", tot(t), (v) => (v ? String(v) : t("editor.tot.default"))),
 		// a receive-only band makes the channel RX only on save (rxFreq): the box shows it as the RX frequency is typed
-		{ ...chk("rxOnly", "editor.col.rx_only"), implied: rt950 ? () => false : listening, disabled: (r) => keyedRxOnly(r), get: rxOnlyGet, set: rxOnlySet },
+		{ ...chk("rxOnly", "editor.col.rx_only"), implied: rt950 ? () => false : listening, disabled: (r) => keyedRxOnly(r) || (monitor(r) && !advancedTx(features)), get: rxOnlyGet, set: (r,v) => rxOnlySet(r,v,features) },
 		{ group: t("editor.form.mode_params"), show: (r, value) => !!r.kind && !typingLowFm(r, value) },
 		...kindFields.map((f) => ({ ...f, show: (r, value) => !typingLowFm(r, value) && f.show(r) })),
 		fm({ group: t("editor.form.analog") }),
@@ -568,6 +570,7 @@ export function channelForm(m, t, { features = null } = {}) {
 		if(f.key === "squelch") return {...f, options:()=>Array.from({length:10},(_,n)=>[n,String(n)]), get:r=>r.squelch||0, set:(r,n)=>{r.squelch=n;}};
 		if(f.key === "allSkip") return {...f,label:t("editor.rt950.skip"),set:(r,v)=>{r.allSkip=r.zoneSkip=!!v;}};
 		if(f.key === "band") return {...f,text:()=>""};
+		if(f.key === "dmrId") return {...f,label:t("editor.rt950.unit")};
 		return f;
 	});
 	native.push({...chk("rt950Busy","editor.rt950.busy"),help:t("editor.rt950.busy_help")},
@@ -575,8 +578,13 @@ export function channelForm(m, t, { features = null } = {}) {
 		{...txt("rt950SourceCall","editor.rt950.source_call",(r,k,v)=>{const value=String(v).trim().toUpperCase();if(!/^[ -~]{0,10}$/.test(value))return t("editor.err.too_long",{max:10});r[k]=value;}),show:r=>[6,7,9].includes(r.kind),help:t("editor.rt950.source_call_help")});
 	const nx = r => monitor(r) && r.rt950NativeMode <= 12;
 	const t3 = r => monitor(r) && r.rt950NativeMode === 14;
+	const p25 = r => monitor(r) && r.rt950NativeMode === 13;
 	const fixed = r => t3(r) && r.rt950Base > 0;
 	native.push(
+		{...txt("rt950Wacn","editor.rt950.wacn",int(0,0xfffff)(t)),show:p25,help:t("editor.rt950.access")},
+		{...txt("rt950Sysid","editor.rt950.sysid",int(0,4095)(t)),show:p25},
+		{...txt("rt950TxNac","editor.rt950.txnac",int(0,4095)(t)),show:p25},
+		{...txt("rt950Syscode","editor.rt950.syscode",int(0,65535)(t)),show:t3,help:t("editor.rt950.access")},
 		{...txt("rt950Group","editor.rt950.group",int(0,0xffffff)(t)),show:monitor},
 		{...txt("rt950Ran","editor.rt950.ran",int(0,63)(t)),show:nx},
 		{...txt("rt950Nac","editor.rt950.nac",(r,k,v) => {

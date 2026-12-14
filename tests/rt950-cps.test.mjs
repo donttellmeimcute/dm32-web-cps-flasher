@@ -236,3 +236,41 @@ test("RT950 monitors are RX-only, survive edits and require a capable radio",asy
  mode.set(c,"dmr");assert.equal(mode.get(c),"dmr");assert.equal(find("rt950Ran").show(c),false);
  if(process.env.RT950_ADV_OUT)writeFileSync(process.env.RT950_ADV_OUT,nativeBytes(image));
 });
+
+test("Advanced TX is opt-in, pins site and identity, and is blocked before BEGIN on RX-only images",async()=>{
+ const m=populated(), features=FEATURES+",RT950_ADV_RX,RT950_ADV_TX";
+ const fields=channelForm(m,x=>x,{features}),find=k=>fields.find(f=>f.key===k);
+ for(const [i,c] of m.channels.slice(0,4).entries()){
+  find("mode").set(c,"rt-rx"+(11+i));
+  assert.equal(c.rxOnly,true);
+  assert.ok(find("dmrId").show(c));
+  assert.ok(!find("rxOnly").disabled(c));
+  find("rxOnly").set(c,false);
+  assert.equal(c.rxOnly,false);
+  Object.assign(c,{rxHz:438000000,txHz:433000000,dmrId:123,rt950Group:9});
+  if(i<2)c.rt950Ran=7;
+  if(i===2)Object.assign(c,{rt950Wacn:0xa4c21,rt950Sysid:0x123,rt950Nac:0x293,rt950TxNac:0x294});
+  if(i===3)Object.assign(c,{rt950Syscode:0xb003,rt950Base:433000000,rt950First:1,rt950Spacing:3});
+ }
+ const image=encode(m),restored=decode(image);
+ assert.ok(restored.channels.slice(0,4).every(c=>!c.rxOnly&&c.dmrId===123&&c.rt950Group===9));
+ assert.equal(restored.channels[2].rt950Wacn,0xa4c21);
+ assert.equal(restored.channels[2].rt950Sysid,0x123);
+ assert.equal(restored.channels[2].rt950TxNac,0x294);
+ assert.equal(restored.channels[3].rt950Syscode,0xb003);
+ assert.deepEqual(nativeBytes(encode(restored)),nativeBytes(image));
+ const radio=new NativeRadio();
+ await assert.rejects(new Rt950Protocol(radio,true,false).plan(image),/update the firmware/);
+ assert.ok(!radio.commands.some(([,op])=>op===OP.BEGIN));
+ const current=new Rt950Protocol(radio,true,true), prior=await current.read();
+ const result=await current.write(image,prior);
+ await current.verify(image,result.plan);
+ for(const [i,key,value,re] of [[0,"dmrId",0,/unit ID/],[1,"dmrId",0xfff0,/unit ID/],
+    [2,"rt950Wacn",0xbee00,/WACN/],[2,"rt950Nac",0xf7e,/NAC/],
+    [3,"rt950Syscode",0,/system code/],[3,"rt950Base",0,/base/],[3,"txHz",438000000,/uplink/]]){
+  const c=m.channels[i],old=c[key];c[key]=value;
+  assert.throws(()=>encode(m),re);
+  c[key]=old;
+ }
+ if(process.env.RT950_TX_OUT)writeFileSync(process.env.RT950_TX_OUT,nativeBytes(image));
+});
