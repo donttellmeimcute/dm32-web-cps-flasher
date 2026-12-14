@@ -14,7 +14,7 @@ import { isRt950Image, keepRt950Identity } from "./rt950-format.js";
 // sectors: a sector the codeplug shares with the radio's own settings (0x6000) keeps them.
 
 import { CodeplugImage, EDITOR_REGIONS, IDDB_HEADER, CODEPLUG_SPAN } from "./image.js";
-import { KV_ADDR, kvTail, kvUpload, decodeArea } from "./kv.js";
+import { KV_ADDR, kvTail, kvUpload, kvSector, kvEnd, decodeArea } from "./kv.js";
 import { readHeader, extent, AREA1, AREA1_SIZE, AREA2 } from "./iddb.js";
 import { GENERAL, BOOT_TEXT } from "./records.js";
 import { Link, probe, whyNoAnswer } from "../flasher/link.js";
@@ -23,7 +23,7 @@ import { encodeBlock } from "../flasher/lz4.js";
 import { FastLink, FastError, BLOCK, REASON } from "./fastlink.js";
 import { note } from "../diag.js";
 
-import { BOOT_COLOR_AREA } from "./bootimage.js";
+import { BOOT_COLOR_AREA, hasColorHeader } from "./bootimage.js";
 
 export class TransportError extends Error {
 	constructor(code, params = {}) {
@@ -261,7 +261,7 @@ export class CpsSerial {
 		const offset = kvTail(img.bytes);
 		if (offset) {
 			if (!this.fast?.kvTags || this.fl?.readPin) throw new Error("RFKV continuation needs compatible firmware and full access");
-			await this.fastBlocks(img, [[offset, offset + BLOCK]], { signal, cache });
+			await this.fastBlocks(img, [[offset, kvEnd(offset)]], { signal, cache });
 			if (decodeArea(img.bytes).state !== "valid") throw new Error("Damaged RFKV continuation");
 		}
 		return img;
@@ -511,15 +511,18 @@ export class CpsSerial {
 
 	async fastPlan(want, have, { iddb = false } = {}) {
 		const cp = writeRanges(this.regions), db = iddb ? iddbRanges(want) : [];
-		const tail = await kvUpload(want.bytes, a => this.fl.read(a));
-		if (tail) cp.push([tail, tail + BLOCK]);
+		const hasSplash = this.colorSplash ? async () => hasColorHeader(await this.fl.read(BOOT_COLOR_AREA[0])) : null;
+		const { tail, old } = await kvUpload(want.bytes, a => this.fl.read(a), this.fast.kvSplash, hasSplash);
+		if (tail && tail !== old) cp.push([tail, kvEnd(tail)]);
 		want.ensure(Math.max(...[...cp, ...db].map(([, b]) => b)));
 		const sums = await this.fastSums(blocksOf([...cp, ...db]).map(([a]) => a));
 		const codeplug = await this.fastChanged(want, have, cp, sums);
 		if (tail || kvTail(have?.bytes)) {
 			// Program the unused tag page first. Commit the root last. A
 			// refused block must abort this session without a legacy retry.
-			const priority = a => a === KV_ADDR ? 2 : a === tail ? 0 : 1;
+			// When the old tag page shares the logo block, release it before changing the logo.
+			const previous = kvSector(tail ? old : kvTail(have?.bytes));
+			const priority = a => a === previous ? 3 : a === KV_ADDR ? 2 : a === kvSector(tail) ? 0 : 1;
 			codeplug.sort(([a], [b]) => priority(a) - priority(b));
 		}
 		const ids = iddb ? await this.fastChanged(want, have, db, sums) : [];

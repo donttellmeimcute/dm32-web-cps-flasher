@@ -99,7 +99,7 @@ export class FastLink {
 		}
 		if (d.length < 26 || d[0] !== 1) return null;
 		this.limits = {
-			version: d[0], kvTags: !!(d[1] & 4), staging: !!(d[1] & 1), writable: !!(d[1] & 2), block: u16le(d, 2), sums: d[4], data: d[5],
+			version: d[0], kvTags: !!(d[1] & 4), kvSplash: !!(d[1] & 8), staging: !!(d[1] & 1), writable: !!(d[1] & 2), block: u16le(d, 2), sums: d[4], data: d[5],
 			read: u16le(d, 6), eeSize: u32le(d, 8), flashStart: u32le(d, 12), end: u32le(d, 16), base: u32le(d, 20),
 			stageMax: u16le(d, 24),
 		};

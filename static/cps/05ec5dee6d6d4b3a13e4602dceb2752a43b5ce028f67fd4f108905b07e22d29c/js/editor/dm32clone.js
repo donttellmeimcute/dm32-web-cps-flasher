@@ -2,7 +2,7 @@
 import { parseKv } from "../flasher/link.js";
 import { zip, unzip } from "../flasher/zip.js";
 import { CodeplugImage, EDITOR_REGIONS, CODEPLUG_SPAN } from "../codeplug/image.js";
-import { decodeArea, kvTail, putArea, KV_SIZE, KV_ADDR } from "../codeplug/kv.js";
+import { decodeArea, kvEnd, kvTail, putArea, KV_SIZE, KV_ADDR } from "../codeplug/kv.js";
 import { withoutSecrets } from "../codeplug/channelmodes.js";
 
 const format = "dm32-portable/1";
@@ -63,7 +63,7 @@ function portable(bytes) {
 	const result = CodeplugImage.blank();
 	for (const [a,b] of EDITOR_REGIONS) result.bytes.set(bytes.subarray(a,b), a);
 	const offset = kvTail(bytes);
-	if (offset) result.bytes.set(bytes.subarray(offset, offset + KV_SIZE), offset);
+	if (offset) result.bytes.set(bytes.subarray(offset, kvEnd(offset)), offset);
 	const area = decodeArea(result.bytes);
 	if (area.state !== "empty" && area.state !== "valid")
 		throw new Error("Cannot verify the settings in this codeplug");
@@ -72,7 +72,7 @@ function portable(bytes) {
 		// Copy only live settings. Spare bytes can retain values from an older sector.
 		const entries = decodeArea(result.bytes).entries;
 		result.bytes.fill(0xFF, KV_ADDR, KV_ADDR + KV_SIZE);
-		if (offset) result.bytes.fill(0xFF, offset, offset + KV_SIZE);
+		if (offset) result.bytes.fill(0xFF, offset, kvEnd(offset));
 		putArea(result.bytes, entries);
 	}
 	return result;
