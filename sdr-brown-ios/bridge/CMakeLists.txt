@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+find_package(Threads REQUIRED)
+add_library(brown_neo_bridge STATIC brown_neo_bridge.cpp)
+target_compile_features(brown_neo_bridge PRIVATE cxx_std_17)
+target_include_directories(brown_neo_bridge PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" PRIVATE "${PROJECT_SOURCE_DIR}/include" ${_PUBLIC_INCLUDES})
+target_link_libraries(brown_neo_bridge PUBLIC dsd-neo_engine dsd-neo_feature_rtlsdr dsd-neo_feature_codec2 ${LIBS} Threads::Threads)
+add_executable(brown_neo_link_smoke link_smoke.cpp)
+target_compile_features(brown_neo_link_smoke PRIVATE cxx_std_17)
+target_include_directories(brown_neo_link_smoke PRIVATE "${BROWN_CORE_ROOT}")
+target_link_libraries(brown_neo_link_smoke PRIVATE brown_neo_bridge)

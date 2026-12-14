@@ -1,0 +1,53 @@
+name: SDR Brown iOS - native decoder
+on:
+  push:
+    branches: [sdr-brown-ios]
+    paths:
+      - 'sdr-brown-ios/**'
+      - '.github/workflows/sdr-brown-ios.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sdr-brown-ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  engine:
+    if: github.ref == 'refs/heads/sdr-brown-ios'
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: arancormonk/dsd-neo
+          ref: 5ccf6402ba1176d7568f6bf01f2e812c9c49bd5e
+          path: upstream-neo
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: sannysanoff/SDRPlusPlusBrown
+          ref: c4535db9403c85e0088496f609ed04aa1fba6feb
+          path: upstream-brown
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: microsoft/vcpkg
+          ref: 9eec002df1cd109f8f104cd966a763daf9751489
+          path: vcpkg
+          persist-credentials: false
+      - name: Build native iPhone engine and verify link
+        shell: bash
+        run: bash sdr-brown-ios/ci/build-engine.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sdr-brown-ios-engine-diagnostics
+          path: |
+            build-sdr-ios/CMakeCache.txt
+            build-sdr-ios/CMakeFiles/CMakeConfigureLog.yaml
+            build-sdr-ios/ios_brown_bridge/brown_neo_link_smoke
+            build-sdr-ios/ios_brown_bridge/libbrown_neo_bridge.a
+          if-no-files-found: warn
