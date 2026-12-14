@@ -7,7 +7,7 @@ plugins {
 // (assets/site/...) on every build, so the app and the site never drift apart
 val siteAssets = tasks.register<Sync>("siteAssets") {
     from(rootProject.projectDir.parentFile) {
-        exclude("android/**", "generator/**", ".git/**", ".nojekyll", "tools/**")
+        exclude("android/**", "ios/**", ".github/**", "generator/**", ".git/**", ".nojekyll", "tools/**")
         into("site")
     }
     into(layout.buildDirectory.dir("siteAssets"))
@@ -21,8 +21,8 @@ android {
         applicationId = "io.github.donttellmeimcute.dm32cps"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.2.0"
+        versionCode = 4
+        versionName = "0.3.0"
         testInstrumentationRunner = "io.github.donttellmeimcute.dm32cps.WindowInsetsTest"
     }
 
