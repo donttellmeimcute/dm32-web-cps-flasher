@@ -32,6 +32,18 @@ Ambos tienen un modo de práctica sin radio: `flash/#sim=dm32-stock` (DM-32UV co
 > imagen arranca en la radio, pero la voz y el cifrado aún no se han probado en el aire. Guarda siempre la copia de seguridad que ofrece el flasher. Úsala bajo tu propia
 > responsabilidad, en frecuencias en las que tengas licencia.
 
+## Actualizar los TLE del DM-32UV
+
+En el [flasher](https://donttellmeimcute.github.io/dm32-web-cps-flasher/flash/), guarda el respaldo y elige
+**Completa · Satellite TLE** para conservar M17 y D-STAR. La variante **Satellite TLE · P25, NXDN, YSF**
+omite ambos modos. El flasher muestra la etiqueta según las funciones de cada versión.
+
+Reinicia en modo normal, cierra el CPS y abre el [actualizador TLE](https://donttellmeimcute.github.io/dm32-web-cps-flasher/satellite/).
+Carga el boletín, selecciona todos los satélites que quieras conservar y envíalos al radio.
+El envío reemplaza la lista de satélites y sus perfiles. Si una versión anterior responde con
+`command 0x26: status 4`, comprueba que la variante incluya TLE. Si ya lo incluye, revisa la disponibilidad
+de la memoria de satélites antes de reintentar.
+
 ## P25 al instalar o actualizar
 
 En el DM-32UV y el DM-36, **P25 Phase 2** es el perfil experimental que ofrece el flasher por defecto cuando está disponible. También recibe P25 Fase 1. Para comparar **Instalar** y **Actualizar**, comprueba el perfil seleccionado y la versión completa al terminar. El sufijo `-p25p2` identifica la imagen con voz TDMA. **Full** conserva la repetición de llamadas DMR y, en el DM-36, M17. Puedes cambiar de perfil desde **Actualizar**.

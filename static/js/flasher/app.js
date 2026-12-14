@@ -61,7 +61,7 @@ import { missingApi, kitPanel, kitLine } from "./manual.js?v=f4df8634cb";
 import { showBetaNotice } from "./beta.js?v=c16ffd9bbf";
 import { DROP_OK, START_KEEP, currentBuild, planUpdate } from "./update.js?v=c16ffd9bbf";
 import { loadReleaseCatalog } from "./releases.js?v=9edbe74371";
-import { availableModules, customFirmwareRelease, hasDstarGaussianTx, isPhase2Release, isStandardPreset, localBuildCommand, moduleEnabled, moduleMissingDependency, moduleOmissions, phase2Omissions, preferredFirmwarePreset } from "./custommodes.js?v=3ec0737735";
+import { SATELLITE_PRESET, availableModules, customFirmwareRelease, hasDstarGaussianTx, hasSatelliteTle, isPhase2Release, isStandardPreset, localBuildCommand, moduleEnabled, moduleMissingDependency, moduleOmissions, phase2Omissions, preferredFirmwarePreset } from "./custommodes.js?v=d6f4b7495c";
 import { readDfuInfo, choiceFor, hwoptAction, pendingHwopt, majorsFor, runsOriginal, BOOTLOADER } from "./origversion.js?v=c16ffd9bbf";
 import { readOriginal, deviceKind, spiSeconds, Guard } from "./origbackup.js?v=c16ffd9bbf";
 import { toSerial, CLICK_WAIT_MS } from "./netmode.js?v=c16ffd9bbf";
@@ -1245,9 +1245,12 @@ function selectedFirmwareRelease() {
 }
 
 function firmwarePresetPicker(redraw) {
-	const presets = [...new Set(firmwareReleases()
+	const releases = firmwareReleases();
+	const fullTle = releases.some((r) => firmwarePresetId(r) === "full" && hasSatelliteTle(r));
+	const presets = [...new Set(releases
 		.filter((release) => release.variant !== "p25-phase2" || isPhase2Release(release))
-		.map(firmwarePresetId).filter((id) => isStandardPreset(id) || id === S.firmwarePreset))];
+		.filter((release) => release.variant !== SATELLITE_PRESET || hasSatelliteTle(release))
+		.map(firmwarePresetId).filter((id) => isStandardPreset(id) || id === SATELLITE_PRESET || id === S.firmwarePreset))];
 	if (!S.radio.flash.experimental) presets.push("custom");
 	return h("label", { class: "form-row" },
 		h("span", {}, t("flash.preset.label")),
@@ -1260,7 +1263,7 @@ function firmwarePresetPicker(redraw) {
 			S.ownImageRequest = null;
 			redraw();
 		} }, presets.map((id) => h("option", { value: id, selected: id === S.firmwarePreset },
-			tOr(`flash.preset.${id}`, id)))));
+			tOr(`flash.preset.${id}`, id) + (id === "full" && fullTle ? " · Satellite TLE" : "")))));
 }
 
 function firmwarePresetNotice() {
@@ -1271,6 +1274,11 @@ function firmwarePresetNotice() {
 		paragraphs.push(h("p", {}, t("flash.phase2.receive")));
 		if (omitted.length) paragraphs.push(h("p", {}, t("flash.phase2.omits", { names: omitted.join(", ") })));
 		paragraphs.push(h("p", {}, t("flash.phase2.setup")));
+	}
+	if (hasSatelliteTle(release)) {
+		paragraphs.push(h("p", {}, t(release.variant === SATELLITE_PRESET ? "flash.tle.lean" : "flash.tle.enabled")));
+	} else if (release?.board === "dm32" && firmwareReleases().some(hasSatelliteTle)) {
+		paragraphs.push(h("p", {}, t("flash.tle.disabled")));
 	}
 	if (hasDstarGaussianTx(release)) paragraphs.push(h("p", {}, t("flash.dstar.gaussian_tx")));
 	return paragraphs.length ? h("div", { class: "notice info" }, ...paragraphs) : null;

@@ -5,7 +5,7 @@ import {
 	AMSAT_BULLETIN, buildTleBundle, DEFAULT_SELECTED_IDS, MAX_SELECTED_PROFILES, filterFmSatellites,
 	parseTleCatalog, SATELLITES,
 } from "./satellite-tle.js";
-import { pushSatelliteBundle } from "./satellite-radio.js";
+import { pushSatelliteBundle } from "./satellite-radio.js?v=5c11f970ab";
 import {
 	Link, SerialStream, RFOUNDRY_USB, browserErrorKey, probe, serialApi, serialSupported,
 } from "./flasher/link.js";
@@ -240,8 +240,9 @@ pushButton.addEventListener("click", async () => {
 		stream = await SerialStream.open(port);
 		const link = new Link(stream);
 		setPushProgress("checking");
-		if (!await probe(link)) throw new Error(t("tools.satellite.status.radio_not_found"));
-		await pushSatelliteBundle(link, bundle, setPushProgress);
+		const radio = await probe(link);
+		if (!radio) throw new Error(t("tools.satellite.status.radio_not_found"));
+		await pushSatelliteBundle(link, bundle, setPushProgress, radio);
 		succeeded = true;
 	} catch (error) {
 		const browserError = browserErrorKey(error);

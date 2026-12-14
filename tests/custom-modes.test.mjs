@@ -17,7 +17,7 @@ test("new custom installations include Frequency Scan and Morse", () => {
 	const omitted = moduleOmissions();
 	assert.deepEqual(omitted, new Set(["satellite"]));
 	assert.equal(customFirmwareRelease(releases, omitted), full);
-	assert.equal(localBuildCommand(omitted), "python3 tools/build_current.py");
+	assert.equal(localBuildCommand(omitted), "python3 tools/build_current.py --without satellite");
 	assert.equal(availableModules([full]).find(([id]) => id === "monitor-scan")[1], "Frequency Scan");
 	assert.equal(availableModules([full]).find(([id]) => id === "cw")[1], "Morse");
 });
@@ -39,7 +39,7 @@ test("each tool is independent, and upgrades match the exact compiled switches",
 	}
 	const omitted = moduleOmissions([], tools.features);
 	assert.equal(customFirmwareRelease([monitor, cw], omitted), undefined);
-	assert.equal(localBuildCommand(omitted), "python3 tools/build_current.py");
+	assert.equal(localBuildCommand(omitted), "python3 tools/build_current.py --without satellite");
 });
 
 test("existing dependencies still take effect when opting into the RX tools", () => {

@@ -76,11 +76,32 @@ function profilesChunkPayload(transaction, total, start, profiles) {
 	return payload;
 }
 
-export async function pushSatelliteBundle(link, bundle, onProgress = () => {}) {
+// Only INFO can diagnose support. A later refusal must retain its own
+// transaction error and still take the normal abort path.
+async function satelliteInfo(link, radio) {
+	const advertised = String(radio?.features || "").split(",").includes("SATELLITE_TLE");
+	const disabled = String(radio?.version?.off || "").split(",").includes("SATELLITE_TLE");
+	const unavailable = (cause) => {
+		const reason = advertised ? "storage_unavailable" :
+			radio?.board === "dm32" ? "dm32_firmware" : "unavailable";
+		return Object.assign(new Error("Satellite TLE service unavailable", { cause }),
+			{ translationKey: `tools.satellite.status.${reason}` });
+	};
+	if (disabled && !advertised) throw unavailable();
+	// Older VERSION replies omit the feature list. Let INFO decide.
+	try {
+		return await link.request(COMMAND, new Uint8Array([OP.INFO]));
+	} catch (error) {
+		if (error.status === 4) throw unavailable(error); // DL_ST_UNAVAILABLE
+		throw error;
+	}
+}
+
+export async function pushSatelliteBundle(link, bundle, onProgress = () => {}, radio = null) {
 	if (bundle?.schema_version !== 3 || !Array.isArray(bundle.records) || !Array.isArray(bundle.profiles) ||
 	    bundle.records.length < 1 || bundle.records.length > 10 || bundle.profiles.length !== bundle.records.length)
 		throw new Error("Invalid satellite bundle");
-	const info = await link.request(COMMAND, new Uint8Array([OP.INFO]));
+	const info = await satelliteInfo(link, radio);
 	if (info.length !== 5 || info[0] < 5) throw new Error("Radio firmware needs satellite protocol version 5 or newer");
 	if (bundle.profiles.length > 4 && info[0] < 6)
 		throw Object.assign(new Error("Radio firmware needs satellite protocol version 6 or newer for more than four profiles"),
