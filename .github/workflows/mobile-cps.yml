@@ -66,9 +66,18 @@ jobs:
         run: |
           xcodebuild -version
           xcodebuild -showsdks
-          command -v xcodegen || brew install xcodegen
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/yonaskolb/XcodeGen/releases/download/2.49.0/xcodegen.zip -o xcodegen.zip
+          echo 'ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53  xcodegen.zip' | shasum -a 256 -c -
+          ditto -x -k xcodegen.zip xcodegen-dist
+          XCODEGEN="$(find "$RUNNER_TEMP/xcodegen-dist" -type f -name xcodegen -print -quit)"
+          test -n "$XCODEGEN"
+          chmod +x "$XCODEGEN"
+          "$XCODEGEN" --version
+          cd "$GITHUB_WORKSPACE"
           python3 ios/prepare.py
-          cd ios && xcodegen generate
+          cd ios && "$XCODEGEN" generate
       - name: Build iOS Simulator app (no signing)
         run: |
           xcodebuild -project ios/DM32CPS.xcodeproj -scheme DM32CPS \
@@ -95,9 +104,18 @@ jobs:
       - uses: actions/checkout@v4
       - name: Prepare signed project
         run: |
-          command -v xcodegen || brew install xcodegen
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/yonaskolb/XcodeGen/releases/download/2.49.0/xcodegen.zip -o xcodegen.zip
+          echo 'ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53  xcodegen.zip' | shasum -a 256 -c -
+          ditto -x -k xcodegen.zip xcodegen-dist
+          XCODEGEN="$(find "$RUNNER_TEMP/xcodegen-dist" -type f -name xcodegen -print -quit)"
+          test -n "$XCODEGEN"
+          chmod +x "$XCODEGEN"
+          "$XCODEGEN" --version
+          cd "$GITHUB_WORKSPACE"
           python3 ios/prepare.py
-          cd ios && xcodegen generate
+          cd ios && "$XCODEGEN" generate
       - name: Import distribution identity and profile
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
