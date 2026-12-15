@@ -122,3 +122,88 @@ test("fast writes alternate slots, retain the old link on disconnect, and refuse
 	assert.equal(kvTail(radio.bytes), 0xD000);
 	assert.deepEqual(decodeArea((await client.read({iddb:false})).bytes).entries, edited);
 });
+
+const { encodeBootColor, decodeBootColor, BOOT_COLOR_AREA, BOOT_IMAGE_KEY } = await load("../codeplug/bootimage.js");
+
+test("a color splash survives repeated RFKV writes, an interrupted link and a changed logo", async () => {
+	const radio = CodeplugImage.blank(), { client, writes } = serial(radio);
+	client.colorSplash = true;
+	client.fast.kvSplash = true;
+	const mono = new Uint8Array(1024).fill(0x33);
+	const color = new Uint8Array(BOOT_COLOR_AREA[1] - BOOT_COLOR_AREA[0] - 12).fill(0x56);
+	const entries = [{key: BOOT_IMAGE_KEY, value: mono}, ...tags];
+	const want = radio.clone();
+	putArea(want.bytes, entries);
+	encodeBootColor(want.bytes, color, mono);
+	await client.write(want, radio.clone());
+	assert.equal(kvTail(radio.bytes), 0xF000);
+	const direct = client.fl.write;
+	client.fl.write = async (a,b) => {
+		if (a === KV_ADDR) throw new Error("disconnect");
+		await direct(a,b);
+	};
+	const before = await client.read({iddb:false}), changed = before.clone();
+	const revised = entries.slice();
+	revised[319] = { key: entries[319].key, value: new Uint8Array(16).fill(121) };
+	putArea(changed.bytes, revised);
+	await assert.rejects(client.write(changed, before), /disconnect/);
+	assert.deepEqual(decodeArea(radio.bytes).entries, entries);
+	assert.deepEqual(decodeBootColor(radio.bytes, mono), color);
+	client.fl.write = async (a,b) => {
+		assert.notEqual(a, kvTail(radio.bytes) & ~4095, "active page is never written");
+		await direct(a,b);
+	};
+	await client.write(changed, before);
+	assert.equal(kvTail(radio.bytes), BOOT_COLOR_AREA[1]);
+	for (const n of [11, 20, 30, 40]) {
+		const have = await client.read({iddb:false}), update = have.clone();
+		assert.deepEqual(decodeArea(have.bytes).entries, revised);
+		assert.deepEqual(decodeBootColor(have.bytes, mono), color);
+		revised[319] = { key: entries[319].key, value: new Uint8Array(16).fill(n) };
+		putArea(update.bytes, revised);
+		await client.plan(update, have);
+		await client.write(update, have);
+		assert.deepEqual(decodeArea(radio.bytes).entries, revised);
+		assert.deepEqual(decodeBootColor(radio.bytes, mono), color);
+	}
+	assert.equal(kvTail(radio.bytes), BOOT_COLOR_AREA[1]);
+	const current = await client.read({iddb:false}), replacement = current.clone();
+	color.fill(0x77);
+	encodeBootColor(replacement.bytes, color, mono);
+	await client.write(replacement, current);
+	assert.equal(kvTail(radio.bytes), 0xF000);
+	assert.deepEqual(decodeBootColor(radio.bytes, mono), color);
+	assert.deepEqual(decodeArea(radio.bytes).entries, revised);
+	assert.ok(writes.lastIndexOf(0xD000) > writes.lastIndexOf(KV_ADDR));
+});
+
+test("an older radio or an unknown tag slot cannot lose the splash or foreign bytes", async () => {
+	const radio = large(), { client, writes } = serial(radio);
+	client.colorSplash = true;
+	const mono = new Uint8Array(1024).fill(7);
+	const color = new Uint8Array(BOOT_COLOR_AREA[1] - BOOT_COLOR_AREA[0] - 12).fill(33);
+	encodeBootColor(radio.bytes, color, mono);
+	const want = radio.clone(), edit = tags.slice();
+	edit[319] = { key: tags[319].key, value: new Uint8Array(16).fill(30) };
+	putArea(want.bytes, edit);
+	await assert.rejects(client.write(want, radio.clone()), /Update firmware/);
+	client.fast.kvSplash = true;
+	radio.bytes[0xD500] = 0x50;
+	await assert.rejects(client.write(want, radio.clone()), /occupied/);
+	assert.equal(writes.length, 0);
+	assert.equal(radio.bytes[0xD500], 0x50);
+	assert.deepEqual(decodeBootColor(radio.bytes, mono), color);
+});
+
+test("a shared page never overwrites an unrecognized prefix when color editing is enabled", async () => {
+	const radio = large(), { client, writes } = serial(radio);
+	client.colorSplash = true;
+	client.fast.kvSplash = true;
+	const want = radio.clone(), edit = tags.slice();
+	edit[319] = { key: tags[319].key, value: new Uint8Array(16).fill(3) };
+	putArea(want.bytes, edit);
+	radio.bytes[0xD010] = 7;
+	await assert.rejects(client.write(want, radio.clone()), /occupied/);
+	assert.deepEqual(writes, []);
+	assert.equal(radio.bytes[0xD010], 7);
+});
