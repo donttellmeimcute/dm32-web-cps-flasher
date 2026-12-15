@@ -12,6 +12,12 @@ En la cabecera se elige el idioma de la web. En **Instalar → Firmware** y en *
 | ja | 日本語 |
 | ko | 한국어 |
 
+En el DM-36, **Ajustes → Pantalla → Estilo visual → Rosa claro** activa la paleta clara de Bubbles.
+En japonés, coreano y ruso, Bubbles usa los glifos de Unifont para medir y dibujar el texto.
+
+En el editor de canales y en el VFO del DM-36, **NXDN Scrambler** aparece como **NXDN-S** después de NXDN 9600.
+En el VFO, abre el menú rápido y usa **4** para elegir el modo, **3** para seleccionar el identificador de una clave cargada con el CPS y **9** para cambiar entre 4800 y 9600 bit/s. Sin una clave válida, NXDN-S bloquea la transmisión.
+
 ## Cobertura
 
 | Modelo en el flasher | Identificador de compilación | Variantes |

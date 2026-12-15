@@ -22,9 +22,33 @@ def edit(path, old, new):
     put(path, data.replace(old, new))
 
 
+def prepare_bubbles(ui):
+    # Saira indexes one Latin byte per glyph. Route both measurement and
+    # drawing through gfx for Cyrillic and the two-byte Japanese/Korean IDs.
+    # Keep the board's layout and the original font for English and Spanish.
+    path = ui / 'custom_ui.inc'
+    if not path.exists():
+        return
+    source = path.read_text(encoding='utf-8')
+    if 'fonts/saira_bold.inc' not in source:
+        return
+    guard = '#if CONFIG_UI_BUBBLE_FONT\nstatic color_t cu_mix('
+    fixed = guard.replace('CONFIG_UI_BUBBLE_FONT', 'CONFIG_UI_BUBBLE_FONT && !UI_EXTENDED')
+    if fixed in source:
+        return
+    if source.count(guard) != 1:
+        raise ValueError(f'{path}: cannot locate the Bubbles text renderer')
+    source = source.replace(guard, fixed)
+    # A Russian value such as Светло-розовый needs 112 px at 8 px per glyph.
+    source = source.replace('frame->val, vfg, CU_RIGHT, avail / 2)',
+                            'frame->val, vfg, CU_RIGHT, UI_CYRILLIC ? avail * 3 / 5 : avail / 2)')
+    put(path, source)
+
+
 def prepare(tree):
     """Use the original key extractor and its per-variant list of used keys."""
     ui = tree / 'core/ui'
+    prepare_bubbles(ui)
     if (ui / 'fixed-locale.h').exists():
         return
     script = tree / 'tools/i18n.py'
