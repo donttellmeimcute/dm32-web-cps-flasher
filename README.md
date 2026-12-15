@@ -8,7 +8,11 @@ Flasher web y editor de codeplug (CPS) para la **Baofeng DM-32UV** con el firmwa
 P25 y NXDN de RadioFoundry. Todo corre en el navegador: la radio, las copias de seguridad y tus archivos nunca salen de
 tu computadora.
 
-Sitio: <https://donttellmeimcute.github.io/dm32-web-cps-flasher/> (español; inglés en `/en/`).
+**Versión local en cinco idiomas.** Ejecuta **Abrir flasher.cmd** para abrir el instalador en Windows.
+El encabezado cambia el idioma de la web. En el paso de firmware elige el idioma de la radio junto a la variante.
+Consulta [las instrucciones para compilar y verificar](tools/languages/README.md) y [la guía de inicio](LEEME.txt).
+
+El [sitio público](https://donttellmeimcute.github.io/dm32-web-cps-flasher/) puede tener otra versión.
 
 Para elegir firmware y configurar la recepción digital automática, consulta la [tabla por radio, los ajustes y las pruebas de AUTO](firmware/AUTO.md).
 

@@ -60,8 +60,9 @@ import * as crumbs from "./trail.js?v=45dbaf244e";
 import { missingApi, kitPanel, kitLine } from "./manual.js?v=f4df8634cb";
 import { showBetaNotice } from "./beta.js?v=c16ffd9bbf";
 import { DROP_OK, START_KEEP, currentBuild, planUpdate } from "./update.js?v=c16ffd9bbf";
-import { loadReleaseCatalog } from "./releases.js?v=9edbe74371";
-import { SATELLITE_PRESET, availableModules, customFirmwareRelease, hasDstarGaussianTx, hasSatelliteTle, isPhase2Release, isStandardPreset, localBuildCommand, moduleEnabled, moduleMissingDependency, moduleOmissions, phase2Omissions, preferredFirmwarePreset } from "./custommodes.js?v=d6f4b7495c";
+import { languages, initialLanguage, localizedRelease, matchesLanguage } from "./languages.js?v=0f2f62cc47";
+import { loadReleaseCatalog } from "./releases.js?v=7609c3df94";
+import { SATELLITE_PRESET, availableModules, customFirmwareRelease, hasDstarGaussianTx, hasSatelliteTle, isPhase2Release, isStandardPreset, localBuildCommand, moduleEnabled, moduleMissingDependency, moduleOmissions, phase2Omissions, preferredFirmwarePreset } from "./custommodes.js?v=f0f56bccb1";
 import { readDfuInfo, choiceFor, hwoptAction, pendingHwopt, majorsFor, runsOriginal, BOOTLOADER } from "./origversion.js?v=c16ffd9bbf";
 import { readOriginal, deviceKind, spiSeconds, Guard } from "./origbackup.js?v=c16ffd9bbf";
 import { toSerial, CLICK_WAIT_MS } from "./netmode.js?v=c16ffd9bbf";
@@ -122,6 +123,7 @@ function languageName(code) {
 // A fresh start; reset() puts these back (a Set, an array) rather than nulling them
 const initialState = () => ({
 	task: null, step: 0, data: null, radio: null, board: null, selection: null, sim: null, fakeRadio: null,
+	firmwareLanguage: null,
 	firmware: null,		// {manifest, image, source}
 	now: null,		// what runs on the radio: {kind: "rfoundry", probe} | {kind: "stock", version} | {kind: "unknown"}, with
 			// openfw: true when the user chose "Another open firmware" (explain.js nowFor), plus radioType and git
@@ -396,9 +398,9 @@ const noScreen = () => hasNoScreen(S.radio);
 
 async function loadData() {
 	const get = async (name) => (await fetch(`${ROOT}data/${name}`)).json();
-	const [radios, features, variants, fb, site, dm36, releases] = await Promise.all([
+	const [radios, features, variants, fb, site, dm36, releases, languageImages] = await Promise.all([
 		...["radios.json", "features.json", "variants.json", "flash-boards.json", "site.json", "flash-dm36.json"].map(get),
-		loadReleaseCatalog(ROOT),
+		loadReleaseCatalog(ROOT), get("firmware-languages.json").catch(() => ({})),
 	]);
 	Object.assign(fb.boards, dm36.boards);
 	Object.assign(fb.c7000.boards, dm36.c7000.boards);
@@ -408,7 +410,7 @@ async function loadData() {
 	const feats = features.features.map((f) => ({ ...f, title: tOr(`feature.${f.name}.title`, f.title), help: tOr(`feature.${f.name}.help`, f.help) }));
 	const vars = variants.variants.map((v) => ({ ...v, title: tOr(`variant.${v.id}.title`, v.title), summary: tOr(`variant.${v.id}.summary`, v.summary) }));
 	return { radios: radios.radios, features: feats, groups: features.groups, reported: features.reported || [],
-		variants: vars, fb, site, releases };
+		variants: vars, fb, site, releases, languageImages };
 }
 
 const fb = () => (S.sim ? S.sim.fb : S.data.fb);
@@ -987,6 +989,7 @@ async function connectForUpdate(status) {
 		await codecFromRadio(S.link, p, status);
 	}
 	const record = await buildRecord(p, r);
+	S.firmwareLanguage = noScreen() ? null : initialLanguage(LANG, p.version?.start);
 	S.current = currentBuild(p, r, S.data.releases.filter((x) => x.board === r.id), S.data.reported, record);
 	S.decided = {};
 	planUpdate(S.current, S.selection, S.decided);
@@ -1127,17 +1130,17 @@ function updateView() {
 			h("dl", { class: "kv-list" },
 				h("dt", {}, t("flash.update.radio")), h("dd", {}, S.radio.name),
 				h("dt", {}, t("flash.update.version")), h("dd", {}, t("flash.update.from_to", { from: firmwareName(p.version), to: updateVersion() }))),
-			firmwarePresetPicker(draw), firmwarePresetNotice(), custom ? customFirmwareOptions(draw) : null, backup, backupPanel, image, status));
+			h("div", { class: "firmware-choices" }, firmwarePresetPicker(draw), radioLanguagePicker(draw)), firmwarePresetNotice(), custom ? customFirmwareOptions(draw) : null, backup, backupPanel, image, status));
 		const busy = building && !S.build.error;
 		const go = async () => {
-			if (!S.firmware && custom && !selectedFirmwareRelease()) return;
+			if (!S.firmware && !S.sim && !selectedFirmwareRelease()) return;
 			if (S.editBuild) return next();
 			if (!S.firmware && S.sim) await ensureFirmware();
 			if (!S.firmware && !S.sim) await requestBuild(draw);
 			if (S.firmware) next();
 		};
 		S.forward(button(busy ? [spinner(), t("flash.nav.building")] : t(S.editBuild ? "flash.update.to_build" : "flash.update.go"), go,
-			{ primary: true, disabled: busy || (custom && !S.firmware && !selectedFirmwareRelease()) || (S.updateBackup && !!backupPanel) }));
+			{ primary: true, disabled: busy || ((custom || !S.sim) && !S.firmware && !selectedFirmwareRelease()) || (S.updateBackup && !!backupPanel) }));
 	};
 	draw();
 	return out;
@@ -1186,7 +1189,7 @@ function radioView() {
 		S.task === "help" ? null : h("p", { class: "small muted detect" }, t("flash.radio.detect_hint"), " ", detect), status);
 }
 
-const RT950_FLASHER = "https://donttellmeimcute.github.io/RT-950-Pro-Web-Flasher/";
+const RT950_FLASHER = ROOT + "flash/rt950/?lang=" + LANG;
 const RT950_SOURCE = "https://github.com/donttellmeimcute/RT-950-Pro-Web-Flasher/blob/main/firmware/README.md";
 const RT950_LICENSE = "https://github.com/Hertzz58/Radtel-RT950-Pro-Firmware/blob/6c4d419b71eba8e227d9c0de322a51bbb1b755fc/LICENSE";
 
@@ -1227,6 +1230,7 @@ function selectRadio(r) {
 	S.firmware = null;
 	S.buildOptions = { ...r.flash.fixed_options };
 	S.firmwarePreset = preferredFirmwarePreset(S.data.releases, r.id);
+	S.firmwareLanguage = noScreen() ? null : initialLanguage(LANG);
 	S.omittedModules = moduleOmissions();
 	S.ownManifest = null;
 	S.ownImageRequest = null;
@@ -1239,9 +1243,39 @@ function selectRadio(r) {
 
 const firmwarePresetId = (release) => release.variant || "full";
 const firmwareReleases = () => S.data.releases.filter((r) => r.board === S.radio.id);
-function selectedFirmwareRelease() {
-	if (S.firmwarePreset !== "custom") return firmwareReleases().find((r) => firmwarePresetId(r) === S.firmwarePreset);
-	return customFirmwareRelease(firmwareReleases(), S.omittedModules);
+function selectedFirmwareRelease(original = false) {
+	const base = S.firmwarePreset === "custom" ? customFirmwareRelease(firmwareReleases(), S.omittedModules)
+		: firmwareReleases().find((r) => firmwarePresetId(r) === S.firmwarePreset);
+	return original ? base : localizedRelease(base, S.firmwareLanguage, S.data.languageImages, ROOT);
+}
+
+function resetFirmwareChoice() {
+	S.firmware = null;
+	S.build = null;
+	S.c7want = null;
+	S.decision = null;
+	S.ownManifest = null;
+	S.ownImageRequest = null;
+}
+
+function radioLanguagePicker(redraw) {
+	if (noScreen()) return h("p", { class: "small muted" }, t("flash.language.headless"));
+	const base = selectedFirmwareRelease(true);
+	const choices = Object.entries(languages);
+	if ((base && !selectedFirmwareRelease()) || S.firmwareLanguage === "original")
+		choices.push(["original", t("flash.language.original")]);
+	const missing = base && !selectedFirmwareRelease();
+	return h("div", {}, h("label", { class: "form-row" },
+		h("span", {}, t("flash.language.radio")),
+		h("select", { id: "firmware-language", disabled: !!S.build && !S.build.error, onchange: (e) => {
+			S.firmwareLanguage = e.target.value;
+			resetFirmwareChoice();
+			redraw();
+			document.getElementById("firmware-language")?.focus();
+		} }, choices.map(([code, label]) => h("option", {
+			value: code, lang: code === "original" ? LANG : code, selected: code === S.firmwareLanguage,
+		}, label)))),
+		missing ? notice(t("flash.language.missing"), "bad") : null);
 }
 
 function firmwarePresetPicker(redraw) {
@@ -1254,13 +1288,9 @@ function firmwarePresetPicker(redraw) {
 	if (!S.radio.flash.experimental) presets.push("custom");
 	return h("label", { class: "form-row" },
 		h("span", {}, t("flash.preset.label")),
-		h("select", { disabled: !!S.build && !S.build.error, onchange: (e) => {
+		h("select", { id: "firmware-preset", disabled: !!S.build && !S.build.error, onchange: (e) => {
 			S.firmwarePreset = e.target.value;
-			S.firmware = null;
-			S.build = null;
-			S.c7want = null;
-			S.ownManifest = null;
-			S.ownImageRequest = null;
+			resetFirmwareChoice();
 			redraw();
 		} }, presets.map((id) => h("option", { value: id, selected: id === S.firmwarePreset },
 			tOr(`flash.preset.${id}`, id) + (id === "full" && fullTle ? " · Satellite TLE" : "")))));
@@ -1302,22 +1332,20 @@ function customFirmwareOptions(redraw) {
 			onchange: () => {
 				if (input.checked) S.omittedModules.delete(id);
 				else S.omittedModules.add(id);
-				S.firmware = null;
-				S.build = null;
-				S.c7want = null;
-				S.ownManifest = null;
-				S.ownImageRequest = null;
+				resetFirmwareChoice();
 				redraw();
 				document.getElementById(fieldId)?.focus();
 			},
 		});
 		return h("label", { class: "toggle" }, input, h("span", {}, tOr(`flash.module.${id}`, label)));
 	});
-	const cmd = localBuildCommand(S.omittedModules);
+	const cmd = precompiled?.language && /^modes-[a-z0-9-]+$/.test(precompiled.variant)
+		? "python3 tools/languages/build.py --board dm32 --variant " + precompiled.variant + " --lang " + precompiled.language
+		: localBuildCommand(S.omittedModules, S.firmwareLanguage);
 	const own = h("details", { class: "small", open: !precompiled },
 		h("summary", {}, t("flash.build.self_title")),
 		h("p", {}, t("flash.preset.custom_help"), " ",
-			h("a", { href: "https://github.com/donttellmeimcute/DM32-nxdn-p25#compilar" }, t("flash.preset.instructions"))),
+			h("a", { href: ROOT + "tools/languages/README.md" }, t("flash.preset.instructions"))),
 		h("pre", {}, h("code", {}, cmd)), ownFirmwareFields(redraw));
 	return h("div", {},
 		h("fieldset", {}, h("legend", {}, t("flash.preset.modules")), controls),
@@ -1345,7 +1373,7 @@ function buildView() {
 			: busy ? h("p", { class: "muted", role: "status" }, spinner(), S.build.text)
 			: S.sim && !custom ? h("p", { class: "small muted" }, t("flash.sim.image")) : null;
 		wrap.replaceChildren(panel(t("flash.fw.title"),
-			firmwarePresetPicker(draw),
+			h("div", { class: "firmware-choices" }, firmwarePresetPicker(draw), radioLanguagePicker(draw)),
 			firmwarePresetNotice(),
 			custom ? customFirmwareOptions(draw) : rel ? h("dl", { class: "kv-list" },
 				h("dt", {}, t("flash.fw.version")), h("dd", {}, (rel.name || rel.version)),
@@ -1425,14 +1453,15 @@ function nest(items) {
 	return out;
 }
 
-const selectionKey = (sel) => `${VERSION_REF || ""}:${sel.radio.id}:${JSON.stringify(S.buildOptions || {})}:${[...sel.on].sort().join(",")}`;
+const selectionKey = (sel) => `${S.firmwareLanguage || ""}:${VERSION_REF || ""}:${sel.radio.id}:${JSON.stringify(S.buildOptions || {})}:${[...sel.on].sort().join(",")}`;
 
 // Download the selected preset and verify it against the release catalog and its manifest.
 async function requestBuild(redraw) {
 	const key = selectionKey(S.selection);
 	const pending = S.build = { selection: key, text: t("flash.fw.loading") };
 	const preset = S.firmwarePreset;
-	const current = () => S.build === pending && preset === S.firmwarePreset && key === selectionKey(S.selection);
+	const language = S.firmwareLanguage;
+	const current = () => S.build === pending && language === S.firmwareLanguage && preset === S.firmwarePreset && key === selectionKey(S.selection);
 	redraw();
 	try {
 		const catalog = await loadReleaseCatalog(ROOT, true);
@@ -1447,7 +1476,7 @@ async function requestBuild(redraw) {
 		};
 		const [m, img] = await Promise.all([get(rel.manifest).then((r) => r.json()),
 			get(rel.image).then((r) => r.arrayBuffer()).then((x) => new Uint8Array(x))]);
-		if (m.image?.sha256 !== rel.sha256 || firmwarePresetId(m) !== firmwarePresetId(rel) || m.version !== rel.version)
+		if ((rel.language && !matchesLanguage(m, rel)) || m.image?.sha256 !== rel.sha256 || firmwarePresetId(m) !== firmwarePresetId(rel) || m.version !== rel.version)
 			throw new Error(`${rel.manifest} is not the manifest releases.json lists`);
 		await verify(m, img, fb(), S.board.id, S.radio.flash?.fixed_options);
 		if (!current()) return;
@@ -1489,6 +1518,7 @@ async function loadOwnImage(f, redraw) {
 		if (backend().ownImage) f = { ...f, data: await backend().ownImage(fb(), S.radio.flash.board, f.data) };
 		if (request !== S.ownImageRequest) return;
 		const m = manifest || await forDevBuild(S.board, f.data);
+		if (m.language && m.language !== S.firmwareLanguage) throw new Error(t("flash.language.mismatch"));
 		const board = await verify(m, f.data, fb(), S.board.id, S.radio.flash?.fixed_options);
 		if (request !== S.ownImageRequest) return;
 		S.firmware = { manifest: m, image: f.data, source: f.name, origin: "own", board };

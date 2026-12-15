@@ -4,7 +4,9 @@ const SYNCED_RELEASE_ROOT = "https://raw.githubusercontent.com/donttellmeimcute/
 
 export async function loadReleaseCatalog(root, fresh = false) {
 	// The main branch can have an updated image for one model while Pages still serves the previous deployment.
-	const results = await Promise.allSettled([root, SYNCED_RELEASE_ROOT].map(async (releaseRoot) => {
+	const local = ["localhost", "127.0.0.1", "[::1]"].includes(globalThis.location?.hostname);
+	const sources = local ? [root] : [root, SYNCED_RELEASE_ROOT];
+	const results = await Promise.allSettled(sources.map(async (releaseRoot) => {
 		const query = fresh ? `?check=${Date.now()}` : "";
 		const res = await fetch(`${releaseRoot}data/releases.json${query}`, {
 			cache: fresh || releaseRoot === SYNCED_RELEASE_ROOT ? "no-store" : "default",

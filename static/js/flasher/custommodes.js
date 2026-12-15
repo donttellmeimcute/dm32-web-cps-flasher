@@ -87,7 +87,7 @@ export function phase2Omissions(release) {
 }
 
 export function customFirmwareRelease(releases, omitted) {
-	return releases.find((release) => {
+	const matching = releases.filter((release) => {
 		const preset = release.variant || "full";
 		// The module picker has no Phase 2 switch. Never silently select a package
 		// that trades replay or another mode for TDMA reception.
@@ -96,9 +96,11 @@ export function customFirmwareRelease(releases, omitted) {
 		const enabled = featureSet(release.features);
 		return modules.every(([id]) => enabled.has(feature(id)) === moduleEnabled(id, omitted));
 	});
+	// A mode build and a standard preset can enable the same modules.
+	return matching.find(r => (r.variant || "full") === "full") || matching.find(r => r.variant?.startsWith("modes-")) || matching[0];
 }
 
-export function localBuildCommand(omitted) {
+export function localBuildCommand(omitted, language = null) {
 	const command = ["python3 tools/build_current.py"];
 	for (const [id] of modules) {
 		if (id === "satellite" && !omitted.has(id)) command.push(`--with ${id}`);
@@ -107,5 +109,9 @@ export function localBuildCommand(omitted) {
 	// An unqualified build now produces Full with TLE. Preserve a custom
 	// selection that explicitly excludes only the satellite module.
 	if (command.length === 1 && omitted.has("satellite")) command.push("--without satellite");
+	if (language && language !== "original") {
+		if (!["en", "es", "ja", "ko", "ru"].includes(language)) throw new RangeError("Invalid language");
+		command[0] = "python3 tools/languages/custom.py --lang " + language;
+	}
 	return command.join(" ");
 }

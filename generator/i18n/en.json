@@ -119,7 +119,7 @@
   "flash.preset.multimode": "Multimode · FM, DMR, P25, NXDN, YSF",
   "flash.preset.dmr-fm": "DMR + FM",
   "flash.preset.custom": "Choose individual features for a local build",
-  "flash.preset.custom_help": "Leave the modules you want checked. Run the command in the firmware repository, then load the resulting rfoundry_dm32.bin below. D-STAR requires P25. M17 requires at least one of P25, NXDN or YSF. MDC-1200 requires APRS.",
+  "flash.preset.custom_help": "Select the modules and run this command from the flasher folder on Linux or WSL. Select the .bin file printed at the end. D-STAR requires P25. M17 requires P25, NXDN or YSF. MDC-1200 requires APRS.",
   "flash.fw.lead": "Choose a firmware preset. The flasher checks its size and SHA-256 before writing.",
   "flash.fw.codec": "The image has no AMBE codec: the next steps take it from your radio or from the original firmware file you pick, and merge it here, in the browser.",
   "flash.fw.loading": "Downloading the firmware…",
@@ -276,5 +276,10 @@
   "editor.rt950.busy_help": "Prevents transmission while the receiver reports a busy channel.",
   "editor.rt950.inverted": "Inverted DMR polarity",
   "editor.rt950.source_call": "Channel source callsign",
-  "editor.rt950.source_call_help": "Blank uses the mode callsign from Radio settings. M17: 9 characters; YSF: 10; D-STAR: 8."
+  "editor.rt950.source_call_help": "Blank uses the mode callsign from Radio settings. M17: 9 characters; YSF: 10; D-STAR: 8.",
+  "flash.language.radio": "Firmware language",
+  "flash.language.headless": "This model has no display. All languages use the same firmware.",
+  "flash.language.original": "Original release",
+  "flash.language.missing": "This version is unavailable in that language. Choose another option or load your own build.",
+  "flash.language.mismatch": "The manifest language differs from the selected language."
 }

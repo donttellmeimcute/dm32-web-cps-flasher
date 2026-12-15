@@ -89,7 +89,7 @@ for f in csv.js stock_baofeng.js mode_m17.js mode_dstar.js mode_t3.js fastlink.j
 done
 cp "$OUT/static/js/support.js" "$OUT/static/js/kofi-supporters.js" "$W/site/static/js/"
 cp "$OUT/data/flash-dm36.json" "$W/site/data/"
-for f in app.js c7000.js c7000ui.js c7000v1.js custommodes.js fakec7000.js iapui.js link.js migrate.js trail.js vendorfile.js; do
+for f in app.js c7000.js c7000ui.js c7000v1.js languages.js releases.js custommodes.js fakec7000.js iapui.js link.js migrate.js trail.js vendorfile.js; do
 	cp "$OUT/static/js/flasher/$f" "$W/site/static/js/flasher/"
 done
 for f in app.js views.js files.js grid.js parts.js csvpart.js channelclipboard.js; do
@@ -98,7 +98,7 @@ done
 if [ -f "$OUT/static/js/pwa.js" ]; then
 	cp "$OUT/static/js/pwa.js" "$W/site/static/js/"
 	# the pages carry the Install button, the offline zip link and the worker registration
-	for p in index.html flash/index.html codeplug/index.html en/index.html en/flash/index.html en/codeplug/index.html; do
+	for p in index.html flash/index.html codeplug/index.html en/index.html en/flash/index.html en/codeplug/index.html ru/flash/index.html ja/flash/index.html ko/flash/index.html; do
 		if [ -f "$OUT/$p" ]; then mkdir -p "$W/site/$(dirname "$p")"; cp "$OUT/$p" "$W/site/$p"; fi
 	done
 	(cd "$W/site" && python3 "$OUT/tools/make_pwa.py" && python3 "$OUT/tools/offline_zip.py") || true

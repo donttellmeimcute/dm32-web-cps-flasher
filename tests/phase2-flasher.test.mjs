@@ -7,6 +7,7 @@ import {
 	customFirmwareRelease, hasDstarGaussianTx, isPhase2Release, isStandardPreset, moduleOmissions,
 	phase2Omissions, preferredFirmwarePreset,
 } from "../static/js/flasher/custommodes.js";
+import { localizedRelease, matchesLanguage } from "../static/js/flasher/languages.js";
 import { loadReleaseCatalog } from "../static/js/flasher/releases.js";
 
 const normalFeatures = "FM,DMR,P25,P25_TRUNK,NXDN,YSF,M17,DSTAR,APRS,MDC1200,RSSI_GRAPH,MONITOR_SCAN,CW,DMR_REPLAY";
@@ -90,7 +91,7 @@ test("a same-commit Phase 2 publication reaches the picker while Pages is still 
 
 const app = readFileSync(new URL("../static/js/flasher/app.js", import.meta.url), "utf8");
 const request = app.match(/async function requestBuild\(redraw\) \{[\s\S]*?\n\}/)[0];
-const select = app.match(/function selectedFirmwareRelease\(\) \{[\s\S]*?\n\}/)[0];
+const select = app.match(/function selectedFirmwareRelease\(original = false\) \{[\s\S]*?\n\}/)[0];
 
 test("choosing Full after the default keeps Full through a fresh catalog and image verification", async () => {
 	const makeRelease = (entry) => ({ ...entry, version: entry.variant, image: entry.variant + ".bin",
@@ -104,7 +105,7 @@ test("choosing Full after the default keeps Full through a fresh catalog and ima
 		errorText: String, diag: { currentError: () => null },
 		firmwarePresetId: (entry) => entry.variant || "full",
 		firmwareReleases: () => S.data.releases.filter((entry) => entry.board === S.radio.id),
-		customFirmwareRelease, loadReleaseCatalog: async () => releases,
+		customFirmwareRelease, localizedRelease, matchesLanguage, loadReleaseCatalog: async () => releases,
 		verify: async (manifest, image, registry, board) => {
 			assert.equal(board, "dm36");
 			assert.deepEqual([...image], [1, 2]);

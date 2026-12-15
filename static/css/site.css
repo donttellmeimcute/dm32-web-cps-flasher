@@ -618,6 +618,16 @@ dialog.editor-dialog { max-width: 52rem; max-height: calc(100vh - 4rem); overflo
 .form-list .form-row input[type="text"], .form-list .form-row select { max-width: 22rem; }
 .form-grid .form-group { grid-column: 1 / -1; margin: var(--space-2) 0 0; font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .form-row { display: grid; gap: var(--space-1); }
+.firmware-choices {
+	display: grid;
+	grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+	align-items: start;
+	gap: var(--space-4);
+	margin-block: var(--space-3) var(--space-5);
+}
+.firmware-choices .form-row { min-width: 0; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.firmware-choices select { min-width: 0; width: 100%; }
+@media (max-width: 46rem) { .firmware-choices { grid-template-columns: minmax(0, 1fr); } }
 .form-row label { font-size: var(--text-sm); font-weight: 600; }
 .form-row input[type="text"], .form-row select, .rid input[type="text"], .rid input[type="password"], .rid select, .editor-dialog select, .editor-dialog input[type="text"], .editor-dialog input[type="search"] {
 	font: inherit; padding: var(--space-1) var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }

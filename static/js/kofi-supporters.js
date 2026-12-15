@@ -32,7 +32,7 @@ async function showSupporters(panel) {
     panel.hidden = false;
 }
 
-if (panel) {
+if (panel && !["localhost", "127.0.0.1", "[::1]"].includes(globalThis.location?.hostname)) {
     // Offline use and an unavailable feed leave the support links and flasher usable.
     showSupporters(panel).catch(() => {});
 }

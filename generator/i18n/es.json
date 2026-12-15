@@ -119,7 +119,7 @@
   "flash.preset.multimode": "Multimodo · FM, DMR, P25, NXDN, YSF",
   "flash.preset.dmr-fm": "DMR + FM",
   "flash.preset.custom": "Elegir funciones para compilar localmente",
-  "flash.preset.custom_help": "Deja marcados los módulos que quieras. Ejecuta el comando en el repositorio del firmware y carga abajo el rfoundry_dm32.bin resultante. D-STAR requiere P25. M17 requiere P25, NXDN o YSF. MDC-1200 requiere APRS.",
+  "flash.preset.custom_help": "Marca los módulos y ejecuta este comando en la carpeta del flasher con Linux o WSL. Selecciona el archivo .bin indicado al finalizar. D-STAR requiere P25. M17 requiere P25, NXDN o YSF. MDC-1200 requiere APRS.",
   "flash.fw.lead": "Elige una variante. El flasher verifica su tamaño y SHA-256 antes de escribirla.",
   "flash.fw.codec": "La imagen no lleva el códec AMBE: los siguientes pasos lo toman de tu radio o del archivo de firmware original que elijas, y lo combinan aquí, en el navegador.",
   "flash.fw.loading": "Descargando el firmware…",
@@ -276,5 +276,10 @@
   "editor.rt950.busy_help": "Impide transmitir mientras el receptor indica que el canal está ocupado.",
   "editor.rt950.inverted": "Polaridad DMR invertida",
   "editor.rt950.source_call": "Indicativo de origen del canal",
-  "editor.rt950.source_call_help": "Vacío utiliza el indicativo del modo en Radio. M17: 9 caracteres; YSF: 10; D-STAR: 8."
+  "editor.rt950.source_call_help": "Vacío utiliza el indicativo del modo en Radio. M17: 9 caracteres; YSF: 10; D-STAR: 8.",
+  "flash.language.radio": "Idioma del firmware",
+  "flash.language.headless": "Este modelo no tiene pantalla. Usa el mismo firmware en todos los idiomas.",
+  "flash.language.original": "Versión publicada sin modificar",
+  "flash.language.missing": "Esta versión aún no está disponible en ese idioma. Elige otra opción o carga tu propia compilación.",
+  "flash.language.mismatch": "El idioma del manifiesto no coincide con el seleccionado."
 }
