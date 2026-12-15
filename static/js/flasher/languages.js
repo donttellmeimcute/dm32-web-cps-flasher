@@ -16,7 +16,7 @@ export function localizedRelease(base, code, index, root) {
 	if (!image || pack.board !== base.board || pack.variant !== (base.variant || "full") ||
 		pack.version !== base.version || !/^[a-f0-9]{64}$/.test(image.sha256) || !(image.size > 0)) return undefined;
 	const folder = `firmware/languages/${pack.board}/${pack.variant}/${code}/`;
-	return { ...base, language: code, baseSha256: base.sha256, releaseRoot: root,
+	return { ...base, language: code, baseSha256: base.sha256, releaseRoot: pack.releaseRoot ?? root,
 		name: `${base.name || base.version} · ${languages[code]}`, size: image.size, sha256: image.sha256,
 		manifest: folder + "manifest.json", image: folder + `${pack.board}-${pack.variant}-${code}.bin` };
 }

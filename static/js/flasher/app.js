@@ -27,7 +27,7 @@ import { pickProblem, errorProblem, vendorContext, supportedFiles, foldSupported
 import { confirmNoCodec } from "./nocodec.js?v=c16ffd9bbf";
 import { makePlan, KEEP, MERGE } from "./plan.js?v=c16ffd9bbf";
 import { radioPicture, holdKeys, hasNoScreen } from "./radiotop.js?v=c16ffd9bbf";
-import { validRef, refShort, defaultRef, firmwareName, betaLink } from "./version.js?v=c16ffd9bbf";
+import { validRef, refShort, firmwareName, betaLink } from "./version.js?v=c16ffd9bbf";
 import { verify, segments, forDevBuild } from "./manifest.js?v=885d0048e2";
 import { Dfu, DfuError, NormalModeError, WebUsbTransport, checkKey, usbSupported } from "./dfu.js?v=c16ffd9bbf";
 import { Link, LinkError, CableError, SerialStream, RFOUNDRY_USB, RFOUNDRY_NET, probe, whyNoAnswer, noAnswerKey, serialSupported, serialApi, browserErrorKey, knownRadioPort } from "./link.js?v=7d53ac3c88";
@@ -60,8 +60,8 @@ import * as crumbs from "./trail.js?v=45dbaf244e";
 import { missingApi, kitPanel, kitLine } from "./manual.js?v=f4df8634cb";
 import { showBetaNotice } from "./beta.js?v=c16ffd9bbf";
 import { DROP_OK, START_KEEP, currentBuild, planUpdate } from "./update.js?v=c16ffd9bbf";
-import { languages, initialLanguage, localizedRelease, matchesLanguage } from "./languages.js?v=0f2f62cc47";
-import { loadReleaseCatalog } from "./releases.js?v=7609c3df94";
+import { languages, initialLanguage, localizedRelease, matchesLanguage } from "./languages.js?v=8f5c68c1e0";
+import { loadFirmwareCatalog } from "./releases.js?v=99f1c855f7";
 import { SATELLITE_PRESET, availableModules, customFirmwareRelease, hasDstarGaussianTx, hasSatelliteTle, isPhase2Release, isStandardPreset, localBuildCommand, moduleEnabled, moduleMissingDependency, moduleOmissions, phase2Omissions, preferredFirmwarePreset } from "./custommodes.js?v=f0f56bccb1";
 import { readDfuInfo, choiceFor, hwoptAction, pendingHwopt, majorsFor, runsOriginal, BOOTLOADER } from "./origversion.js?v=c16ffd9bbf";
 import { readOriginal, deviceKind, spiSeconds, Guard } from "./origbackup.js?v=c16ffd9bbf";
@@ -398,9 +398,9 @@ const noScreen = () => hasNoScreen(S.radio);
 
 async function loadData() {
 	const get = async (name) => (await fetch(`${ROOT}data/${name}`)).json();
-	const [radios, features, variants, fb, site, dm36, releases, languageImages] = await Promise.all([
+	const [radios, features, variants, fb, site, dm36, catalog] = await Promise.all([
 		...["radios.json", "features.json", "variants.json", "flash-boards.json", "site.json", "flash-dm36.json"].map(get),
-		loadReleaseCatalog(ROOT), get("firmware-languages.json").catch(() => ({})),
+		loadFirmwareCatalog(ROOT),
 	]);
 	Object.assign(fb.boards, dm36.boards);
 	Object.assign(fb.c7000.boards, dm36.c7000.boards);
@@ -410,7 +410,7 @@ async function loadData() {
 	const feats = features.features.map((f) => ({ ...f, title: tOr(`feature.${f.name}.title`, f.title), help: tOr(`feature.${f.name}.help`, f.help) }));
 	const vars = variants.variants.map((v) => ({ ...v, title: tOr(`variant.${v.id}.title`, v.title), summary: tOr(`variant.${v.id}.summary`, v.summary) }));
 	return { radios: radios.radios, features: feats, groups: features.groups, reported: features.reported || [],
-		variants: vars, fb, site, releases, languageImages };
+		variants: vars, fb, site, ...catalog };
 }
 
 const fb = () => (S.sim ? S.sim.fb : S.data.fb);
@@ -942,10 +942,9 @@ function simLinks() {
 // ---------------------------------------------------------------------------------------------------------------
 // update: a radio that runs RadioFoundry, reached once, its build kept
 
-// The newest release of the radio (or the version link's): what the update installs
-const updateVersion = () => S.firmwarePreset === "custom"
-	? S.firmware?.manifest.version || selectedFirmwareRelease()?.version || t("flash.preset.custom")
-	: VERSION_REF ? versionShort() : selectedFirmwareRelease()?.version || defaultRef(S.data.site.branch);
+// A missing translation does not change the radio's target version.
+const updateVersion = () => S.firmware?.manifest.version || selectedFirmwareRelease(true)?.version ||
+	(S.firmwarePreset === "custom" ? t("flash.preset.custom") : "—");
 
 // One port chooser for every radio: RadioFoundry's USB port or a programming cable. Whatever answers names the radio, and
 // the radio's backend takes the connection from there (c7000ui.js adoptCable: no second chooser)
@@ -988,14 +987,18 @@ async function connectForUpdate(status) {
 		await keyFromRadio(S.link);
 		await codecFromRadio(S.link, p, status);
 	}
-	const record = await buildRecord(p, r);
+	const [record, catalog] = await Promise.all([
+		buildRecord(p, r),
+		loadFirmwareCatalog(ROOT, true, S.data.languageImages).catch(() => null),
+	]);
+	if (catalog?.releases.some((entry) => entry.board === r.id)) Object.assign(S.data, catalog);
 	S.firmwareLanguage = noScreen() ? null : initialLanguage(LANG, p.version?.start);
 	S.current = currentBuild(p, r, S.data.releases.filter((x) => x.board === r.id), S.data.reported, record);
 	S.decided = {};
 	planUpdate(S.current, S.selection, S.decided);
 	// The board can report the Phase 2 image as custom, and feature matching can
 	// mistake an older -p25p2 build for another preset after the catalog changes.
-	const installedPreset = /-p25p2$/.test(p.version?.release || "") && firmwareReleases().some(isPhase2Release)
+	const installedPreset = [p.version?.release, p.git].some((v) => /-p25p2$/.test(v)) && firmwareReleases().some(isPhase2Release)
 		? "p25-phase2" : S.current.preset || p.version?.preset;
 	S.firmware = null;
 	S.build = null;
@@ -1464,9 +1467,9 @@ async function requestBuild(redraw) {
 	const current = () => S.build === pending && language === S.firmwareLanguage && preset === S.firmwarePreset && key === selectionKey(S.selection);
 	redraw();
 	try {
-		const catalog = await loadReleaseCatalog(ROOT, true);
+		const catalog = await loadFirmwareCatalog(ROOT, true, S.data.languageImages);
 		if (!current()) return;
-		S.data.releases = catalog;
+		Object.assign(S.data, catalog);
 		const rel = selectedFirmwareRelease();
 		if (!rel) throw new Error(t("flash.build.no_image"));
 		const get = async (url) => {
