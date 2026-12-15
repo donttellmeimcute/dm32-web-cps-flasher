@@ -7,13 +7,13 @@
  "git_full": "e0cece6c8cd7aa68e973445735603e61087e13c7",
  "image": {
   "file": "dm32-modes-p25-ysf-dstar-ja.bin",
-  "size": 776980,
-  "sha256": "80b3904a887bfd1bb58e2810754aec4dca67bcdb44f0a31700b2f59df3136543"
+  "size": 758924,
+  "sha256": "211ceca8a2d6e37fbe3d1b69763f7e43ec338c1399673efc2d3c5042ada97d1b"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 776980
+   "size": 758924
   }
  ],
  "sectors": [

@@ -7,13 +7,13 @@
  "git_full": "e0cece6c8cd7aa68e973445735603e61087e13c7",
  "image": {
   "file": "dm32-modes-p25-nxdn-ysf-m17-dstar-cw-ko.bin",
-  "size": 817480,
-  "sha256": "3562f58d12a48ecfd6e695f4951359ae4c2ada5b5be34fb7b4cb24224676e106"
+  "size": 799728,
+  "sha256": "40875dd37d8afacfb5439c63a481fd084f624f84170b14359eea3ccb6cfbaa05"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 817480
+   "size": 799728
   }
  ],
  "sectors": [

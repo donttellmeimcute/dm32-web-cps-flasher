@@ -7,13 +7,13 @@
  "git_full": "e0cece6c8cd7aa68e973445735603e61087e13c7",
  "image": {
   "file": "dm32-multimode-ja.bin",
-  "size": 814428,
-  "sha256": "23679fc80d070687807cd7d692572459a1600398da0bd9ff76588dde22cd6bb0"
+  "size": 796664,
+  "sha256": "00b6ebbec1a6d22dbafb06ae220c5e4bc2abe0b5760f396245896cf596e1d185"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 814428
+   "size": 796664
   }
  ],
  "sectors": [

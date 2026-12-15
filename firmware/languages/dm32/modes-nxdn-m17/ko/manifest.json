@@ -7,13 +7,13 @@
  "git_full": "e0cece6c8cd7aa68e973445735603e61087e13c7",
  "image": {
   "file": "dm32-modes-nxdn-m17-ko.bin",
-  "size": 737296,
-  "sha256": "227483e29a3ddcd029f980ed1ec19cdb8e250cdcfa0ea6e7f161b3c0add61ac0"
+  "size": 719592,
+  "sha256": "c598fcb3448fbe313cd3071ca5100390fb4b595b7d7c4c6c75f3c4e2c940abe8"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 737296
+   "size": 719592
   }
  ],
  "sectors": [

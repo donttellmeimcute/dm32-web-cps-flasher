@@ -7,13 +7,13 @@
  "git_full": "e0cece6c8cd7aa68e973445735603e61087e13c7",
  "image": {
   "file": "dm32-modes-p25-m17-ko.bin",
-  "size": 763204,
-  "sha256": "735e77973c47537e074ad39f0cdbfba90fcc6412a2c4d6de816a97b68d06cc83"
+  "size": 745552,
+  "sha256": "cede797563a766bad311e2385f0a153b808b1fafcd44508be38ac053c11d3f3b"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 763204
+   "size": 745552
   }
  ],
  "sectors": [

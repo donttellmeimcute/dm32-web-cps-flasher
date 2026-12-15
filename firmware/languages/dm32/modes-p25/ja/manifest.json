@@ -7,13 +7,13 @@
  "git_full": "e0cece6c8cd7aa68e973445735603e61087e13c7",
  "image": {
   "file": "dm32-modes-p25-ja.bin",
-  "size": 728968,
-  "sha256": "6a670baf334841b0151dd1868102185d104523d50355212125511171ce70ac31"
+  "size": 711220,
+  "sha256": "dc059549d3e135359b40ebf59d8043d7cfe96a48454f0563bdc1f3721e3f7c51"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 728968
+   "size": 711220
   }
  ],
  "sectors": [

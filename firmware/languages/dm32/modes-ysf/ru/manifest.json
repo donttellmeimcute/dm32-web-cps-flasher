@@ -7,13 +7,13 @@
  "git_full": "e0cece6c8cd7aa68e973445735603e61087e13c7",
  "image": {
   "file": "dm32-modes-ysf-ru.bin",
-  "size": 682676,
-  "sha256": "2136eec7cd357c4eb6d52b012a3a42f76bf2e8c2040392a4940fc95d7d0a8e72"
+  "size": 664952,
+  "sha256": "807fbf0a8bebb68f2bf83d1c422f8ced98cdac13b5586179f934e37c90307639"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 682676
+   "size": 664952
   }
  ],
  "sectors": [

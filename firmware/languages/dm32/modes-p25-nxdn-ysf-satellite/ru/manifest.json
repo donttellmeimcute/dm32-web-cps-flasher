@@ -7,13 +7,13 @@
  "git_full": "e0cece6c8cd7aa68e973445735603e61087e13c7",
  "image": {
   "file": "dm32-modes-p25-nxdn-ysf-satellite-ru.bin",
-  "size": 791668,
-  "sha256": "61911fb67fd36fc32b6127ed01eded6153d0b6d2f3261dadf06cb5e55645eef5"
+  "size": 773944,
+  "sha256": "719b834dce3f904193187191a7a2f34df72457fcdd83c6cdb980af61d2501f20"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 791668
+   "size": 773944
   }
  ],
  "sectors": [

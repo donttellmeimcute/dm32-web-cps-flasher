@@ -7,13 +7,13 @@
  "git_full": "e0cece6c8cd7aa68e973445735603e61087e13c7",
  "image": {
   "file": "dm32-multimode-ko.bin",
-  "size": 809808,
-  "sha256": "7791dbf4721a0440fd6c9d6d1ecb308c645a1e1c2de8f60b40e42c48f25230de"
+  "size": 792044,
+  "sha256": "cace67f5e3860e86c88b12e04564ff2da89d4ada77703344fed3753b035b6ce5"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 809808
+   "size": 792044
   }
  ],
  "sectors": [

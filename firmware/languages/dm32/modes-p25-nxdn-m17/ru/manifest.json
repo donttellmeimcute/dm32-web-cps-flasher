@@ -7,13 +7,13 @@
  "git_full": "e0cece6c8cd7aa68e973445735603e61087e13c7",
  "image": {
   "file": "dm32-modes-p25-nxdn-m17-ru.bin",
-  "size": 776932,
-  "sha256": "7fac1bbf1f01054143f516dc9f43306e10e3ce5a912e18bfe3c7318744c15a70"
+  "size": 759200,
+  "sha256": "5261a50064272b12206bed9d1c7737c7a68f20d301bdbd77fb23e233ac6c455c"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 776932
+   "size": 759200
   }
  ],
  "sectors": [

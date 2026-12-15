@@ -7,13 +7,13 @@
  "git_full": "e0cece6c8cd7aa68e973445735603e61087e13c7",
  "image": {
   "file": "dm32-full-ja.bin",
-  "size": 869440,
-  "sha256": "441722533d930b5f57c54e7620550cd026d3daabfbcba2c9b11b22f127e1dea1"
+  "size": 851536,
+  "sha256": "01d37033c55da730b48779cbe7c0aec1cf1423e1610faee1df9550b305eb5d4f"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 869440
+   "size": 851536
   }
  ],
  "sectors": [

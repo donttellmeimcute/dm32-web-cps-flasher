@@ -7,13 +7,13 @@
  "git_full": "e0cece6c8cd7aa68e973445735603e61087e13c7",
  "image": {
   "file": "dm32-modes-p25-nxdn-m17-dstar-ru.bin",
-  "size": 800112,
-  "sha256": "f1e7d07c2f6add8208ed27be88b17099e268f1f4f42d204e298eaa014932e19f"
+  "size": 782388,
+  "sha256": "b76119642a4727562796317c7a93964e7da7048de17cb9fffb4c955bdef1e791"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 800112
+   "size": 782388
   }
  ],
  "sectors": [

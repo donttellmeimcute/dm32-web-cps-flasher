@@ -7,13 +7,13 @@
  "git_full": "e0cece6c8cd7aa68e973445735603e61087e13c7",
  "image": {
   "file": "dm32-modes-monitor-scan-cw-ko.bin",
-  "size": 641692,
-  "sha256": "7fa9aa4b7eb75a0736422090edc3c2fb350790ecc0400f3902d9dcfebdccc079"
+  "size": 623944,
+  "sha256": "41b3e5839bc9481198ba12b3215d84947e565cabbf15e4a374e9dee449ecf1de"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 641692
+   "size": 623944
   }
  ],
  "sectors": [

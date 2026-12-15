@@ -7,13 +7,13 @@
  "git_full": "e0cece6c8cd7aa68e973445735603e61087e13c7",
  "image": {
   "file": "dm32-modes-p25-nxdn-ysf-m17-dstar-monitor-scan-ru.bin",
-  "size": 815984,
-  "sha256": "071c101af192559a9b8bfdd8812f1db6c0eee7973216b1a04730020e43b602f3"
+  "size": 798220,
+  "sha256": "b44592b6831c0a04d91ebf8cb3a316fca685a4da555e08043efd36e8129499e3"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 815984
+   "size": 798220
   }
  ],
  "sectors": [

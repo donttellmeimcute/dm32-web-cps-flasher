@@ -7,13 +7,13 @@
  "git_full": "e0cece6c8cd7aa68e973445735603e61087e13c7",
  "image": {
   "file": "dm32-modes-nxdn-ja.bin",
-  "size": 703876,
-  "sha256": "8ac12b569e5c2337e28499ef562862cf3402b23da349215988c8f014e32f222f"
+  "size": 686124,
+  "sha256": "1d0e088dbd61f37bd1f7e6eeeb141d2fd6d0fa8cca23523a7cb36018a739a609"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 703876
+   "size": 686124
   }
  ],
  "sectors": [

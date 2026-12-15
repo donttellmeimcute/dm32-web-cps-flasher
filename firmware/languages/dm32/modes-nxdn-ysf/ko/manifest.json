@@ -7,13 +7,13 @@
  "git_full": "e0cece6c8cd7aa68e973445735603e61087e13c7",
  "image": {
   "file": "dm32-modes-nxdn-ysf-ko.bin",
-  "size": 724308,
-  "sha256": "3b3e7e14239f93c861113f5464da5fc61817b120884f719d6c193e1b0f9b6dad"
+  "size": 706564,
+  "sha256": "3a1bfb69f9775e3886551016a2756eff6f4984374742b1feb028718b52810e08"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 724308
+   "size": 706564
   }
  ],
  "sectors": [

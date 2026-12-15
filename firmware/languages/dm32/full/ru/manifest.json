@@ -7,13 +7,13 @@
  "git_full": "e0cece6c8cd7aa68e973445735603e61087e13c7",
  "image": {
   "file": "dm32-full-ru.bin",
-  "size": 853172,
-  "sha256": "20dd8af78e4674b6f83ae2237209558acfd4ca6faf4dd0f2b526fb00e7140ac5"
+  "size": 835292,
+  "sha256": "9c5c3e9ae288bec068159824aea780c694912f1b49bc182bfffa73c6b96f895b"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 853172
+   "size": 835292
   }
  ],
  "sectors": [

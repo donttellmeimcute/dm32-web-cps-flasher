@@ -7,13 +7,13 @@
  "git_full": "e0cece6c8cd7aa68e973445735603e61087e13c7",
  "image": {
   "file": "dm32-modes-p25-nxdn-ysf-monitor-scan-cw-ja.bin",
-  "size": 777848,
-  "sha256": "1882000cbdc7df45bc0632b15c5d1c6f1ebecb604d4e95e4406e228debdf12c6"
+  "size": 760112,
+  "sha256": "209a7b62a7e7be318efb1ea936f000cae8fb40176c3e9576caada0b67a5c3ae0"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 777848
+   "size": 760112
   }
  ],
  "sectors": [

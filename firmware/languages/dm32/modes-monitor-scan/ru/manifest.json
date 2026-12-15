@@ -7,13 +7,13 @@
  "git_full": "e0cece6c8cd7aa68e973445735603e61087e13c7",
  "image": {
   "file": "dm32-modes-monitor-scan-ru.bin",
-  "size": 624076,
-  "sha256": "49b7a05b31e962034bd2437d83f3871ff5e6ea232d61e6101ac122fa4b4535bb"
+  "size": 606384,
+  "sha256": "6433633a2b16cb7f3e427458d3cc13e1bf769b0cfeb1b7c6c0a2b787c242912d"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 624076
+   "size": 606384
   }
  ],
  "sectors": [

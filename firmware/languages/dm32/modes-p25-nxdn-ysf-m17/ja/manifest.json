@@ -7,13 +7,13 @@
  "git_full": "e0cece6c8cd7aa68e973445735603e61087e13c7",
  "image": {
   "file": "dm32-modes-p25-nxdn-ysf-m17-ja.bin",
-  "size": 814692,
-  "sha256": "286fc182e5fd41168d6b648ea6c6f313458b6aa14829712a906238c3ab551fd0"
+  "size": 796944,
+  "sha256": "10335dbc5cf0480a2f98a9bae2ca2539c3532cc183ae2ca64351005ad33543f7"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 814692
+   "size": 796944
   }
  ],
  "sectors": [

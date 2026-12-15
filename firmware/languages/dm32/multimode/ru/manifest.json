@@ -7,13 +7,13 @@
  "git_full": "e0cece6c8cd7aa68e973445735603e61087e13c7",
  "image": {
   "file": "dm32-multimode-ru.bin",
-  "size": 798152,
-  "sha256": "6a34664b503073c2cc52f38dbba10ccc2b5984cc11c8e9c1860514711f95b46e"
+  "size": 780392,
+  "sha256": "1f22821a5d6745217e0357240b59803c02d9cd79c347eea8df938ee6836cc337"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 798152
+   "size": 780392
   }
  ],
  "sectors": [

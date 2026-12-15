@@ -7,13 +7,13 @@
  "git_full": "e0cece6c8cd7aa68e973445735603e61087e13c7",
  "image": {
   "file": "dm32-full-ko.bin",
-  "size": 864828,
-  "sha256": "5712f599cc819c701bc5bc20b8ffa8a71cf05c9a0d9df97f7f5e05ba1c009bf7"
+  "size": 846924,
+  "sha256": "19549aa263ce25054201881c8c2f983dcb1c4db1b1919a2dd7a17cabebac7597"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 864828
+   "size": 846924
   }
  ],
  "sectors": [

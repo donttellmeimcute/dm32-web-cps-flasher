@@ -24,18 +24,26 @@ class RadioLocale(unittest.TestCase):
             prepare_bubbles(ui)
             self.assertEqual(path.read_text(), source)
 
-    def test_dm36_mode_and_style_in_each_localized_image(self):
-        root = HERE.parents[1] / 'firmware/languages/dm36'
+    def test_bubbles_style_and_script_in_each_image(self):
+        root = HERE.parents[1]
+        releases = json.loads((root / 'data/releases.json').read_text(encoding='utf-8'))['releases']
         for code, name in NAMES.items():
             messages = {} if code == 'en' else json.loads((HERE / f'{code}.json').read_text(encoding='utf-8'))
-            points, _ = font(code, [*messages.values(), name])
+            points, bitmap = font(code, [*messages.values(), name])
             indices = {chr(point): i for i, point in enumerate(points)}
             label = encoded(messages.get('Light Pink', 'Light Pink'), code, {}, indices)
-            for variant in ('full', 'p25-phase2'):
-                with self.subTest(code=code, variant=variant):
-                    data = (root / variant / code / f'dm36-{variant}-{code}.bin').read_bytes()
-                    for text in (label, b'NXDN Scrambler', b'NXDN-S'):
-                        self.assertTrue(text in data, f'Missing {text!r}')
+            for row in releases:
+                board, variant = row['board'], row['variant']
+                if board not in ('dm32', 'dm36') or 'UI_BUBBLES' not in row['features'].split(','):
+                    continue
+                with self.subTest(board=board, code=code, variant=variant):
+                    folder = root / 'firmware/languages' / board / variant / code
+                    data = (folder / f'{board}-{variant}-{code}.bin').read_bytes()
+                    self.assertTrue(label in data, 'Missing Light Pink translation')
+                    if bitmap:
+                        self.assertTrue(bitmap in data, 'Missing script font')
+                    if board == 'dm36' and 'NXDN_SCRAMBLER' in row['features'].split(','):
+                        self.assertTrue(b'NXDN Scrambler' in data and b'NXDN-S' in data)
 
 
 if __name__ == '__main__':

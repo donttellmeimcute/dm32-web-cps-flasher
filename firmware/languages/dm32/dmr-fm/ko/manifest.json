@@ -7,13 +7,13 @@
  "git_full": "e0cece6c8cd7aa68e973445735603e61087e13c7",
  "image": {
   "file": "dm32-dmr-fm-ko.bin",
-  "size": 672264,
-  "sha256": "f9174ae3b0560dddfa7aa48de5d16aadbb58d8a01c8d726116bc96c0335b5ecc"
+  "size": 654520,
+  "sha256": "266ed78c17313728356af18bc972e6f009e8a0d7bcf4ea688817c3970fdd37bc"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 672264
+   "size": 654520
   }
  ],
  "sectors": [

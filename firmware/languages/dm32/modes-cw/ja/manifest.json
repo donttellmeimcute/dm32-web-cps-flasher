@@ -7,13 +7,13 @@
  "git_full": "e0cece6c8cd7aa68e973445735603e61087e13c7",
  "image": {
   "file": "dm32-modes-cw-ja.bin",
-  "size": 631312,
-  "sha256": "0c6b004e4dead7dbb86a8fe3f161c80e95baec7cdea65116ed8817a2d2f8827b"
+  "size": 614008,
+  "sha256": "991a52664d878f0db21991f1213b94e4068e25eeb4a7259504f42a92b3887e68"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 631312
+   "size": 614008
   }
  ],
  "sectors": [

@@ -7,13 +7,13 @@
  "git_full": "e0cece6c8cd7aa68e973445735603e61087e13c7",
  "image": {
   "file": "dm32-modes-p25-ysf-ko.bin",
-  "size": 748596,
-  "sha256": "d9a53284281ae529019f6ede1445dcfecd08647992dd2e5912155b7993b09675"
+  "size": 730816,
+  "sha256": "bbbc81375640f2f8a9d6813d2066688466c8902df62e3c78e6f92562544c9a48"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 748596
+   "size": 730816
   }
  ],
  "sectors": [
