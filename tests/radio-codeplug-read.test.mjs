@@ -42,3 +42,20 @@ for (const [id, board, base, end] of [
 		assert.deepEqual(fake.writes, []);
 	});
 }
+
+const { FastError, REASON } = await load("fastlink.js");
+test("SUMS retries flash failures block by block and reports persistent read failures", async () => {
+	const calls = [];
+	const radio = { fl: { async sums(addr, n) {
+		calls.push([addr, n]);
+		if (n > 1 || addr === 8192) throw new FastError("sums", 7, REASON.FLASH);
+		return [{ addr, crc: 123 }];
+	} } };
+	const check = (blocks) => CpsSerial.prototype.fastSums.call(radio, blocks);
+	assert.equal((await check([0, 4096])).get(4096).crc, 123);
+	assert.deepEqual(calls, [[0, 2], [0, 1], [4096, 1]]);
+	await assert.rejects(check([4096, 8192]), e => e.code === "read_refused" && e.params.addr === 8192);
+	const refused = new FastError("sums", 7, REASON.RANGE);
+	radio.fl.sums = async () => { throw refused; };
+	await assert.rejects(check([0]), e => e === refused);
+});

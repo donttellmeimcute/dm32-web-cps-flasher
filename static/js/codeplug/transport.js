@@ -450,7 +450,22 @@ export class CpsSerial {
 		for (let i = 0; i < addrs.length;) {
 			let n = 1;
 			while (i + n < addrs.length && addrs[i + n] === addrs[i] + n * BLOCK) n++;
-			for (const s of await this.fl.sums(addrs[i], n)) out.set(s.addr, s);
+			try {
+				for (const s of await this.fl.sums(addrs[i], n)) out.set(s.addr, s);
+			} catch (e) {
+				if (!(e instanceof FastError && e.status === 7 && e.reason === REASON.FLASH)) throw e;
+				// SUMS only reports a batch failure. Retry each read once to locate a bad block.
+				for (let j = i; j < i + n; j++) {
+					const addr = addrs[j];
+					try {
+						for (const s of await this.fl.sums(addr, 1)) out.set(s.addr, s);
+					} catch (retry) {
+						if (retry instanceof FastError && retry.status === 7 && retry.reason === REASON.FLASH)
+							throw new TransportError("read_refused", { addr });
+						throw retry;
+					}
+				}
+			}
 			i += n;
 		}
 		return out;
