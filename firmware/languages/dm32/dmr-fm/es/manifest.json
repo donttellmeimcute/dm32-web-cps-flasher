@@ -2,18 +2,18 @@
  "format": "rfoundry-release/1",
  "board": "dm32",
  "board_name": "Baofeng DM-32UV",
- "version": "2026.12.15-11fd0ff8",
- "git": "11fd0ff8",
- "git_full": "11fd0ff8e11454aca90650dd7ec0d805fc0eba58",
+ "version": "2026.12.16-f4efc177",
+ "git": "f4efc177",
+ "git_full": "f4efc177f3f46ff1bf365e55425e4e3b0187ad55",
  "image": {
   "file": "dm32-dmr-fm-es.bin",
-  "size": 668472,
-  "sha256": "feeccea996c84c1be19fd1acc2402d2311a207e30a539b5f219cf3037e87df30"
+  "size": 669040,
+  "sha256": "36c76c528c2f47ca14851383ce9f9d3b2d8f218c38f602ecc65202ede7e216d5"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 668472
+   "size": 669040
   }
  ],
  "sectors": [
@@ -37,7 +37,7 @@
  "toolchain": "csky-elf-gcc (GCC) 14.3.0",
  "variant": "dmr-fm",
  "language": "es",
- "git_time": 1797373750,
- "base_sha256": "fc9c1d68e92c0b8a8036203b471b129d161bf5567dcd19e52d62f6c5baa309d9",
+ "git_time": 1797449868,
+ "base_sha256": "62975376da814ea75f5bb26dc4504d89ca786a76ecbfb81b55b61cd5adbeea48",
  "off": "USB_SERIAL_REQUEST,VOICE_CAPTURE,ZONE_SHARE,NET_HTTP,NET_HTTP_GZIP,NET_WEBCTL,NET_RIGCTL,NET_APRSIS,NET_USRP,SNMP,SFR,SFR_DUALPATH_RX,SFR_CWID,HOTSPOT_SPLIT,DIAG,BACKLIGHT_TEST,AIR_AES,VIBRATE,P25,P25_TRUNK,P25_DES,NXDN,NXDN_SCRAMBLER,YSF,M17,DSTAR,AIR_RAW,P25_ADP,M17_HIFI_DEC,DSTAR_TX_EQ,DSTAR_TX_GMSK,SATELLITE_TLE,HOTSPOT_M17"
 }
