@@ -23,15 +23,18 @@ jobs:
   prepare:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 45
     permissions:
       contents: write
     outputs:
       deploy: ${{ steps.site.outputs.deploy }}
+      languages: ${{ steps.site.outputs.languages }}
+      english: ${{ steps.site.outputs.english }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -50,15 +53,20 @@ jobs:
             git fetch --no-tags origin main
             git reset --hard FETCH_HEAD
             python3 tools/sync_experimental.py
+            if ! git diff --quiet -- data/releases.json; then
+              env -u GH_TOKEN bash tools/languages/sync_experimental.sh
+            fi
             python3 generator/p25_data.py .
+            node --test generator/firmware-languages.test.mjs
             node --test generator/auto-release-catalog.test.mjs generator/multiboard-auto.test.mjs generator/rt1000-auto.test.mjs generator/dm36-release.test.mjs generator/uv390-flasher.test.mjs generator/dm1701-flasher.test.mjs generator/md9600-flasher.test.mjs generator/bluetooth-cps.test.mjs tests/radio-codeplug-read.test.mjs tests/custom-modes.test.mjs tests/satellite-sync.test.mjs tests/phase2-flasher.test.mjs tests/rt950-cps.test.mjs generator/stock-dcs-bcd.test.mjs
+            git add -A data/firmware-languages.json firmware/languages/dm36 firmware/languages/mduv390-5w firmware/languages/mduv390-10w
             git add -A data/releases.json data/features.json data/radios.json firmware/dm36 firmware/uv390
             if git diff --cached --quiet; then
               exit 0
             fi
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
               commit -m 'Sync verified experimental firmware releases'
-            if git push origin HEAD:main; then
+            if git -c credential.helper="!gh auth git-credential" push origin HEAD:main; then
               exit 0
             fi
           done
@@ -86,6 +94,8 @@ jobs:
           if curl -fsSL --max-time 30 https://www.amsat.org/tle/daily-bulletin.txt -o "$RUNNER_TEMP/amsat-tle.txt" && grep -q "^1 " "$RUNNER_TEMP/amsat-tle.txt" && grep -q "^2 " "$RUNNER_TEMP/amsat-tle.txt"; then
             cp "$RUNNER_TEMP/amsat-tle.txt" "$RUNNER_TEMP/site/data/amsat-tle.txt"
           fi
+          echo "languages=$(sha256sum data/firmware-languages.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "english=$(sha256sum firmware/languages/dm32/full/en/dm32-full-en.bin | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "deploy=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v3
         if: steps.site.outputs.deploy == 'true'
@@ -125,3 +135,23 @@ jobs:
               exit 1
             fi
           done
+
+      - name: Verify published language catalog and DM32 Full English
+        env:
+          INDEX_SHA: ${{ needs.prepare.outputs.languages }}
+          EN_SHA: ${{ needs.prepare.outputs.english }}
+        run: |
+          set -euo pipefail
+          base="https://donttellmeimcute.github.io/dm32-web-cps-flasher"
+          for attempt in {1..12}; do
+            check="?check=${GITHUB_RUN_ID}-$attempt"
+            if curl -fsSL --max-time 20 "$base/data/firmware-languages.json$check" -o index.json &&
+               echo "$INDEX_SHA  index.json" | sha256sum -c - &&
+               curl -fsSL --max-time 20 "$base/firmware/languages/dm32/full/en/dm32-full-en.bin$check" -o full-en.bin &&
+               echo "$EN_SHA  full-en.bin" | sha256sum -c -; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Live language catalog or DM32 Full English differs from the verified deployment"
+          exit 1
