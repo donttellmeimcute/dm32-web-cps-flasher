@@ -209,3 +209,27 @@ test("both languages explain the experimental default, setup and omitted modes",
 		assert.ok(strings["flash.phase2.omits.DMR_REPLAY"]);
 	}
 });
+
+test("Full in English remains available when Pages only has some of this release's languages", async (t) => {
+	const pages = "https://flasher.example/";
+	const main = "https://raw.githubusercontent.com/donttellmeimcute/dm32-web-cps-flasher/main/";
+	const base = { ...full("dm32"), version: "current", sha256: "a".repeat(64) };
+	const image = { sha256: "b".repeat(64), size: 123 };
+	const pack = languages => ({ [base.sha256]: { ...base, languages } });
+	let raw = pack({ en: image, ja: image, ko: image });
+	t.mock.method(globalThis, "fetch", async url => ({ ok: true, json: async () =>
+		url.includes("releases.json") ? { releases: [base] } :
+		url.startsWith(pages) ? pack({ es: image, ru: image, en: { ...image, size: 0 } }) : raw }));
+	const data = await loadFirmwareCatalog(pages);
+	for (const code of ["en", "es", "ru", "ja", "ko"]) {
+		const rel = localizedRelease(data.releases[0], code, data.languageImages, pages);
+		assert.equal(rel.releaseRoot, ["es", "ru"].includes(code) ? pages : main);
+		assert.equal(rel.image, "firmware/languages/dm32/full/" + code + "/dm32-full-" + code + ".bin");
+	}
+	raw = pack({ ja: image });
+	const refresh = await loadFirmwareCatalog(pages, true, data.languageImages);
+	assert.equal(localizedRelease(base, "en", refresh.languageImages, pages).releaseRoot, main);
+	raw = { [base.sha256]: { ...base, version: "older", languages: { en: image } } };
+	const mismatch = await loadFirmwareCatalog(pages);
+	assert.equal(localizedRelease(base, "en", mismatch.languageImages, pages), undefined);
+});

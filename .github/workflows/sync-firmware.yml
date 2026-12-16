@@ -15,6 +15,8 @@ on:
       - '.github/workflows/sync-firmware.yml'
       - 'tools/firmware-sync-request.txt'
       - 'tools/set_firmware.py'
+      - 'tools/languages/install_dm32.py'
+      - 'tools/languages/index.py'
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
@@ -38,6 +40,7 @@ jobs:
         run: |
           python3 -m unittest discover -s tests -p test_phase2_sync.py
           python3 -m unittest discover -s tests -p test_sync_cps_radios.py
+          python3 -m unittest discover -s tests -p test_dm32_languages.py
 
       - name: Latest firmware release
         id: latest
@@ -48,6 +51,13 @@ jobs:
           gh api repos/donttellmeimcute/DM32-nxdn-p25/releases/latest > "$RUNNER_TEMP/release.json"
           TAG=$(jq -er '.tag_name' "$RUNNER_TEMP/release.json")
           DIGEST=$(jq -er '.assets[] | select(.name == "dm32-codeplug-editor.zip") | .digest | select(test("^sha256:[0-9a-f]{64}$"))' "$RUNNER_TEMP/release.json")
+          LANG_DIGEST=$(jq -r '.assets[] | select(.name == "dm32-languages.zip" and .state == "uploaded") | .digest // empty' "$RUNNER_TEMP/release.json")
+          if [[ ! "$LANG_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "Waiting for verified DM32 language packs for $TAG. Keeping the last complete release."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "languages=$LANG_DIGEST" >> "$GITHUB_OUTPUT"
           VERSION="${TAG#v}"
           CURRENT=$(jq -er '.releases[0].version' data/releases.json)
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
@@ -77,6 +87,7 @@ jobs:
           )
           if [[ "$CURRENT" == "$VERSION" ]] && [[ -f data/cps-release.json ]] &&
             [[ "$PHASE2_CURRENT" == true ]] &&
+            grep -Fxq "$LANG_DIGEST" firmware/dm32/languages.sha256 2>/dev/null &&
             jq -e --arg v "$VERSION" --arg h "$DIGEST" '.version == $v and .digest == $h' data/cps-release.json >/dev/null; then
             echo "new=false" >> "$GITHUB_OUTPUT"
           else
@@ -94,13 +105,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.latest.outputs.tag }}
           VERSION: ${{ steps.latest.outputs.version }}
+          LANG_DIGEST: ${{ steps.latest.outputs.languages }}
           CPS_DIGEST: ${{ steps.latest.outputs.digest }}
         run: |
           set -eu
           mkdir -p "$RUNNER_TEMP/fw"
           cd "$RUNNER_TEMP/fw"
           gh release download "$TAG" --repo donttellmeimcute/DM32-nxdn-p25 \
-            --pattern "rfoundry-dm32-*.bin" --pattern "rfoundry-dm32-*.json" --pattern SHA256SUMS --pattern dm32-codeplug-editor.zip
+            --pattern "rfoundry-dm32-*.bin" --pattern "rfoundry-dm32-*.json" --pattern SHA256SUMS --pattern dm32-codeplug-editor.zip --pattern dm32-languages.zip
           sha256sum -c SHA256SUMS
           cd "$GITHUB_WORKSPACE"
           MANIFEST="$RUNNER_TEMP/fw/rfoundry-dm32-$VERSION.json"
@@ -120,12 +132,14 @@ jobs:
             exit 0
           fi
           python3 tools/set_firmware.py "$RUNNER_TEMP"/fw/rfoundry-dm32-*.json
+          python3 tools/languages/install_dm32.py "$RUNNER_TEMP/fw/dm32-languages.zip" "$LANG_DIGEST"
           python3 generator/p25_data.py .
+          node --test generator/firmware-languages.test.mjs tests/custom-modes.test.mjs tests/phase2-flasher.test.mjs
           python3 tools/sync_cps.py "$RUNNER_TEMP/fw/dm32-codeplug-editor.zip" "$VERSION" "$CPS_DIGEST"
           python3 tools/offline_zip.py
           python3 tools/make_pwa.py --worker-only
-          git add -A firmware/dm32 data/releases.json data/features.json data/radios.json data/cps-release.json static/cps sw.js downloads/dm32-codeplug-editor-offline.zip
+          git add -A firmware/dm32 firmware/languages/dm32 data/firmware-languages.json data/releases.json data/features.json data/radios.json data/cps-release.json static/cps sw.js downloads/dm32-codeplug-editor-offline.zip
           git add -u -- "*.html"
           git -c user.name=donttellmeimcute -c user.email=24362190+donttellmeimcute@users.noreply.github.com \
-            commit -m "Firmware and CPS $VERSION from DM32-nxdn-p25 $TAG"
+            commit -m "Firmware, languages and CPS $VERSION from DM32-nxdn-p25 $TAG"
           git push origin HEAD:main

@@ -60,8 +60,8 @@ import * as crumbs from "./trail.js?v=45dbaf244e";
 import { missingApi, kitPanel, kitLine } from "./manual.js?v=f4df8634cb";
 import { showBetaNotice } from "./beta.js?v=c16ffd9bbf";
 import { DROP_OK, START_KEEP, currentBuild, planUpdate } from "./update.js?v=c16ffd9bbf";
-import { languages, initialLanguage, localizedRelease, matchesLanguage } from "./languages.js?v=8f5c68c1e0";
-import { loadFirmwareCatalog } from "./releases.js?v=99f1c855f7";
+import { languages, initialLanguage, localizedRelease, matchesLanguage } from "./languages.js?v=033f32d810";
+import { loadFirmwareCatalog } from "./releases.js?v=827afb9c73";
 import { SATELLITE_PRESET, availableModules, customFirmwareRelease, hasDstarGaussianTx, hasSatelliteTle, isPhase2Release, isStandardPreset, localBuildCommand, moduleEnabled, moduleMissingDependency, moduleOmissions, phase2Omissions, preferredFirmwarePreset } from "./custommodes.js?v=f0f56bccb1";
 import { readDfuInfo, choiceFor, hwoptAction, pendingHwopt, majorsFor, runsOriginal, BOOTLOADER } from "./origversion.js?v=c16ffd9bbf";
 import { readOriginal, deviceKind, spiSeconds, Guard } from "./origbackup.js?v=c16ffd9bbf";
@@ -1350,7 +1350,7 @@ function customFirmwareOptions(redraw) {
 	const own = h("details", { class: "small", open: !precompiled },
 		h("summary", {}, t("flash.build.self_title")),
 		h("p", {}, t("flash.preset.custom_help"), " ",
-			h("a", { href: ROOT + "tools/languages/README.md" }, t("flash.preset.instructions"))),
+			h("a", { href: ROOT + (LANG === "es" ? "tools/languages/README.md" : "tools/languages/README.en.md") }, t("flash.preset.instructions"))),
 		h("pre", {}, h("code", {}, cmd)), ownFirmwareFields(redraw));
 	return h("div", {},
 		h("fieldset", {}, h("legend", {}, t("flash.preset.modules")), controls),

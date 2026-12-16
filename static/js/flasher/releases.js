@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+import { languages, validLanguageImage } from "./languages.js?v=033f32d810";
+
 const SYNCED_RELEASE_ROOT = "https://raw.githubusercontent.com/donttellmeimcute/dm32-web-cps-flasher/main/";
 
 function catalogRoots(root) {
@@ -61,10 +63,26 @@ export async function loadFirmwareCatalog(root, fresh = false, previous = {}) {
 		const hash = base.sha256;
 		const matches = (pack) => pack?.languages && pack.board === base.board &&
 			pack.variant === (base.variant || "full") && pack.version === base.version;
-		const available = (source) => matches(indexes.get(source)?.[hash]);
-		const source = available(base.releaseRoot) ? base.releaseRoot : roots.find(available);
-		if (source !== undefined) languageImages[hash] = { ...indexes.get(source)[hash], releaseRoot: source };
-		else if (matches(previous[hash])) languageImages[hash] = previous[hash];
+		// Pages may have only part of a pack during deployment. Resolve each
+		// language independently and keep the origin of those exact bytes.
+		const candidates = [base.releaseRoot, ...roots.filter((r) => r !== base.releaseRoot)]
+			.map((source) => ({ source, pack: indexes.get(source)?.[hash] }))
+			.filter(({ pack }) => matches(pack));
+		const cached = previous[hash];
+		const images = {}, origins = {};
+		for (const code of Object.keys(languages)) {
+			const hit = candidates.find(({ pack }) => validLanguageImage(pack.languages[code]));
+			if (hit) {
+				images[code] = hit.pack.languages[code];
+				origins[code] = hit.source;
+			} else if (matches(cached) && validLanguageImage(cached.languages[code])) {
+				images[code] = cached.languages[code];
+				origins[code] = cached.origins?.[code] ?? cached.releaseRoot;
+			}
+		}
+		if (Object.keys(images).length) languageImages[hash] = {
+			board: base.board, variant: base.variant || "full", version: base.version, languages: images, origins,
+		};
 	}
 	return { releases, languageImages };
 }

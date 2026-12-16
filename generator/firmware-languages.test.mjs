@@ -111,3 +111,17 @@ test("all five pages preserve message placeholders and link to the matching inst
 		}
 	}
 });
+
+test("every legal DM32 digital-mode selection has a prebuilt image in each language", () => {
+	const dm32 = releases.filter(r => r.board === "dm32");
+	// Enumerate controls independently of the catalog. A missing preset must fail this test.
+	let options = [new Set(["satellite"])];
+	for (const mode of ["p25", "nxdn", "ysf", "m17", "dstar"])
+		options = options.flatMap(off => [off, new Set([...off, mode])]);
+	for (const off of options) {
+		const selected = customFirmwareRelease(dm32, off);
+		assert.ok(selected, "Missing combination omitting " + [...off]);
+		for (const code of codes)
+			assert.equal(localizedRelease(selected, code, packs, "")?.language, code, selected.variant + " " + code);
+	}
+});

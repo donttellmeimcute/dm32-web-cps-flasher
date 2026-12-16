@@ -1,0 +1,96 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Only a complete, correctly paired release may update the language index."""
+from hashlib import sha256
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT/'tools/languages'))
+from build import NAMES, read, write
+from install_dm32 import install
+from prepare_release import stage
+
+
+class LanguageSync(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.source = self.root/'source'
+        self.source.mkdir()
+        self.bundle = self.root/'languages.zip'
+        self.index = self.root/'data/firmware-languages.json'
+        self.files = {}
+        sums = []
+        for variant in ('full', 'modes-nxdn', 'p25-phase2'):
+            stem = 'rfoundry-dm32-' + variant
+            base = dict(board='dm32', variant=variant, git_full='a'*40, git_time=42,
+                        version='aaaaaaaa-p25p2' if variant == 'p25-phase2' else 'current',
+                        features='FM,DMR,LANG_ES', off='LANG_IT', codec=dict(included=False),
+                        format='rfoundry-release/1', image=dict(file=stem+'.bin', sha256=sha256(variant.encode()).hexdigest()))
+            path = self.source/(stem+'.json')
+            write(path, base)
+            sums.extend([f"{sha256(path.read_bytes()).hexdigest()}  {path.name}", f"{base['image']['sha256']}  {stem}.bin"])
+            for code in NAMES:
+                name = f'dm32-{variant}-{code}.bin'
+                folder = f'dm32/{variant}/{code}/'
+                data = name.encode()
+                localized = dict(base, language=code, base_sha256=base['image']['sha256'], features='FM,DMR', off='',
+                                 image=dict(file=name, size=len(data), sha256=sha256(data).hexdigest()))
+                self.files[folder+name] = data
+                self.files[folder+'manifest.json'] = json.dumps(localized)
+        (self.source/'SHA256SUMS').write_text('\n'.join(sums))
+        self.assertEqual(stage(self.source, self.root, 'vcurrent'), ['full', 'modes-nxdn', 'p25-phase2'])
+        write(self.index, {'previous': True})
+
+    def archive(self):
+        with ZipFile(self.bundle, 'w') as z:
+            for key, body in self.files.items():
+                z.writestr(key, body)
+        return 'sha256:' + sha256(self.bundle.read_bytes()).hexdigest()
+
+    def test_complete_catalog(self):
+        digest = self.archive()
+        install(self.root, self.bundle, digest)
+        packs = read(self.index)
+        self.assertEqual(len(packs), 3)
+        for pack in packs.values():
+            self.assertEqual(set(pack['languages']), set(NAMES))
+        self.assertEqual((self.root/'firmware/dm32/languages.sha256').read_text().strip(), digest)
+
+    def test_incomplete_or_unexpected_files(self):
+        self.files['../injected'] = b'unexpected'
+        with self.assertRaises(ValueError):
+            install(self.root, self.bundle, self.archive())
+        del self.files['../injected'], self.files['dm32/full/en/dm32-full-en.bin']
+        with self.assertRaises(ValueError):
+            install(self.root, self.bundle, self.archive())
+        self.assertEqual(read(self.index), {'previous': True})
+
+    def test_wrong_archive_or_binary(self):
+        self.archive()
+        with self.assertRaises(ValueError):
+            install(self.root, self.bundle, 'sha256:'+'0'*64)
+        self.files['dm32/full/en/dm32-full-en.bin'] = b'wrong'
+        with self.assertRaises(ValueError):
+            install(self.root, self.bundle, self.archive())
+        self.assertEqual(read(self.index), {'previous': True})
+
+    def test_wrong_base_language_or_modes(self):
+        path = 'dm32/full/en/manifest.json'
+        original = json.loads(self.files[path])
+        for key, value in [('base_sha256', 'previous'), ('language', 'es'), ('features', 'FM'),
+                           ('variant', 'modes-nxdn'), ('git_full', 'b'*40), ('codec', {'included': True})]:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                self.files[path] = json.dumps(dict(original, **{key:value}))
+                install(self.root, self.bundle, self.archive())
+            self.assertEqual(read(self.index), {'previous': True})
+
+    def test_manifest_list_cannot_be_truncated(self):
+        (self.source/'rfoundry-dm32-modes-nxdn.json').unlink()
+        with self.assertRaises(ValueError):
+            stage(self.source, self.root, 'vcurrent')
