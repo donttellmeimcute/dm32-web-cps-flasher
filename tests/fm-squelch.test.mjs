@@ -15,6 +15,7 @@ test("editing only the FM squelch writes the on-radio level through both CPS pla
 	const field = channelForm(model, (key) => key).find((f) => f.key === "squelch");
 	const channel = model.channels[0];
 	const cps = new CpsSerial({});
+	cps.fast = { kvSplash: false };
 	cps.fastSums = async (blocks) => new Map(blocks.map((a) => [a, {
 		crc: crc32(have.bytes.subarray(a, a + 4096)), blank: false,
 	}]));
