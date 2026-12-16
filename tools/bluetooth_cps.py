@@ -17,7 +17,7 @@ P25_KEY_ID_PATCH = ROOT / "generator/p25-key-id.patch"
 RT950_PATCH = ROOT / "generator/rt950-cps.patch"
 RFKV_PATCH = ROOT / "generator/rfkv.patch"
 RT10_KEY_PATCH = ROOT / "generator/rt10-keys.patch"
-OVERLAYS = ("dm36-bluetooth", "auto-digital", "serial-cable-filters", "p25-key-id-format", "rt950-native-cps-v1", "rt10-talkaround", "rfkv-channel-continuation")
+OVERLAYS = ("dm36-bluetooth", "auto-digital", "serial-cable-filters", "p25-key-id-format", "rt950-native-cps-v1", "rt10-talkaround", "rfkv-channel-continuation", "flash-sums-retry")
 PAGES = ("codeplug/index.html", "en/codeplug/index.html")
 CATALOG = re.compile(r'(<script type="application/json" id="i18n">)(.*?)(</script>)', re.S)
 ENTRY = re.compile(r'(<script type="module" src="(?:\.\./)+)static/(?:cps/[a-f0-9]{64}/)?js/editor/app\.js(?:\?v=[^"]+)?("></script>)')
@@ -70,6 +70,8 @@ def apply(stage):
         patches.append(RT10_KEY_PATCH)
     if "export function kvTail(" not in (stage / "static/js/codeplug/kv.js").read_text():
         patches.append(RFKV_PATCH)
+    if "SUMS only reports a batch failure" not in (stage / "static/js/codeplug/transport.js").read_text():
+        patches.append(ROOT / "generator/sums-retry.patch")
     for patch_path in patches:
         # Do not let git discover the enclosing site's repository and reinterpret relative paths.
         env = dict(os.environ, GIT_CEILING_DIRECTORIES=str(stage.parent))
@@ -95,7 +97,7 @@ def apply(stage):
 
 def module_digest(directory):
     digest = hashlib.sha256()
-    for path in sorted(directory.rglob("*")):
+    for path in sorted(directory.rglob("*"), key=lambda p: p.relative_to(directory).parts):
         if path.is_file():
             digest.update(path.relative_to(directory).as_posix().encode() + b"\0")
             digest.update(path.read_bytes() + b"\0")
