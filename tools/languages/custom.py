@@ -11,15 +11,17 @@ import sys
 import tempfile
 
 from radio_locale import NAMES, set_language
+from build import ROOT, release
 
-PIN = 'e0cece6c8cd7aa68e973445735603e61087e13c7'
 REPO = 'https://github.com/donttellmeimcute/DM32-nxdn-p25.git'
 
 
 def main():
+    _, manifest = release(ROOT, 'dm32', 'full')
+    pin = manifest['git_full']
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--lang', choices=NAMES, required=True)
-    parser.add_argument('--source', type=Path, help='local checkout of DM32-nxdn-p25 at '+PIN)
+    parser.add_argument('--source', type=Path, help='local checkout of DM32-nxdn-p25 at '+pin)
     parser.add_argument('--out', type=Path, default=Path('build/languages'))
     parser.add_argument('--cross', default=os.environ.get('CROSS','csky-elf-'))
     parser.add_argument('--jobs', type=int, default=4)
@@ -31,9 +33,9 @@ def main():
         source = args.source.resolve() if args.source else root/'source'
         if not args.source:
             subprocess.run(['git','init','-q',source], check=True)
-            subprocess.run(['git','fetch','-q','--depth=1',REPO,PIN], cwd=source, check=True)
-            subprocess.run(['git','checkout','-q','--detach',PIN], cwd=source, check=True)
-        if subprocess.check_output(['git','rev-parse','HEAD'], cwd=source, text=True).strip() != PIN:
+            subprocess.run(['git','fetch','-q','--depth=1',REPO,pin], cwd=source, check=True)
+            subprocess.run(['git','checkout','-q','--detach',pin], cwd=source, check=True)
+        if subprocess.check_output(['git','rev-parse','HEAD'], cwd=source, text=True).strip() != pin:
             parser.error('Unexpected source revision')
         sys.path.insert(0, str(source/'tools'))
         spec = importlib.util.spec_from_file_location('upstream_builder', source/'tools/build_current.py')
