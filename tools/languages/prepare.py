@@ -60,8 +60,9 @@ def prepare(root, work, base, jobs):
         upstream = load(root/'firmware'/family/'source/build.py')
         if commit != (upstream.DM32_REV if family == 'dm1701' else upstream.REVISION):
             raise ValueError('Board source and release revision do not match')
-        upstream.compile_and_package = lambda *args: None
-        upstream.build(work, work/'dist', '', jobs)
+        if family == 'dm1701' or (board == 'md9600' and base['variant'] == 'full'):
+            return upstream.prepare(work, jobs)
+        return upstream.prepare_legacy(work, jobs)
     return tree
 
 

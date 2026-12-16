@@ -1025,9 +1025,36 @@
    }
   }
  },
- "e8e8f52149314d39b7faf7445c9b6c56a7ddfc20f8c144ebcf22a76d132644b0": {
+ "8f830247dda62a990d21c45cb8d9e416a71fa4462d10b8f62bda3c8abed5dd47": {
   "board": "md9600",
   "variant": "full",
+  "version": "v26.12b13",
+  "languages": {
+   "en": {
+    "size": 701604,
+    "sha256": "1ac84548be1f74506be202c534cfb57596233a82cd39284566488eac3967a254"
+   },
+   "es": {
+    "size": 709316,
+    "sha256": "788dd34bbd7b25aa51eed9f3bbb4f5425a1680db4056549a839ac8bd75db0b63"
+   },
+   "ru": {
+    "size": 712412,
+    "sha256": "60cf631738cdeacf4d2a9c782f8c56c085c8a558fa8b2289db29f4512b802339"
+   },
+   "ja": {
+    "size": 729036,
+    "sha256": "95363db063e55466a37f16653dd66d3d050c7ea9fd65848e67af63815330cb2d"
+   },
+   "ko": {
+    "size": 724516,
+    "sha256": "5f4e0067c2f351a688f170e5681bf15293e8119cfdf5b6d86d0d7a0c108b457f"
+   }
+  }
+ },
+ "e8e8f52149314d39b7faf7445c9b6c56a7ddfc20f8c144ebcf22a76d132644b0": {
+  "board": "md9600",
+  "variant": "network",
   "version": "v26.12b12",
   "languages": {
    "en": {

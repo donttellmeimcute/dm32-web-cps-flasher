@@ -47,7 +47,7 @@ def run(*args, cwd, env=None, capture=False):
     ).stdout
 
 
-def build(work, out, compiler, jobs):
+def prepare(work, jobs):
     dm32 = work / "dm32"
     dm32.mkdir()
     run("git", "init", "-q", cwd=dm32)
@@ -69,6 +69,11 @@ prepare(Path(sys.argv[1]), dstar=True)
     for patch in PATCHES:
         run("git", "apply", "--binary", SOURCE / patch, cwd=tree)
     run("git", "fetch", "-q", "--depth=1", dm32, DM32_REV, cwd=tree)
+    return tree
+
+
+def build(work, out, compiler, jobs):
+    tree = prepare(work, jobs)
     compile_and_package(tree, work, out, compiler, jobs)
 
 

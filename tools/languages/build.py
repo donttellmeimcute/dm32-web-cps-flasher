@@ -66,10 +66,15 @@ def compile_release(tree, output, row, base, cross, jobs, languages):
     build_id = commit[:8] + ('-p25p2' if phase2 else '')
     build = 'build/local-' + board + '-' + preset
     profile = 'custom' if phase2 or preset.startswith('modes-') else preset
+    if board == 'md9600' and preset == 'network':
+        # The archived USB networking image originally shipped as Full.
+        profile = 'full'
     fixed = [f'{k}={v}' for k,v in base.get('build_options', {}).items()]
     cmd = ['make', '-s', f'-j{jobs}', f'BOARD={hardware}', f'CROSS={cross}', f'BUILD={build}',
            f'GITVERSION={build_id}', 'GITDIRTY=', 'RFOUNDRY_GIT_TIME='+str(row['git_time']),
            f'RFOUNDRY_PRESET={profile}', *fixed]
+    if board == 'md9600' and preset == 'full':
+        cmd.append('SOURCE_DATE_EPOCH=' + str(row['git_time']))
     if preset in ('multimode','dmr-fm'):
         cmd.append('VARIANT='+preset)
     if (board == 'dm32' and (preset in ('full','p25-phase2') or preset.startswith('modes-p25-nxdn-ysf-m17-dstar'))) or board=='dm1701':

@@ -1287,7 +1287,7 @@ function firmwarePresetPicker(redraw) {
 	const presets = [...new Set(releases
 		.filter((release) => release.variant !== "p25-phase2" || isPhase2Release(release))
 		.filter((release) => release.variant !== SATELLITE_PRESET || hasSatelliteTle(release))
-		.map(firmwarePresetId).filter((id) => isStandardPreset(id) || id === SATELLITE_PRESET || id === S.firmwarePreset))];
+		.map(firmwarePresetId).filter((id) => isStandardPreset(id) || id === "network" || id === SATELLITE_PRESET || id === S.firmwarePreset))];
 	if (!S.radio.flash.experimental) presets.push("custom");
 	return h("label", { class: "form-row" },
 		h("span", {}, t("flash.preset.label")),
@@ -1302,6 +1302,8 @@ function firmwarePresetPicker(redraw) {
 function firmwarePresetNotice() {
 	const release = S.firmware?.manifest || selectedFirmwareRelease();
 	const paragraphs = [];
+	if (release?.board === "md9600" && firmwareReleases().some((r) => r.variant === "network"))
+		paragraphs.push(h("p", {}, t("flash.md9600.modes")));
 	if (isPhase2Release(release)) {
 		const omitted = phase2Omissions(release).map((name) => tOr(`flash.phase2.omits.${name}`, name));
 		paragraphs.push(h("p", {}, t("flash.phase2.receive")));

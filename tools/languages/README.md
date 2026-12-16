@@ -27,14 +27,14 @@ En el VFO, abre el menú rápido y usa **4** para elegir el modo, **3** para sel
 | Baofeng DM-1701 | dm1701 | full |
 | TYT MD-UV390 y Plus | mduv390-5w, mduv390-10w | full, por potencia |
 | TYT MD-380 | md380-uhf, md380-vhf | full, por banda |
-| TYT MD-9600 | md9600 | full |
+| TYT MD-9600 | md9600 | full (YSF, M17 y D-STAR), network (red USB y SFR) |
 | Baofeng DM-1801 Pro | dm1801pro | full |
 | Radioddity DB25-D | db25d | full |
 | Retevis RT-10 | rt10 | Imagen original compartida, sin pantalla |
 | Radtel RT-1000 Pro | rt1000 | Instalador independiente, BIN |
 | Radtel RT-950 Pro | rt950 | Instalador independiente, BTF digital experimental |
 
-Hay 44 perfiles con pantalla en el catálogo principal y dos instaladores Radtel. En ambos Radtel se traducen los menús y controles principales. Hay cadenas técnicas y pantallas secundarias en el idioma de origen. Los textos incluyen traducciones automáticas. Revisa la terminología y el ajuste en pantalla antes de distribuir una versión. No se han hecho pruebas físicas de estas imágenes.
+Hay 45 perfiles con pantalla en el catálogo principal y dos instaladores Radtel. En ambos Radtel se traducen los menús y controles principales. Hay cadenas técnicas y pantallas secundarias en el idioma de origen. Los textos incluyen traducciones automáticas. Revisa la terminología y el ajuste en pantalla antes de distribuir una versión. No se han hecho pruebas físicas de estas imágenes.
 
 ## Generar imágenes
 
@@ -44,6 +44,7 @@ Usa Linux o WSL, preferentemente en una carpeta del sistema de archivos de Linux
 | --- | --- |
 | DM-32UV y DM-36 | csky-elf-gcc 14.3.0 |
 | DM-1801 Pro y DB25-D | csky-elf-gcc 14.2.0 |
+| MD-9600 full | xPack arm-none-eabi-gcc 14.2.1 con newlib-nano |
 | Las demás con pantalla | arm-none-eabi-gcc 14.3.1 con newlib-nano |
 
 Ejecuta estos ejemplos desde la raíz del flasher. La opción --cross admite también un prefijo absoluto que termine en guion. Sin --lang se generan los cinco idiomas de esa variante.
