@@ -42,12 +42,28 @@ def translated(html, language):
     return CATALOG.sub(lambda m: m[1] + encoded + m[3], html)
 
 
+def overlay_bytes(stage, patch_path):
+    patch = MODULE_VERSION.sub(r"\1", patch_path.read_text())
+    if patch_path == RT950_PATCH:
+        # Newer editors insert optional DMR network columns after zoneSkip.
+        # Match their exact context in either direction without changing the editor.
+        views = (stage / "static/js/editor/views.js").read_text()
+        if "channelNetworkColumns(m, t)" in views:
+            legacy = " \t\t];\n \t}\n \tcase \"zones\":"
+            network = (" \t\t\t// a channel's network, prefix and default talkgroup: only in a codeplug with networks (dmr-networks.md 10)\n"
+                       " \t\t\t...(networksShown(m) ? channelNetworkColumns(m, t) : []),\n \t\t];")
+            if patch.count(legacy) != 1:
+                raise ValueError("Unexpected RT950 channel column context")
+            patch = patch.replace(legacy, network)
+    return patch.encode()
+
+
 def apply(stage):
     """Apply to a disposable extracted editor. Refuse upstream drift instead of silently losing behavior."""
     # The enclosing directory is content-addressed. Relative imports need no independently generated query hash,
     # and removing those hashes lets an identical source patch apply to a freshly stamped upstream package.
     for path in (stage / "static/js").rglob("*.js"):
-        path.write_text(MODULE_VERSION.sub(r"\1", path.read_text()))
+        path.write_text(MODULE_VERSION.sub(r"\1", path.read_text()), newline="\n")
     app = stage / "static/js/editor/app.js"
     # The overlay patches are written against an editor that imports CABLES from the adapter, as the first line, so a package
     # that still defines the list itself gets that import first
@@ -58,7 +74,7 @@ def apply(stage):
             raise ValueError("Unexpected CPS cable list")
         editor = editor.replace(cable_list + "\n", "")
         editor = 'import { CABLES } from "../flasher/adapter.js";\n' + editor
-        app.write_text(editor)
+        app.write_text(editor, newline="\n")
     patches = []
     if 'import { BluetoothStream, bluetoothSupported }' not in app.read_text():
         patches.append(BLUETOOTH_PATCH)
@@ -75,13 +91,15 @@ def apply(stage):
     for patch_path in patches:
         # Do not let git discover the enclosing site's repository and reinterpret relative paths.
         env = dict(os.environ, GIT_CEILING_DIRECTORIES=str(stage.parent))
-        patch = MODULE_VERSION.sub(r"\1", patch_path.read_text()).encode()
-        subprocess.run(["git", "apply", "-C1", "--check", "-"], input=patch, cwd=stage, env=env, check=True)
-        subprocess.run(["git", "apply", "-C1", "-"], input=patch, cwd=stage, env=env, check=True)
+        patch = overlay_bytes(stage, patch_path)
+        # Hash the same LF module bytes on Windows and on the Pages runner.
+        command = ["git", "-c", "core.autocrlf=false", "apply", "-C1"]
+        subprocess.run([*command, "--check", "-"], input=patch, cwd=stage, env=env, check=True)
+        subprocess.run([*command, "-"], input=patch, cwd=stage, env=env, check=True)
     shutil.copy(ROOT / "static/js/codeplug/bluetooth.js", stage / "static/js/codeplug/bluetooth.js")
     # Use the same paced macOS Web Serial transport as the flasher. Packaged imports use plain paths.
     link = (ROOT / "static/js/flasher/link.js").read_text()
-    (stage / "static/js/flasher/link.js").write_text(MODULE_VERSION.sub(r"\1", link))
+    (stage / "static/js/flasher/link.js").write_text(MODULE_VERSION.sub(r"\1", link), newline="\n")
     shutil.copy(ROOT / "static/js/flasher/adapter.js", stage / "static/js/flasher/adapter.js")
     for module in ("rt950-format.js", "rt950-transport.js"):
         shutil.copy(ROOT / "static/js/codeplug" / module, stage / "static/js/codeplug" / module)
@@ -91,7 +109,7 @@ def apply(stage):
         anchor = '\t{ id: 1, token: "DMR_TRUNK",'
         if anchor not in registry or 'id: 11,' in registry:
             raise ValueError("Unexpected channel mode registry")
-        modes.write_text(registry.replace(anchor, '\t{ id: 11, token: "AUTO", short: "AUTO", feature: "AUTO_DIGITAL", module: { ...amKind, id: 11, feature: "AUTO_DIGITAL" } },\n' + anchor, 1))
+        modes.write_text(registry.replace(anchor, '\t{ id: 11, token: "AUTO", short: "AUTO", feature: "AUTO_DIGITAL", module: { ...amKind, id: 11, feature: "AUTO_DIGITAL" } },\n' + anchor, 1), newline="\n")
     return module_digest(stage / "static/js")
 
 

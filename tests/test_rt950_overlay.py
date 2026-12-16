@@ -31,7 +31,8 @@ class Rt950OverlayTest(unittest.TestCase):
             # rebuild both overlays in publication order and compare all bytes.
             self.assertIn("rfkv-channel-continuation", state["overlays"])
             subprocess.run(["git", "apply", "--reverse", "-C1", str(overlays.RFKV_PATCH)], cwd=stage, check=True)
-            subprocess.run(["git", "apply", "--reverse", "-C1", str(ROOT / "generator/rt950-cps.patch")], cwd=stage, check=True)
+            subprocess.run(["git", "apply", "--reverse", "-C1", "-"], cwd=stage, check=True,
+                           input=overlays.overlay_bytes(stage, overlays.RT950_PATCH))
             for filename in ("rt950-format.js", "rt950-transport.js"):
                 (stage / "static/js/codeplug" / filename).unlink()
             self.assertEqual(overlays.apply(stage), digest)

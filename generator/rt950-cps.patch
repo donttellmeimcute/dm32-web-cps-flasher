@@ -414,10 +414,7 @@
  function refOptions(list, t, label = (x) => x.name) {
  	return [[null, t("editor.none")], ...list.map((x) => [x, label(x)])];
  }
-@@ -179,7 +194,7 @@
- // table whose members are edited in its own dialog (zones, RX lists): Bulk Edit isn't offered there
- export function bulkColumns(table, m, t, { rows = [], ...opts } = {}) {
- 	const out = columns(table, m, t, opts).filter((c) => c.readOnly !== true && c.key !== "name" && c.key !== "number");
+@@ -182,4 +197,4 @@ export function bulkColumns
 -	if (table !== "channels" || rows.length === 0) return out;
 +	if (table !== "channels" || rows.length === 0 || m.rt950 || String(opts.features || "").includes("RT950_CPS")) return out;
  	const first = rows[0];
