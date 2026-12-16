@@ -1513,5 +1513,12 @@
  "Small aircraft": "Avioneta",
  "Truck": "Camión",
  "Van": "Furgoneta",
- "Weather station": "Estación meteo"
+ "Weather station": "Estación meteo",
+ "Check AM/FM or stop scan": "Revisa AM/FM o el barrido",
+ "Data RX": "RX de datos",
+ "Listening...": "Escuchando...",
+ "Next page": "Sig. página",
+ "Select a decoder": "Elige decodificador",
+ "Skip unknown": "Omitir desconocidas",
+ "Stop RX": "Detener RX"
 }

@@ -13,6 +13,20 @@ sys.path.insert(0, str(ROOT/'tools/languages'))
 from build import NAMES, read, write
 from install_dm32 import install
 from prepare_release import stage
+from radio_locale import encoded, font
+
+
+class ReceiveLabels(unittest.TestCase):
+    def test_scan_and_data_rx_fit_each_language(self):
+        labels = ('Skip unknown', 'Data RX', 'Select a decoder', 'Check AM/FM or stop scan',
+                  'Listening...', 'Next page', 'Stop RX')
+        for code in NAMES.keys() - {'en'}:
+            with self.subTest(language=code):
+                messages = read(ROOT / 'tools/languages' / f'{code}.json')
+                chars, _ = font(code, [*messages.values(), NAMES[code]])
+                indices = {chr(cp): index for index, cp in enumerate(chars)}
+                for label in labels:
+                    self.assertTrue(encoded(messages[label], code, {}, indices), label)
 
 
 class LanguageSync(unittest.TestCase):

@@ -1513,5 +1513,12 @@
  "Small aircraft": "小型機",
  "Truck": "トラック",
  "Van": "バン",
- "Weather station": "気象観測所"
+ "Weather station": "気象観測所",
+ "Check AM/FM or stop scan": "AM/FMを確認・スキャン停止",
+ "Data RX": "データ受信",
+ "Listening...": "受信待機中...",
+ "Next page": "次のページ",
+ "Select a decoder": "デコーダを選択",
+ "Skip unknown": "不明な信号を除外",
+ "Stop RX": "受信停止"
 }

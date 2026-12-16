@@ -1513,5 +1513,12 @@
  "Small aircraft": "Малый самолёт",
  "Truck": "Грузовик",
  "Van": "Фургон",
- "Weather station": "Метеостанция"
+ "Weather station": "Метеостанция",
+ "Check AM/FM or stop scan": "Проверьте AM/FM и поиск",
+ "Data RX": "Приём данных",
+ "Listening...": "Ожидание...",
+ "Next page": "След. стр.",
+ "Select a decoder": "Выбор декодера",
+ "Skip unknown": "Пропуск неизвестных",
+ "Stop RX": "Стоп приёма"
 }

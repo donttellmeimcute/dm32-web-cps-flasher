@@ -1513,5 +1513,12 @@
  "Small aircraft": "소형 항공기",
  "Truck": "화물차",
  "Van": "밴",
- "Weather station": "기상 관측소"
+ "Weather station": "기상 관측소",
+ "Check AM/FM or stop scan": "AM/FM 확인 또는 스캔 중지",
+ "Data RX": "데이터 수신",
+ "Listening...": "수신 대기 중...",
+ "Next page": "다음 페이지",
+ "Select a decoder": "디코더 선택",
+ "Skip unknown": "미확인 신호 건너뛰기",
+ "Stop RX": "수신 중지"
 }
