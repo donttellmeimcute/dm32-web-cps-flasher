@@ -398,9 +398,10 @@ const noScreen = () => hasNoScreen(S.radio);
 
 async function loadData() {
 	const get = async (name) => (await fetch(`${ROOT}data/${name}`)).json();
-	const [radios, features, variants, fb, site, dm36, catalog] = await Promise.all([
+	const [radios, features, variants, fb, site, dm36, catalog, extendedRadio] = await Promise.all([
 		...["radios.json", "features.json", "variants.json", "flash-boards.json", "site.json", "flash-dm36.json"].map(get),
 		loadFirmwareCatalog(ROOT),
+		get("extended-radio.json").catch(() => ({})),
 	]);
 	Object.assign(fb.boards, dm36.boards);
 	Object.assign(fb.c7000.boards, dm36.c7000.boards);
@@ -410,7 +411,7 @@ async function loadData() {
 	const feats = features.features.map((f) => ({ ...f, title: tOr(`feature.${f.name}.title`, f.title), help: tOr(`feature.${f.name}.help`, f.help) }));
 	const vars = variants.variants.map((v) => ({ ...v, title: tOr(`variant.${v.id}.title`, v.title), summary: tOr(`variant.${v.id}.summary`, v.summary) }));
 	return { radios: radios.radios, features: feats, groups: features.groups, reported: features.reported || [],
-		variants: vars, fb, site, ...catalog };
+		variants: vars, fb, site, extendedRadio, ...catalog };
 }
 
 const fb = () => (S.sim ? S.sim.fb : S.data.fb);
@@ -1246,7 +1247,19 @@ function selectRadio(r) {
 
 const firmwarePresetId = (release) => release.variant || "full";
 const firmwareReleases = () => S.data.releases.filter((r) => r.board === S.radio.id);
+// Keep bench images out of automatic updates and custom module matching. Each
+// uses the board's own Full manifest, including the TYT power-class constraint.
+const extendedProfiles = { "extended-tx": "-xtx", "extended-fm": "-xfm" };
+const isExtendedProfile = () => Object.hasOwn(extendedProfiles, S.firmwarePreset);
+
+function extendedRadioRelease(profile = S.firmwarePreset) {
+	const entry = S.data.extendedRadio?.[profile]?.[S.radio.id];
+	if (!entry || entry.board !== S.radio.id || !entry.version?.endsWith(extendedProfiles[profile])) return undefined;
+	return { ...entry, releaseRoot: ROOT, name: t("flash.preset." + profile) + " · " + entry.version };
+}
+
 function selectedFirmwareRelease(original = false) {
+	if (isExtendedProfile()) return extendedRadioRelease();
 	const base = S.firmwarePreset === "custom" ? customFirmwareRelease(firmwareReleases(), S.omittedModules)
 		: firmwareReleases().find((r) => firmwarePresetId(r) === S.firmwarePreset);
 	return original ? base : localizedRelease(base, S.firmwareLanguage, S.data.languageImages, ROOT);
@@ -1263,6 +1276,8 @@ function resetFirmwareChoice() {
 
 function radioLanguagePicker(redraw) {
 	if (noScreen()) return h("p", { class: "small muted" }, t("flash.language.headless"));
+	if (isExtendedProfile())
+		return h("div", { class: "form-row" }, h("span", {}, t("flash.language.radio")), h("b", {}, "English · Español"));
 	const base = selectedFirmwareRelease(true);
 	const choices = Object.entries(languages);
 	if ((base && !selectedFirmwareRelease()) || S.firmwareLanguage === "original")
@@ -1288,6 +1303,9 @@ function firmwarePresetPicker(redraw) {
 		.filter((release) => release.variant !== "p25-phase2" || isPhase2Release(release))
 		.filter((release) => release.variant !== SATELLITE_PRESET || hasSatelliteTle(release))
 		.map(firmwarePresetId).filter((id) => isStandardPreset(id) || id === "network" || id === SATELLITE_PRESET || id === S.firmwarePreset))];
+	for (const profile of Object.keys(extendedProfiles)) {
+		if (extendedRadioRelease(profile)) presets.push(profile);
+	}
 	if (!S.radio.flash.experimental) presets.push("custom");
 	return h("label", { class: "form-row" },
 		h("span", {}, t("flash.preset.label")),
@@ -1301,6 +1319,9 @@ function firmwarePresetPicker(redraw) {
 
 function firmwarePresetNotice() {
 	const release = S.firmware?.manifest || selectedFirmwareRelease();
+	if (isExtendedProfile() && release)
+		return notice(t(S.firmwarePreset === "extended-tx" ? "flash.extended_tx.bench" : "flash.extended_fm.bench",
+			{ range: S.radio.flash.board === "mduv380" ? "200–260" : "200–350" }), "action");
 	const paragraphs = [];
 	if (release?.board === "md9600" && firmwareReleases().some((r) => r.variant === "network"))
 		paragraphs.push(h("p", {}, t("flash.md9600.modes")));
@@ -1481,6 +1502,8 @@ async function requestBuild(redraw) {
 		};
 		const [m, img] = await Promise.all([get(rel.manifest).then((r) => r.json()),
 			get(rel.image).then((r) => r.arrayBuffer()).then((x) => new Uint8Array(x))]);
+		if (isExtendedProfile() && (m.codec?.included !== false || m.git_full !== rel.git_full || m.image?.size !== rel.size))
+			throw new Error(t("flash.build.no_image"));
 		if ((rel.language && !matchesLanguage(m, rel)) || m.image?.sha256 !== rel.sha256 || firmwarePresetId(m) !== firmwarePresetId(rel) || m.version !== rel.version)
 			throw new Error(`${rel.manifest} is not the manifest releases.json lists`);
 		await verify(m, img, fb(), S.board.id, S.radio.flash?.fixed_options);

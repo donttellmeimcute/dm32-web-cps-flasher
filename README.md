@@ -16,6 +16,15 @@ El [sitio público](https://donttellmeimcute.github.io/dm32-web-cps-flasher/) pu
 
 Para elegir firmware y configurar la recepción digital automática, consulta la [tabla por radio, los ajustes y las pruebas de AUTO](firmware/AUTO.md).
 
+Para probar la banda ampliada, selecciona la placa exacta en el [flasher](https://donttellmeimcute.github.io/dm32-web-cps-flasher/flash/) y guarda una copia antes de instalar. En la lista de firmware hay dos opciones experimentales en español e inglés.
+
+- **Multimodo ampliado** (`-xtx`) admite FM, DMR, P25 Fase 1, NXDN, YSF, M17 y D-STAR. Selecciona el modo en el VFO o en un canal habilitado para transmitir. AM y AUTO siguen siendo solo de recepción. La imagen independiente de P25 Fase 2 requiere una calibración específica para transmitir y no se incluye en este perfil.
+- **FM ampliada** (`-xfm`) limita la transmisión en ese intervalo al PTT manual en FM estrecha de 12,5 kHz.
+
+En DM-32UV y DM-36 el intervalo es 200–350 MHz. En TYT MD-UV380/390 y RT3S de 5 W y MD-UV390 Plus de 10 W es 200–260 MHz por el límite del AT1846S. La potencia indicada fuera de las bandas nominales no está calibrada. Comprueba potencia, temperatura y espurias en banco con una carga de 50 Ω antes de conectar una antena. Transmite únicamente donde tengas autorización.
+
+Los dos perfiles requieren selección manual. Sus fuentes y versiones se indican en [SOURCE.txt](firmware/extended-radio/SOURCE.txt). Para actualizarlos, fija las revisiones de cada repositorio en `.github/workflows/extended-radio.yml`, descarga los seis artefactos de una ejecución correcta con `gh run download ID -D DIR` y ejecuta `node tools/install_extended_radio.mjs DIR` desde la raíz del flasher. Comprueba el resultado con `node --test tests/extended-radio.test.mjs` y regenera la caché con `python3 tools/make_pwa.py --worker-only`.
+
 - **Flasher** (`flash/`): copia de seguridad, instalación, actualización y restauración del firmware por el cable de
   programación.
 - **Editor de codeplug** (`codeplug/`): canales FM, AM, DMR, P25, NXDN y P25 troncal, claves AES-256, zonas, contactos y base de datos de ID;

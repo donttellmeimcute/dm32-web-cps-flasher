@@ -91,7 +91,7 @@ test("a same-commit Phase 2 publication reaches the picker while Pages is still 
 
 const app = readFileSync(new URL("../static/js/flasher/app.js", import.meta.url), "utf8");
 const request = app.match(/async function requestBuild\(redraw\) \{[\s\S]*?\n\}/)[0];
-const select = app.match(/function selectedFirmwareRelease\(original = false\) \{[\s\S]*?\n\}/)[0];
+const select = app.slice(app.indexOf("const extendedProfiles ="), app.indexOf("function resetFirmwareChoice()"));
 
 test("DM-36 Update keeps Phase 2 and all languages when Pages still has 6bb69e2c", async (t) => {
 	const pages = "https://flasher.example/";
