@@ -2,18 +2,18 @@
  "format": "rfoundry-release/1",
  "board": "dm36",
  "board_name": "Baofeng DM-36",
- "version": "c87839e2-p25p2",
- "git": "c87839e2",
- "git_full": "c87839e280b2898fed04b8337488b9611db32d0f",
+ "version": "49c7a993-p25p2",
+ "git": "49c7a993",
+ "git_full": "49c7a993be7b36b15009a8ae762c5202ff861c24",
  "image": {
   "file": "dm36-p25-phase2-ja.bin",
-  "size": 857692,
-  "sha256": "8a9f04ec6f49489cc4f3102fda17ea54228551590cf2ba9530bb2066d307bf4f"
+  "size": 857976,
+  "sha256": "f25678b9b5e30c62ace04e6a3ca4c74c62d398e6250670395708383684dd4c59"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 857692
+   "size": 857976
   }
  ],
  "sectors": [
@@ -37,7 +37,7 @@
  "toolchain": "csky-elf-gcc (GCC) 14.2.0",
  "variant": "p25-phase2",
  "language": "ja",
- "git_time": 1797453729,
- "base_sha256": "95b3d587bbb30a572b9c250bc23549453ce4f9d89b0a8ebf84ade71297c8f203",
+ "git_time": 1797522421,
+ "base_sha256": "cbd637925237d7c54ee1c977d5cbeee91c132c1c55827f2fe5295ae9622493f3",
  "off": "USB_SERIAL_REQUEST,VOICE_CAPTURE,DMR_REPLAY,ZONE_SHARE,NET_HTTP,NET_HTTP_GZIP,NET_WEBCTL,NET_RIGCTL,NET_APRSIS,SNMP,SFR,SFR_DUALPATH_RX,SFR_CWID,HOTSPOT_SPLIT,DIAG,BACKLIGHT_TEST,GPS_UTM,M17,AIR_RAW,M17_HIFI_DEC,UI_BUBBLE_FONT,SATELLITE_TLE,HOTSPOT_M17"
 }
