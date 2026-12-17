@@ -17,9 +17,9 @@ from radio_locale import encoded, font
 
 
 class ReceiveLabels(unittest.TestCase):
-    def test_scan_and_data_rx_fit_each_language(self):
+    def test_firmware_labels_fit_each_language(self):
         labels = ('Skip unknown', 'Data RX', 'Select a decoder', 'Check AM/FM or stop scan',
-                  'Listening...', 'Next page', 'Stop RX')
+                  'Listening...', 'Next page', 'Stop RX', 'WIRES-X room', 'No active TG', 'Unconfirmed')
         for code in NAMES.keys() - {'en'}:
             with self.subTest(language=code):
                 messages = read(ROOT / 'tools/languages' / f'{code}.json')

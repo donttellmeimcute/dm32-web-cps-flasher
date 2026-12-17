@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# These opt-in images are separate from the normal firmware and language catalogs.
+# Pin the exact sources for each board. Publication is a separate step.
+name: Extended FM images
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/extended-fm.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - board: dm32
+            repo: DM32-nxdn-p25
+            commit: dd9952ab076ffe77248a36f9e8e9fcaff782b708
+          - board: dm36
+            repo: DM36-firmware
+            commit: 49c7a993be7b36b15009a8ae762c5202ff861c24
+          - board: mduv380
+            repo: MD-UV390-firmware
+            commit: c449516dba361d47b8cfb9f57ded4d99e2b9cecc
+    env:
+      BOARD: ${{ matrix.board }}
+      SOURCE: ${{ matrix.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: donttellmeimcute/${{ matrix.repo }}
+          ref: ${{ matrix.commit }}
+          persist-credentials: false
+      - name: Build and package C-SKY firmware
+        if: matrix.board != 'mduv380'
+        run: |
+          set -euo pipefail
+          image=ghcr.io/radiofoundry/rfoundry-csky-gcc14@sha256:dde69b4d359c1371300c19dbc94586ce0f47dac4dd84f0cbae43920240977e97
+          container=$(docker create "$image")
+          trap 'docker rm "$container" >/dev/null' EXIT
+          mkdir -p toolchain
+          docker cp "$container:/opt/csky-elf/." toolchain/
+          args=()
+          satellite=y
+          if [[ "$BOARD" == dm36 ]]; then
+            args+=(--board dm36)
+            satellite=n
+          fi
+          python3 tools/build_current.py "${args[@]}" --tree build/extended --extended-fm --jobs 4
+          cd build/extended
+          git fetch -q --depth=1 "$GITHUB_WORKSPACE" "$SOURCE"
+          export MAKEFLAGS="CROSS=$GITHUB_WORKSPACE/toolchain/bin/csky-elf- CONFIG_M17=y CONFIG_MDC1200=y CONFIG_DSTAR=y CONFIG_NET_HTTP=n CONFIG_SFR=n CONFIG_MONITOR_SCAN=y CONFIG_CW=y CONFIG_SATELLITE_TLE=$satellite"
+          python3 tools/release.py --board "$BOARD" --version "${SOURCE:0:8}-xfm" --git "$SOURCE" \
+            --bin "build/$BOARD-ext-fm/rfoundry_$BOARD.bin" --out "$GITHUB_WORKSPACE/dist/extended-fm"
+      - name: Build and package both TYT power classes
+        if: matrix.board == 'mduv380'
+        run: |
+          set -euo pipefail
+          archive=arm-gnu-toolchain-14.3.rel1-x86_64-arm-none-eabi.tar.xz
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 "https://developer.arm.com/-/media/Files/downloads/gnu/14.3.rel1/binrel/$archive" -o "$archive"
+          echo "8f6903f8ceb084d9227b9ef991490413014d991874a1e34074443c2a72b14dbd  $archive" | sha256sum --check
+          tar -xf "$archive"
+          cd "$GITHUB_WORKSPACE"
+          python3 build.py --extended-fm --jobs 4 --cross "$RUNNER_TEMP/${archive%.tar.xz}/bin/arm-none-eabi-"
+      - name: Verify the model, source, codec exclusion and checksums
+        working-directory: dist/extended-fm
+        run: |
+          set -euo pipefail
+          sha256sum --check SHA256SUMS
+          for manifest in rfoundry-*.json; do
+            jq -e --arg board "$BOARD" --arg commit "$SOURCE" --arg filename "${manifest%.json}.bin" \
+              '.board == $board and .git_full == $commit and .codec.included == false and
+               .image.file == $filename and (.version | endswith("-xfm"))' "$manifest"
+            echo "$(jq -r .image.sha256 "$manifest")  ${manifest%.json}.bin" | sha256sum --check
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extended-fm-${{ matrix.board }}
+          path: dist/extended-fm/
+          if-no-files-found: error
