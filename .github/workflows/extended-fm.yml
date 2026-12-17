@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/extended-fm.yml']
+    paths: ['.github/workflows/extended-fm.yml', 'tools/dm32-extended-stack.patch']
 
 permissions:
   contents: read
@@ -37,6 +37,12 @@ jobs:
           repository: donttellmeimcute/${{ matrix.repo }}
           ref: ${{ matrix.commit }}
           persist-credentials: false
+      - uses: actions/checkout@v4
+        if: matrix.board == 'dm32'
+        with:
+          path: packaging
+          sparse-checkout: tools
+          persist-credentials: false
       - name: Build and package C-SKY firmware
         if: matrix.board != 'mduv380'
         run: |
@@ -51,6 +57,9 @@ jobs:
           if [[ "$BOARD" == dm36 ]]; then
             args+=(--board dm36)
             satellite=n
+          else
+            # This compiler needs a larger startup frame than the DM32 release compiler.
+            cat packaging/tools/dm32-extended-stack.patch >> integration/current/extended-fm.patch
           fi
           python3 tools/build_current.py "${args[@]}" --tree build/extended --extended-fm --jobs 4
           cd build/extended
