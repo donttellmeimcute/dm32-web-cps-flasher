@@ -1523,5 +1523,21 @@
  "Next page": "След. стр.",
  "Select a decoder": "Выбор декодера",
  "Skip unknown": "Пропуск неизвестных",
- "Stop RX": "Стоп приёма"
+ "Stop RX": "Стоп приёма",
+ "Bad call": "Неверный позывной",
+ "Bad node ID": "Ошибка ID узла",
+ "Bad room ID": "Ошибка ID комнаты",
+ "Bad state": "Сбой состояния",
+ "Layout": "Формат",
+ "No rooms found": "Нет комнат",
+ "OK connect  Back": "OK - связь  Назад",
+ "Previous page": "Пред. страница",
+ "Reply bytes": "Байт в ответе",
+ "Reply issue": "Ошибка ответа",
+ "Rooms": "Комнаты",
+ "Search rooms": "Поиск комнат",
+ "Seq/St/ETX": "Seq/St/ETX",
+ "Still linked": "Связь активна",
+ "Unsupported reply format": "Формат не поддержан",
+ "Wrong room": "Другая комната"
 }

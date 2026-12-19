@@ -1523,5 +1523,21 @@
  "Next page": "次のページ",
  "Select a decoder": "デコーダを選択",
  "Skip unknown": "不明な信号を除外",
- "Stop RX": "受信停止"
+ "Stop RX": "受信停止",
+ "Bad call": "コールサインエラー",
+ "Bad node ID": "ノードIDエラー",
+ "Bad room ID": "ルームIDエラー",
+ "Bad state": "状態エラー",
+ "Layout": "形式",
+ "No rooms found": "ルームなし",
+ "OK connect  Back": "OK 接続  戻る",
+ "Previous page": "前のページ",
+ "Reply bytes": "応答バイト数",
+ "Reply issue": "応答エラー",
+ "Rooms": "ルーム一覧",
+ "Search rooms": "ルーム検索",
+ "Seq/St/ETX": "Seq/St/ETX",
+ "Still linked": "接続中",
+ "Unsupported reply format": "未対応の応答形式",
+ "Wrong room": "別のルーム"
 }

@@ -1523,5 +1523,21 @@
  "Next page": "다음 페이지",
  "Select a decoder": "디코더 선택",
  "Skip unknown": "미확인 신호 건너뛰기",
- "Stop RX": "수신 중지"
+ "Stop RX": "수신 중지",
+ "Bad call": "호출 부호 오류",
+ "Bad node ID": "노드 ID 오류",
+ "Bad room ID": "방 ID 오류",
+ "Bad state": "상태 오류",
+ "Layout": "형식",
+ "No rooms found": "방 없음",
+ "OK connect  Back": "OK 연결  뒤로",
+ "Previous page": "이전 페이지",
+ "Reply bytes": "응답 바이트",
+ "Reply issue": "응답 오류",
+ "Rooms": "방 목록",
+ "Search rooms": "방 검색",
+ "Seq/St/ETX": "Seq/St/ETX",
+ "Still linked": "연결 중",
+ "Unsupported reply format": "지원 안 되는 응답 형식",
+ "Wrong room": "다른 방"
 }

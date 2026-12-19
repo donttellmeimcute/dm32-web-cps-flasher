@@ -1523,5 +1523,21 @@
  "Next page": "Sig. página",
  "Select a decoder": "Elige decodificador",
  "Skip unknown": "Omitir desconocidas",
- "Stop RX": "Detener RX"
+ "Stop RX": "Detener RX",
+ "Bad call": "Indicativo inválido",
+ "Bad node ID": "ID nodo inválido",
+ "Bad room ID": "ID sala inválido",
+ "Bad state": "Estado inválido",
+ "Layout": "Formato",
+ "No rooms found": "No se encontraron salas",
+ "OK connect  Back": "OK conectar  Atrás",
+ "Previous page": "Página anterior",
+ "Reply bytes": "Bytes de resp.",
+ "Reply issue": "Motivo",
+ "Rooms": "Salas",
+ "Search rooms": "Buscar salas",
+ "Seq/St/ETX": "Sec/Est/ETX",
+ "Still linked": "Sigue conectado",
+ "Unsupported reply format": "Formato de respuesta no compatible",
+ "Wrong room": "Sala incorrecta"
 }
