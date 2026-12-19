@@ -60,7 +60,8 @@ def compile_release(tree, output, row, base, cross, jobs, languages):
     phase2 = preset == 'p25-phase2'
     if not (tree / 'core/ui/i18n.c').is_file():
         raise ValueError('Expected a prepared firmware source tree')
-    if phase2 != ('P25_PHASE2' in base['features'].split(',')) or phase2 != (tree/'core/p25p2').is_dir():
+    tdma_rx = phase2 or (board == 'db25d' and preset == 'multimode')
+    if tdma_rx != ('P25_PHASE2' in base['features'].split(',')) or tdma_rx != (tree/'core/p25p2').is_dir():
         raise ValueError('Wrong Phase 2 configuration')
     commit = base['git_full']
     build_id = commit[:8] + ('-p25p2' if phase2 else '')
@@ -73,11 +74,11 @@ def compile_release(tree, output, row, base, cross, jobs, languages):
     cmd = ['make', '-s', f'-j{jobs}', f'BOARD={hardware}', f'CROSS={cross}', f'BUILD={build}',
            f'GITVERSION={build_id}', 'GITDIRTY=', 'RFOUNDRY_GIT_TIME='+str(row['git_time']),
            f'RFOUNDRY_PRESET={profile}', *fixed]
-    if board == 'db25d' and preset == 'ysf':
-        cmd.extend(['VARIANT=ysf', 'LTO=1', 'SOURCE_DATE_EPOCH=' + str(row['git_time'])])
+    if board == 'db25d' and preset in ('ysf', 'multimode'):
+        cmd.extend(['LTO=1', 'SOURCE_DATE_EPOCH=' + str(row['git_time'])])
     if board == 'md9600' and preset == 'full':
         cmd.append('SOURCE_DATE_EPOCH=' + str(row['git_time']))
-    if preset in ('multimode','dmr-fm'):
+    if preset in ('multimode','dmr-fm') or (board == 'db25d' and preset == 'ysf'):
         cmd.append('VARIANT='+preset)
     if (board == 'dm32' and (preset in ('full','p25-phase2') or preset.startswith('modes-p25-nxdn-ysf-m17-dstar'))) or board=='dm1701':
         cmd.append('LTO=1')

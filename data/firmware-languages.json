@@ -1106,6 +1106,33 @@
    }
   }
  },
+ "1bc6ff0d3b9ab7fd55c6bc93039ae397ba0bd859b0cc8f3d29c0d41569781242": {
+  "board": "db25d",
+  "variant": "multimode",
+  "version": "v26.12b15",
+  "languages": {
+   "en": {
+    "size": 860080,
+    "sha256": "0e909b5e767bcc93d12affe21ffd3f9492c62743870b72d482d2c87b005048aa"
+   },
+   "es": {
+    "size": 868068,
+    "sha256": "e37e8697eea8d0144eb343a058f334f69603cc5439602b46dbd32c48bd2d4f96"
+   },
+   "ru": {
+    "size": 871936,
+    "sha256": "ae13c4c95e6542ecadfbfa609d36c05cdad2eb5f0dab87ac555a122f2c8c60c2"
+   },
+   "ja": {
+    "size": 888168,
+    "sha256": "65692dafaf53bfab1f52831e3c0c741a7140675438b0c8c326dcf8d7b6f9aecc"
+   },
+   "ko": {
+    "size": 883476,
+    "sha256": "d3d404539e66e11ad7b55a07dbcedc4eff380ab5c783a3af87c6baf1bf7c98f3"
+   }
+  }
+ },
  "7cf6d93d4c14c913fba4a2cdc8d6122d0ea8fe95f211877845b25d9343ae609a": {
   "board": "db25d",
   "variant": "ysf",

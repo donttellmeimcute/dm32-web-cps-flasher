@@ -44,6 +44,15 @@ export const hasSatelliteTle = (release) => featureSet(release?.features).has("S
 export const isDb25Ysf = (release) => release?.board === "db25d" && release.variant === "ysf" &&
 	featureSet(release.features).has("YSF") && !featureSet(release.off).has("YSF");
 
+// The DB25-D build carries the TDMA receiver in its own multimode package.
+// Do not promote a partial catalog entry to this preset.
+export function isDb25Multimode(release) {
+	if (release?.board !== "db25d" || release.variant !== "multimode") return false;
+	const on = featureSet(release.features), off = featureSet(release.off);
+	return ["FM", "DMR", "DMR_TRUNK", "P25", "P25_TRUNK", "P25_PHASE2", "NXDN", "YSF",
+		"M17", "DSTAR", "AUTO_DIGITAL", "SATELLITE_TLE"].every((name) => on.has(name) && !off.has(name));
+}
+
 export const isPhase2Release = (release) => release?.variant === "p25-phase2" &&
 	["dm32", "dm36"].includes(release.board) && featureSet(release.features).has("P25_PHASE2");
 

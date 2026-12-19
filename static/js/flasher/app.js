@@ -62,7 +62,7 @@ import { showBetaNotice } from "./beta.js?v=c16ffd9bbf";
 import { DROP_OK, START_KEEP, currentBuild, planUpdate } from "./update.js?v=c16ffd9bbf";
 import { languages, initialLanguage, localizedRelease, matchesLanguage } from "./languages.js?v=033f32d810";
 import { loadFirmwareCatalog } from "./releases.js?v=827afb9c73";
-import { SATELLITE_PRESET, availableModules, customFirmwareRelease, hasDstarGaussianTx, hasSatelliteTle, isDb25Ysf, isPhase2Release, isStandardPreset, localBuildCommand, moduleEnabled, moduleMissingDependency, moduleOmissions, phase2Omissions, preferredFirmwarePreset } from "./custommodes.js?v=077cd45680";
+import { SATELLITE_PRESET, availableModules, customFirmwareRelease, hasDstarGaussianTx, hasSatelliteTle, isDb25Multimode, isDb25Ysf, isPhase2Release, isStandardPreset, localBuildCommand, moduleEnabled, moduleMissingDependency, moduleOmissions, phase2Omissions, preferredFirmwarePreset } from "./custommodes.js?v=834ec049b7";
 import { readDfuInfo, choiceFor, hwoptAction, pendingHwopt, majorsFor, runsOriginal, BOOTLOADER } from "./origversion.js?v=c16ffd9bbf";
 import { readOriginal, deviceKind, spiSeconds, Guard } from "./origbackup.js?v=c16ffd9bbf";
 import { toSerial, CLICK_WAIT_MS } from "./netmode.js?v=c16ffd9bbf";
@@ -1247,7 +1247,8 @@ function selectRadio(r) {
 
 const firmwarePresetId = (release) => release.variant || "full";
 const firmwareReleases = () => S.data.releases.filter((r) => r.board === S.radio.id &&
-	(r.variant !== "ysf" || isDb25Ysf(r)));
+	(r.variant !== "ysf" || isDb25Ysf(r)) &&
+	(r.board !== "db25d" || r.variant !== "multimode" || isDb25Multimode(r)));
 // Keep bench images out of automatic updates and custom module matching. Each
 // uses the board's own Full manifest, including the TYT power-class constraint.
 const extendedProfiles = { "extended-tx": "-xtx", "extended-fm": "-xfm" };
@@ -1315,7 +1316,7 @@ function firmwarePresetPicker(redraw) {
 			resetFirmwareChoice();
 			redraw();
 		} }, presets.map((id) => h("option", { value: id, selected: id === S.firmwarePreset },
-			tOr(`flash.preset.${id}`, id) + (id === "full" && fullTle ? " · Satellite TLE" : "")))));
+			(S.radio.id === "db25d" && id === "multimode" ? t("flash.preset.db25d_all") : tOr(`flash.preset.${id}`, id)) + (id === "full" && fullTle ? " · Satellite TLE" : "")))));
 }
 
 function firmwarePresetNotice() {
@@ -1324,8 +1325,8 @@ function firmwarePresetNotice() {
 		return notice(t(S.firmwarePreset === "extended-tx" ? "flash.extended_tx.bench" : "flash.extended_fm.bench",
 			{ range: S.radio.flash.board === "mduv380" ? "200–260" : "200–350" }), "action");
 	const paragraphs = [];
-	if (isDb25Ysf(release))
-		paragraphs.push(h("p", {}, t("flash.db25d.ysf"), " ",
+	if (isDb25Ysf(release) || isDb25Multimode(release))
+		paragraphs.push(h("p", {}, t(release.variant === "multimode" ? "flash.db25d.all" : "flash.db25d.ysf"), " ",
 			h("a", { href: ROOT + "firmware/db25d/source/README.md" }, t("flash.multiboard.guide"))));
 	if (release?.board === "md9600" && firmwareReleases().some((r) => r.variant === "network"))
 		paragraphs.push(h("p", {}, t("flash.md9600.modes")));
@@ -1506,6 +1507,9 @@ async function requestBuild(redraw) {
 		};
 		const [m, img] = await Promise.all([get(rel.manifest).then((r) => r.json()),
 			get(rel.image).then((r) => r.arrayBuffer()).then((x) => new Uint8Array(x))]);
+		if (rel.board === "db25d" && rel.variant === "multimode" &&
+			(!isDb25Multimode(m) || m.codec?.included !== false || m.codec.profile !== "db25d-018"))
+			throw new Error(t("flash.build.no_image"));
 		if (rel.variant === "ysf" && (!isDb25Ysf(m) || m.codec?.included !== false))
 			throw new Error(t("flash.build.no_image"));
 		if (isExtendedProfile() && (m.codec?.included !== false || m.git_full !== rel.git_full || m.image?.size !== rel.size))

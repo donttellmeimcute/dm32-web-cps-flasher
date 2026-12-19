@@ -4,7 +4,7 @@ For the standard firmware, open the [English flasher](https://donttellmeimcute.g
 
 The same steps work for Spanish, Russian, Japanese and Korean. **Custom** also uses a published image whenever your selected modules match one. D-STAR requires P25. M17 requires P25, NXDN or YSF. The dedicated Satellite preset omits M17 and D-STAR. The separate Full preset retains both with satellite support.
 
-For the Radioddity DB25-D PRO, select **C4FM / YSF** for the [experimental System Fusion build](../../firmware/db25d/source/README.md). Full remains the default.
+For the Radioddity DB25-D PRO, choose **Multimode** for all supported voice modes or **C4FM / YSF** for the [earlier System Fusion build](../../firmware/db25d/source/README.md). Full remains the default.
 
 Before writing, confirm the model, power and band. Keep backups of your codeplug, calibration and original firmware. If a download cannot be verified, reload the page when online. Do not use an image for another model or revision.
 

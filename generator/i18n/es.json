@@ -109,6 +109,8 @@
   "flash.tle.lean": "Incluye Satellite TLE. Esta variante omite M17 y D-STAR.",
   "flash.tle.enabled": "Incluye Satellite TLE. Después de instalar, enciende el radio normalmente para actualizar los satélites.",
   "flash.tle.disabled": "Esta variante no incluye Satellite TLE. Para actualizar satélites, elige una variante que lo incluya.",
+  "flash.preset.db25d_all": "Multimodo · Todos los modos (experimental)",
+  "flash.db25d.all": "FM, DMR, P25 Fase 1, NXDN 48/96, C4FM/YSF, M17 y D-STAR. Solo recepción en P25 Fase 2 (P25T), dPMR, AUTO, APRS analógico, MDC-1200 y POCSAG. Incluye Morse y radio FM. Para el servidor web interno elige C4FM / YSF. Guarda un respaldo. Falta comprobar el funcionamiento en un DB25-D PRO físico.",
   "flash.preset.ysf": "C4FM / YSF · experimental",
   "flash.db25d.ysf": "Elige YSF en el VFO o en un canal y configura tu indicativo y DG-ID. Incluye voz DN y VW y controles WIRES-X. Falta probar la recepción y transmisión en un DB25-D PRO. Guarda un respaldo antes de instalar. Para volver a la versión anterior, selecciona Completa.",
   "flash.preset.network": "Red USB + SFR · v26.12b12",

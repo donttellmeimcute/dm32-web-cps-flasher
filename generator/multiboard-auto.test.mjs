@@ -5,7 +5,7 @@ import test from "node:test";
 import { verify } from "../static/js/flasher/manifest.js";
 import { c7000Simulation } from "../static/js/flasher/fakec7000.js";
 import { analyze, locateCodec, lowPart, slotBytes, target } from "../static/js/flasher/c7000.js";
-import { isDb25Ysf, preferredFirmwarePreset } from "../static/js/flasher/custommodes.js";
+import { isDb25Multimode, isDb25Ysf, preferredFirmwarePreset } from "../static/js/flasher/custommodes.js";
 import { languages, localizedRelease, matchesLanguage } from "../static/js/flasher/languages.js";
 
 const read = path => readFile(new URL("../" + path, import.meta.url));
@@ -84,22 +84,62 @@ test("DB25-D PRO System Fusion stays opt-in and uses the mobile IAP and codec la
     }
 });
 
-test("DB25-D PRO YSF fits with a simulated codec and preserves it across an update", async () => {
+test("DB25-D PRO Multimode includes digital voice and Phase 2 RX in all languages", async () => {
+    const radio = radios.find(r => r.id === "db25d");
+    const base = releases.find(isDb25Multimode);
+    assert.ok(base);
+    assert.equal(base.variant, "multimode");
+    assert.equal(preferredFirmwarePreset(releases, radio.id, base.variant, base.features), "multimode");
+    assert.equal(preferredFirmwarePreset(releases, radio.id), "full");
+    assert.ok(!isDb25Multimode({ ...base, board: "dm32" }));
+    assert.ok(!isDb25Multimode({ ...base, off: "DSTAR" }));
+    assert.ok(!isDb25Multimode({ ...base, features: base.features.replace("P25_PHASE2", "") }));
+    assert.deepEqual(base.features.split(",").sort(), radio.config.multimode);
+    const packs = await json("data/firmware-languages.json");
+    const ysf = await json(releases.find(isDb25Ysf).manifest);
+    for (const lang of ["original", ...Object.keys(languages)]) {
+        const release = localizedRelease(base, lang, packs);
+        assert.ok(release, lang);
+        const m = await json(release.manifest), image = await read(release.image);
+        assert.ok(isDb25Multimode(m));
+        assert.equal(m.image.sha256, release.sha256);
+        assert.equal(m.version, base.version);
+        assert.deepEqual(m.codec, ysf.codec);
+        assert.deepEqual(m.sectors, ysf.sectors);
+        assert.equal(m.ranges[0].addr, ysf.ranges[0].addr);
+        assert.equal(image.subarray(0, 4).toString("hex"), "2c1101c0");
+        for (const mode of ["CW", "BCAST_FM", "APRS_RX", "APRS_DMR", "MDC1200", "HOTSPOT_M17", "DSTAR_TX_GMSK"])
+            assert.ok(m.features.split(",").includes(mode), mode);
+        for (const token of ["multimode", "DSTAR", "M17", "WIRES-X", "P25_PHASE2", "DPMR", "NXDN", "POCSAG"])
+            assert.ok(image.includes(token), token);
+        await verify(m, image, registry, radio.flash.board);
+        await assert.rejects(verify(m, image, registry, "dm32"));
+        if (lang === "original") continue;
+        assert.ok(matchesLanguage(m, release));
+        const html = (await read((lang === "es" ? "" : lang + "/") + "flash/index.html")).toString();
+        const labels = JSON.parse(html.match(/id="i18n">([^<]*)<\/script>/)[1]);
+        assert.ok(labels["flash.preset.db25d_all"]);
+        for (const mode of ["M17", "D-STAR", "C4FM", "P25T", "dPMR"]) assert.ok(labels["flash.db25d.all"].includes(mode));
+    }
+});
+
+test("DB25-D PRO preserves a simulated codec when switching between YSF and Multimode", async () => {
     const radio = radios.find(r => r.id === "db25d");
     const { c, progmem } = await c7000Simulation(registry.c7000, radio.id, 7000, radio);
     const codec = await locateCodec(lowPart(c, progmem), c, radio.id);
     assert.ok(codec);
     const slot = slotBytes(c, radio.id, codec);
     const packs = await json("data/firmware-languages.json");
-    const base = releases.find(isDb25Ysf);
     const [start, end] = c.boards[radio.id].slot;
     const calibration = progmem.slice(end);
-    for (const lang of ["original", ...Object.keys(languages)]) {
-        const release = localizedRelease(base, lang, packs);
+    const install = releases.find(isDb25Ysf);
+    const updates = [releases.find(isDb25Multimode), install].flatMap(base =>
+        Object.keys(languages).map(lang => localizedRelease(base, lang, packs)));
+    for (const release of [install, ...updates]) {
         const image = new Uint8Array(await read(release.image));
-        const [at, bytes] = target(c, radio.id, image, lang === "original" ? slot : null);
+        const [at, bytes] = target(c, radio.id, image, release === install ? slot : null);
         assert.equal(at, c.app_start);
-        if (lang !== "original") assert.ok(at + bytes.length <= start);
+        if (release !== install) assert.ok(at + bytes.length <= start);
         progmem.set(bytes, at);
         const info = await analyze(progmem, c, radio.id);
         assert.equal(info.firmware, "rfoundry");
