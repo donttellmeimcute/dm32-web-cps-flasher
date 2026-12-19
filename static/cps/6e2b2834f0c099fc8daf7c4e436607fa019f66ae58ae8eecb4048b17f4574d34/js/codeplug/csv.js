@@ -204,7 +204,8 @@ const modeCol = {
 		if (!v) return;
 		if (["nxdn scrambler", "nxdn-s", "nxdn 9600 scrambler", "nxdn 4800 scrambler"].includes(v)) {
 			setKind(m, r, SCRAMBLER_KIND);
-			r.params = { ...r.params, rate9600: v !== "nxdn 4800 scrambler" };
+			if (v === "nxdn 4800 scrambler" || v === "nxdn 9600 scrambler")
+				r.params = { ...r.params, rate9600: v === "nxdn 9600 scrambler" };
 			return;
 		}
 		if (["nxdn48", "nxdn96", "nxdn 4800", "nxdn 9600"].includes(v)) {

@@ -22,7 +22,7 @@ import { getName, putName } from "./fields.js";
 import { redactDmrBasicKeys, aniByte, LIMITS } from "./records.js";
 import { KINDS, kindRow, typeRow, radioRuns } from "./modes.js";
 import { u16, u32, put16, put32, sameBytes, sameValue, nameCheck } from "./modebytes.js";
-import { SCRAMBLER_ALG, SCRAMBLER_SEED_MAX } from "./mode_nxdn.js";
+import { nxdnKind, SCRAMBLER_KIND, SCRAMBLER_ALG, SCRAMBLER_SEED_MAX } from "./mode_nxdn.js";
 
 export const MODE_KEY = { system: 0x0100, entry: 0x0200, secret: 0x0300, tag: 0x0400, setting: 0x0A00 };
 export const MODE_LIMITS = { systems: 255, entries: 256, tags: 1024, name: 16 };
@@ -216,6 +216,9 @@ export function setKind(m, c, kind, mode = "dmr") {
 	}
 	if (c.kind === kind) return;
 	const mod = kindRow(kind).module;
+	// Switching privacy changes the tag. Only the conventional link settings are shared.
+	const link = (c.kind === nxdnKind.id && kind === SCRAMBLER_KIND) ||
+		(c.kind === SCRAMBLER_KIND && kind === nxdnKind.id) ? c.params : null;
 	const tx = c.kind ? c.tagTx : !c.rxOnly;
 	setKind(m, c, 0);
 	Object.assign(c, { kind, system: null, tagTx: mod.defaultTx && tx, baseOwn: false, fallback: null, params: mod.newParams(), tagRaw: null });
@@ -223,6 +226,10 @@ export function setKind(m, c, kind, mode = "dmr") {
 	for (const k of Object.keys(mod.flags ?? {})) c[k] = false;
 	if (mod.systemType) c.system = m.systems.find((s) => s.type === mod.systemType) ?? null;
 	Object.assign(c, standIn(m, c));
+	if (link) {
+		for (const field of ["rate9600", "rxRan", "txRan", "squelch"])
+			if (link[field] != null) c.params[field] = link[field];
+	}
 }
 
 export function newSystem(m, type, name) {

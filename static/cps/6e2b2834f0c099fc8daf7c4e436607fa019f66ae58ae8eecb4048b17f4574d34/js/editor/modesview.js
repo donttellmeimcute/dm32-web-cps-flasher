@@ -11,6 +11,7 @@ import { specField, parseSpec, formatSpec, label } from "./modefields.js";
 import { SYSTEM_TYPES, typeRow, typeName, offeredTypes, offeredKinds } from "../codeplug/modes.js";
 import { newSystem, syncModes, SHARE, MODE_LIMITS, KEY_ALGS, KEY_MAX, keyAlg, keyBytes, validKeyHex, newKey, scramblerSeed, scramblerKeyHex } from "../codeplug/channelmodes.js";
 import { DMR_PRIV } from "../codeplug/records.js";
+import { SCRAMBLER_ALG, SCRAMBLER_KIND } from "../codeplug/mode_nxdn.js";
 import { remove, assignNumbers } from "../codeplug/model.js";
 
 const SHARE_LEVELS = [SHARE.off, SHARE.identity, SHARE.whole];
@@ -398,7 +399,17 @@ export function keyringPart(api, features) {
 			const privacy = DMR_KEY_PRIVACY[k.alg];
 			api.change(t("editor.undo.edit"), () => {
 				m.keyring = m.keyring.map((other) => other === k ? { ...k, id: n } : other);
-				if (privacy === undefined || !validKeyHex(k.alg, k.key)) return;
+				if (!validKeyHex(k.alg, k.key)) return;
+				if (k.alg === SCRAMBLER_ALG) {
+					// A duplicate source ID is ambiguous. Do not move the other key's channels.
+					if (!ring.some((other) => other !== k && other.alg === k.alg && other.id === k.id)) {
+						for (const ch of m.channels)
+							if (ch.kind === SCRAMBLER_KIND && ch.params?.keyId === k.id)
+								ch.params = { ...ch.params, keyId: n };
+					}
+					return;
+				}
+				if (privacy === undefined) return;
 				for (const ch of m.channels) {
 					const currentPrivacy = ch.dmrPrivacy ?? (ch.dmrAesKid ? DMR_PRIV.aes : DMR_PRIV.default);
 					if (ch.mode === "dmr" && !ch.kind && currentPrivacy === privacy &&
