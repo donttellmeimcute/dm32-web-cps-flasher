@@ -30,6 +30,11 @@ def load(path):
 def prepare(root, work, base, jobs):
     board, commit = base['board'], base['git_full']
     tree = work/'firmware'
+    if board == 'db25d' and base['variant'] == 'ysf':
+        builder = load(root/'firmware/db25d/source/build.py')
+        if commit != builder.REVISION or base['version'] != builder.VERSION:
+            raise ValueError('DB25-D YSF source and release differ')
+        return builder.prepare(work, jobs)
     if board in ('dm32','dm36','mduv380'):
         source = work/'source'
         checkout(source, 'donttellmeimcute/'+REPOS[board], commit)

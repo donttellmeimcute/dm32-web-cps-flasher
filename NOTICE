@@ -18,6 +18,11 @@ Firmware image (firmware/dm32/)
   Corresponding source: https://github.com/donttellmeimcute/DM32-nxdn-p25
   The image does not contain the AMBE codec. Hardware-unverified laboratory build.
 
+Radioddity DB25-D PRO C4FM / YSF (firmware/db25d/ and firmware/languages/db25d/ysf/)
+  Port by lyra XE1POC, based on RadioFoundry (MIT, The RadioFoundry Authors) and the DM32 derivative above.
+  Combined firmware GPL-3.0-or-later. The original component licenses and credits apply.
+  Corresponding source, pins, credits and build instructions in firmware/db25d/source/.
+
 Not included
   No AMBE/AMBE+2 codec bytes (DVSI), no rfoundry_dm32.codec.bin and no Baofeng stock firmware are part of this
   repository. The flasher reads the codec from the user's radio or from a stock firmware file the user selects, and

@@ -40,6 +40,10 @@ export const SATELLITE_PRESET = "modes-p25-nxdn-ysf-satellite";
 export const hasSatelliteTle = (release) => featureSet(release?.features).has("SATELLITE_TLE") &&
 	!featureSet(release?.off).has("SATELLITE_TLE");
 
+// Only the dedicated mobile build carries this opt-in preset. Full remains the default.
+export const isDb25Ysf = (release) => release?.board === "db25d" && release.variant === "ysf" &&
+	featureSet(release.features).has("YSF") && !featureSet(release.off).has("YSF");
+
 export const isPhase2Release = (release) => release?.variant === "p25-phase2" &&
 	["dm32", "dm36"].includes(release.board) && featureSet(release.features).has("P25_PHASE2");
 

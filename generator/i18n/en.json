@@ -109,6 +109,8 @@
   "flash.tle.lean": "Includes Satellite TLE. This preset omits M17 and D-STAR.",
   "flash.tle.enabled": "Includes Satellite TLE. After installation, power on normally to update satellites.",
   "flash.tle.disabled": "This preset does not include Satellite TLE. To update satellites, choose a preset that includes it.",
+  "flash.preset.ysf": "C4FM / YSF · experimental",
+  "flash.db25d.ysf": "Select YSF in the VFO or on a channel and set your callsign and DG-ID. This build includes DN and VW voice and WIRES-X controls. Receive and transmit still need testing on a DB25-D PRO. Back up your radio first. Select Full to return to the previous firmware.",
   "flash.preset.network": "USB network + SFR · v26.12b12",
   "flash.preset.full": "Full",
   "flash.preset.extended-fm": "Extended FM · experimental",

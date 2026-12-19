@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { verify } from "../static/js/flasher/manifest.js";
+import { c7000Simulation } from "../static/js/flasher/fakec7000.js";
+import { analyze, locateCodec, lowPart, slotBytes, target } from "../static/js/flasher/c7000.js";
+import { isDb25Ysf, preferredFirmwarePreset } from "../static/js/flasher/custommodes.js";
+import { languages, localizedRelease, matchesLanguage } from "../static/js/flasher/languages.js";
 
 const read = path => readFile(new URL("../" + path, import.meta.url));
 const json = async path => JSON.parse(await read(path));
@@ -37,3 +41,69 @@ for (const id of ["db25d", "dm1801pro", "rt10", "md380-uhf", "md380-vhf"]) {
         }
     });
 }
+
+test("DB25-D PRO System Fusion stays opt-in and uses the mobile IAP and codec layout in every language", async () => {
+    const radio = radios.find(r => r.id === "db25d");
+    const full = releases.find(r => r.board === radio.id && r.variant === "full");
+    const base = releases.find(isDb25Ysf);
+    assert.ok(base);
+    assert.equal(preferredFirmwarePreset(releases, radio.id), "full");
+    assert.equal(preferredFirmwarePreset(releases, radio.id, full.variant, full.features), "full");
+    assert.equal(preferredFirmwarePreset(releases, radio.id, base.variant, base.features), "ysf");
+    assert.ok(!isDb25Ysf({ ...base, board: "dm32" }));
+    assert.ok(!isDb25Ysf({ ...base, off: "YSF" }));
+    assert.ok(!isDb25Ysf({ ...base, features: "DMR,FM" }));
+    assert.deepEqual(base.features.split(",").sort(), radio.config.ysf);
+    await read(radio.flash.experimental_guide);
+    const packs = await json("data/firmware-languages.json");
+    const orig = await json(full.manifest);
+    const header = (await read(full.image)).subarray(0, 4);
+    for (const lang of ["original", ...Object.keys(languages)]) {
+        const release = localizedRelease(base, lang, packs);
+        assert.ok(release, lang);
+        const m = await json(release.manifest), image = await read(release.image);
+        assert.ok(isDb25Ysf(m));
+        assert.equal(m.image.sha256, release.sha256);
+        assert.equal(m.version, base.version);
+        assert.equal(m.codec.included, false);
+        assert.deepEqual(m.codec, orig.codec);
+        assert.deepEqual(m.sectors, orig.sectors);
+        assert.equal(m.ranges[0].addr, orig.ranges[0].addr);
+        assert.deepEqual(image.subarray(0, 4), header);
+        for (const mode of ["FM", "DMR", "NXDN", "P25", "AUTO_DIGITAL", "SATELLITE_TLE"])
+            assert.ok(m.features.split(",").includes(mode), mode);
+        for (const token of ["YSF", "DG-ID", "WIRES-X"]) assert.ok(image.includes(token), token);
+        await verify(m, image, registry, radio.flash.board);
+        await assert.rejects(verify(m, image, registry, "dm32"));
+        if (lang === "original") continue;
+        assert.ok(matchesLanguage(m, release));
+        const html = (await read((lang === "es" ? "" : lang + "/") + "flash/index.html")).toString();
+        const labels = JSON.parse(html.match(/id="i18n">([^<]*)<\/script>/)[1]);
+        assert.match(labels["flash.preset.ysf"], /C4FM/);
+        assert.match(labels["flash.db25d.ysf"], /DG-ID/);
+    }
+});
+
+test("DB25-D PRO YSF fits with a simulated codec and preserves it across an update", async () => {
+    const radio = radios.find(r => r.id === "db25d");
+    const { c, progmem } = await c7000Simulation(registry.c7000, radio.id, 7000, radio);
+    const codec = await locateCodec(lowPart(c, progmem), c, radio.id);
+    assert.ok(codec);
+    const slot = slotBytes(c, radio.id, codec);
+    const packs = await json("data/firmware-languages.json");
+    const base = releases.find(isDb25Ysf);
+    const [start, end] = c.boards[radio.id].slot;
+    const calibration = progmem.slice(end);
+    for (const lang of ["original", ...Object.keys(languages)]) {
+        const release = localizedRelease(base, lang, packs);
+        const image = new Uint8Array(await read(release.image));
+        const [at, bytes] = target(c, radio.id, image, lang === "original" ? slot : null);
+        assert.equal(at, c.app_start);
+        if (lang !== "original") assert.ok(at + bytes.length <= start);
+        progmem.set(bytes, at);
+        const info = await analyze(progmem, c, radio.id);
+        assert.equal(info.firmware, "rfoundry");
+        assert.equal(info.slot?.codeSha, codec.codeSha);
+        assert.deepEqual(progmem.subarray(end), calibration);
+    }
+});

@@ -33,12 +33,12 @@ En el VFO, abre el menú rápido y usa **4** para elegir el modo, **3** para sel
 | TYT MD-380 | md380-uhf, md380-vhf | full, por banda |
 | TYT MD-9600 | md9600 | full (YSF, M17 y D-STAR), network (red USB y SFR) |
 | Baofeng DM-1801 Pro | dm1801pro | full |
-| Radioddity DB25-D | db25d | full |
+| Radioddity DB25-D PRO | db25d | full, [ysf (C4FM experimental)](../../firmware/db25d/source/README.md) |
 | Retevis RT-10 | rt10 | Imagen original compartida, sin pantalla |
 | Radtel RT-1000 Pro | rt1000 | Instalador independiente, BIN |
 | Radtel RT-950 Pro | rt950 | Instalador independiente, BTF digital experimental |
 
-Hay 45 perfiles con pantalla en el catálogo principal y dos instaladores Radtel. En ambos Radtel se traducen los menús y controles principales. Hay cadenas técnicas y pantallas secundarias en el idioma de origen. Los textos incluyen traducciones automáticas. Revisa la terminología y el ajuste en pantalla antes de distribuir una versión. No se han hecho pruebas físicas de estas imágenes.
+Hay 46 perfiles con pantalla en el catálogo principal y dos instaladores Radtel. En ambos Radtel se traducen los menús y controles principales. Hay cadenas técnicas y pantallas secundarias en el idioma de origen. Los textos incluyen traducciones automáticas. Revisa la terminología y el ajuste en pantalla antes de distribuir una versión. No se han hecho pruebas físicas de estas imágenes.
 
 ## Generar imágenes
 

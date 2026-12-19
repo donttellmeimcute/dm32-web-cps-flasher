@@ -73,6 +73,8 @@ def compile_release(tree, output, row, base, cross, jobs, languages):
     cmd = ['make', '-s', f'-j{jobs}', f'BOARD={hardware}', f'CROSS={cross}', f'BUILD={build}',
            f'GITVERSION={build_id}', 'GITDIRTY=', 'RFOUNDRY_GIT_TIME='+str(row['git_time']),
            f'RFOUNDRY_PRESET={profile}', *fixed]
+    if board == 'db25d' and preset == 'ysf':
+        cmd.extend(['VARIANT=ysf', 'LTO=1', 'SOURCE_DATE_EPOCH=' + str(row['git_time'])])
     if board == 'md9600' and preset == 'full':
         cmd.append('SOURCE_DATE_EPOCH=' + str(row['git_time']))
     if preset in ('multimode','dmr-fm'):

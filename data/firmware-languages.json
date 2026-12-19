@@ -1106,6 +1106,33 @@
    }
   }
  },
+ "7cf6d93d4c14c913fba4a2cdc8d6122d0ea8fe95f211877845b25d9343ae609a": {
+  "board": "db25d",
+  "variant": "ysf",
+  "version": "v26.12b14",
+  "languages": {
+   "en": {
+    "size": 755808,
+    "sha256": "0760eb0899e773c38141ba760d9e755c50f40a26bb8a01f88074b27965e728d2"
+   },
+   "es": {
+    "size": 763740,
+    "sha256": "db78e2241c6a2ccad6e70ed131b297cc0ca98356f6f07bd6d24531cf1f11a727"
+   },
+   "ru": {
+    "size": 767312,
+    "sha256": "269c496a98197805871adee4433d874d908dc1e409b6065d100d2b8464fd4af2"
+   },
+   "ja": {
+    "size": 783560,
+    "sha256": "c963117d6c464b33e2e3e5e10397b208609aed12427afd4294b2decf4921059e"
+   },
+   "ko": {
+    "size": 778936,
+    "sha256": "41bb7704a2822274e7d563acf14c5298333497131dda1113df65e32ae63b96a5"
+   }
+  }
+ },
  "3b5f2e4fd39a377503ba3f465e66aa5996adc0b1193eb8111754f433fedcba33": {
   "board": "dm1801pro",
   "variant": "full",
