@@ -917,30 +917,30 @@
    }
   }
  },
- "3428a90e423764ca10e2bffaad00723b8663e6bcb3437f169f2b885eff80f4e8": {
+ "ff155088d8ff0dfe3bf0450ef409002f012210cdd64da57c37e453272ebeb3e4": {
   "board": "dm36",
   "variant": "full",
-  "version": "bringup-a57ec4bc",
+  "version": "bringup-066a454c",
   "languages": {
    "en": {
-    "size": 818816,
-    "sha256": "87508b0ea43281bc2197de7ed3b61487f1615f4b125c469225ae9912abd39aa5"
+    "size": 818888,
+    "sha256": "e0be00db0d759442d8014b682ed90a7856cace6b9360631123ccfc7b6188edb8"
    },
    "es": {
-    "size": 841044,
-    "sha256": "c9a6b799ac633055eb1c8f398e99991c8e371003d28ffff4ba7a5e78d1351ec4"
+    "size": 841116,
+    "sha256": "8411221010a41045db64b7f6cc683c0ea6caccfe00dfbbdf8e4b78e3cbcb414d"
    },
    "ru": {
-    "size": 812240,
-    "sha256": "b8a7ff89443586cc5a5d957bb3092a06c463bd795d3c5594eabf39d456a821d9"
+    "size": 812312,
+    "sha256": "675d8becca55e60716e5b5f2bdd8e5f261de8d5515915fdc9a84d8a0c3778838"
    },
    "ja": {
-    "size": 828528,
-    "sha256": "893b04014e54896617f0ba1f4efa6e4897e4ae362bf85fbf9fb31136f7cec4b1"
+    "size": 828600,
+    "sha256": "0e975e74563da46eeef8ab018d775316bbc13ceebbbc817b84ce803daedd27a7"
    },
    "ko": {
-    "size": 823892,
-    "sha256": "d7e11ce55677f17d511c7bb3467fce2e1cbeb4a4664eb70d24e46803b0d5e185"
+    "size": 823964,
+    "sha256": "c35e742f0795da5bc1cf94dbb766c29a969cdefef741cb62770b22376f2cefef"
    }
   }
  },
@@ -1187,30 +1187,30 @@
    }
   }
  },
- "49733e006072174f0b4d1a996fe2e44e373feb7e5653467ce737e8196b203d4c": {
+ "0203995974a9363c98fafc7c5f30941e8c4954be60406eec123062010ad2b311": {
   "board": "dm36",
   "variant": "p25-phase2",
-  "version": "a57ec4bc-p25p2",
+  "version": "066a454c-p25p2",
   "languages": {
    "en": {
-    "size": 793740,
-    "sha256": "acf42a04fe7d0718886a16cc502390fdf67aee0165443f68ed1fb5572907a832"
+    "size": 793824,
+    "sha256": "81568ba32e2292fa8d354d105a85a9fe41d62532399cd1cda04798bdc11aff10"
    },
    "es": {
-    "size": 815980,
-    "sha256": "bf5a2a9f2a8d5df2f3321b8ae3d6af6fc8d228cf6eb65cc1e0d60fb0c7270113"
+    "size": 816064,
+    "sha256": "73ba350734a2fcea5e38c20fcdf7fb28d99be7a9af2c2847a799632885898eae"
    },
    "ru": {
-    "size": 804940,
-    "sha256": "47bb8267ba3095fa80a52703e084aa6bdd1223dbbb0016d83141548533cfa0df"
+    "size": 805024,
+    "sha256": "32c03251ace55783c75c5509e583c9df023b90ac0a55b7c71da2f36f300ee25f"
    },
    "ja": {
-    "size": 821388,
-    "sha256": "f4f106f1e1d31c8ee200ad7dedde55a77ff59390a819381430f6ee60553a0bf1"
+    "size": 821472,
+    "sha256": "f08467a577a7d98ed4296f7649b830d38bc15b14e0a01ead3e6b237ce011548c"
    },
    "ko": {
-    "size": 816748,
-    "sha256": "28c889b09e6aea55d0988c9016ab4abab8b59da129082752ff8d05ab427a5178"
+    "size": 816832,
+    "sha256": "4722d48762648a38a27414923f6e7a0f178e436246852a79f353e5a3e860890b"
    }
   }
  }
