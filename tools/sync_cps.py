@@ -20,7 +20,7 @@ PHASE2_NOTE = " The P25 Phase 2 preset adds experimental TDMA reception on P25T 
 # Run them on the assembled site before the sync job can commit it.
 SITE_ONLY_TESTS = (
     "satellite-sync.test.mjs", "custom-modes.test.mjs",
-    "phase2-flasher.test.mjs", "backup-and-cable.test.mjs",
+    "phase2-flasher.test.mjs", "extended-radio.test.mjs", "backup-and-cable.test.mjs",
     "backup-recovery.test.mjs", "loader-entry.test.mjs",
 )
 CATALOG = re.compile(r'(<script type="application/json" id="i18n">)(.*?)(</script>)', re.S)

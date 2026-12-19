@@ -5,3 +5,5 @@ MD-UV390 5 W and MD-UV390 Plus 10 W: uv390-91b08453 (continuous P25 receive audi
 Refresh the DM32 catalog after checking backup recovery and RAM loader entry on the assembled site.
 
 Refresh DM-32UV Full e0cece6c with Satellite TLE and validate the web presets on the assembled site.
+
+Sync DM-32UV d558a621 with the NXDN scrambler fix and run extended radio checks on the assembled flasher.
