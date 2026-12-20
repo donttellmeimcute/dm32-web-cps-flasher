@@ -23,6 +23,12 @@ PAGES = [
     "ru/flash/index.html", "ja/flash/index.html", "ko/flash/index.html",
     "flash/radtel.js", "flash/rt1000/index.html", "flash/rt1000/text.js", "flash/rt1000/app.js", "flash/rt1000/protocol.js",
     "flash/rt950/index.html", "flash/rt950/text.js", "flash/rt950/app.js", "flash/rt950/style.css",
+    "flash/ic705/app.js",
+    "flash/ic705/index.html",
+    "flash/ic705/release.json",
+    "flash/ic705/style.css",
+    "flash/ic705/text.js",
+    "flash/ic705/validate.js",
     "satellite/index.html", "en/satellite/index.html",
 ]
 RUNTIME_ONLY = ("downloads/", "firmware/")  # cached on fetch, never precached

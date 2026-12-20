@@ -1167,7 +1167,7 @@ function radioView() {
 	}));
 	// This firmware has its own BTF installer. Keep it outside the RadioFoundry board/codec pipeline.
 	const rt950 = S.task === "install" && !S.sim;
-	if (rt950) list.append(rt950Card());
+	if (rt950) list.append(rt950Card(), ic705Card());
 	const detect = button(t("flash.radio.detect"), async () => {
 		status.replaceChildren(h("p", { class: "muted" }, t("flash.now.connecting")));
 		try {
@@ -1196,6 +1196,23 @@ function radioView() {
 const RT950_FLASHER = ROOT + "flash/rt950/?lang=" + LANG;
 const RT950_SOURCE = "https://github.com/donttellmeimcute/RT-950-Pro-Web-Flasher/blob/main/firmware/README.md";
 const RT950_LICENSE = "https://github.com/Hertzz58/Radtel-RT950-Pro-Firmware/blob/6c4d419b71eba8e227d9c0de322a51bbb1b755fc/LICENSE";
+
+// Open705 boots from a prepared microSD. Do not pass it to the serial installer.
+function ic705Card() {
+	const labels = {
+		es: ["Experimental · microSD", "P25 fase 2 solo RX y prueba interna", "Abrir guía de Open705"],
+		en: ["Experimental · microSD", "P25 Phase 2 RX and internal tests only", "Open Open705 guide"],
+		ru: ["Экспериментальная версия · microSD", "P25 фаза 2 только приём и внутренний тест", "Инструкция Open705"],
+		ja: ["実験版 · microSD", "P25 フェーズ 2 は受信と内部テストのみ", "Open705 ガイドを開く"],
+		ko: ["실험 버전 · microSD", "P25 2단계 수신 및 내부 시험 전용", "Open705 안내서 열기"],
+	};
+	const [status, modes, open] = labels[LANG] || labels.en;
+	return h("a", { class: "choice", href: ROOT + "flash/ic705/?lang=" + LANG, "data-radio": "ic705" },
+		h("strong", {}, "Icom IC-705"),
+		h("span", { class: "small" }, status),
+		h("span", { class: "small muted" }, modes),
+		h("span", { class: "small" }, open));
+}
 
 function rt950Card() {
 	return h("a", { class: "choice", href: RT950_FLASHER, "data-radio": "rt950pro" },
