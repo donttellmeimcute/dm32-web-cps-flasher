@@ -445,6 +445,7 @@
      "VFO",
      "VFO_DMR",
      "VFO_FM",
+     "VOICE_MIC_AGC",
      "VOLUME_BAR",
      "VOX",
      "WATCHDOG",
