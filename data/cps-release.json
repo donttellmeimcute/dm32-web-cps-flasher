@@ -1,7 +1,7 @@
 {
   "version": "2026.12.21-4a58fd65",
   "digest": "sha256:fdbd548a88fa2de72fb6011c0813639856d1bf228b637d7f0a819546ff2f4024",
-  "editor_digest": "sha256:6e2b2834f0c099fc8daf7c4e436607fa019f66ae58ae8eecb4048b17f4574d34",
+  "editor_digest": "sha256:0dd136a487ef5090696e077040181ac4f500c87a3c5c9e8e9ff26c67ff80cc74",
   "overlays": [
     "dm36-bluetooth",
     "auto-digital",
@@ -11,6 +11,7 @@
     "rt10-talkaround",
     "rfkv-channel-continuation",
     "flash-sums-retry",
-    "nxdn-scrambler"
+    "nxdn-scrambler",
+    "tetra-channels"
   ]
 }

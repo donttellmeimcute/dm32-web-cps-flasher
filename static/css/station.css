@@ -259,3 +259,37 @@ body { background: var(--bg); }
 .kofi-supporters h3 { margin: 0 0 .6rem; color: #fff1f4; font-size: 1rem; }
 .kofi-supporters ul { display: flex; flex-wrap: wrap; gap: .4rem .6rem; margin: 0; padding: 0; list-style: none; }
 .kofi-supporters li { max-width: 100%; overflow-wrap: anywhere; padding: .2rem .65rem; border-radius: .5rem; background: #493347; color: #fff1f4; }
+
+/* CPS channel-mode tabs, including TMO and DMO in the TETRA group. */
+.ctab-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .375rem;
+  padding-bottom: .75rem;
+  margin-bottom: .75rem;
+  border-bottom: 1px solid var(--border);
+}
+.ctab-bar .ctab {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 2.25rem;
+  padding: .35rem .55rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 600;
+}
+.ctab-bar .ctab:hover { background: var(--surface-2); color: var(--text); }
+.ctab-bar .ctab:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.ctab-bar .ctab[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.ctab-bar .ed-count { margin: 0; min-width: 1.25rem; text-align: center; padding: .1rem .3rem; }
+.ctab-bar [aria-selected="true"] .ed-count { background: var(--surface); color: inherit; }
+@media (max-width: 640px) {
+  .ctab-bar { gap: .25rem; }
+  .ctab-bar .ctab { min-height: 2.75rem; flex: 1 0 auto; justify-content: center; }
+}

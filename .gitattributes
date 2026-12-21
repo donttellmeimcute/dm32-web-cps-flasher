@@ -6,3 +6,4 @@ generator/nxdn-scrambler.patch -whitespace
 firmware/db25d/source/ysf.patch -whitespace
 firmware/db25d/source/multimode.patch -whitespace
 firmware/db25d/source/tetra.patch -whitespace
+generator/tetra-channels.patch -whitespace

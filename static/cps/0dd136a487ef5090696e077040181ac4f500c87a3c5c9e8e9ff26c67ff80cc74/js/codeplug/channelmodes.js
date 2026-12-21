@@ -153,7 +153,7 @@ export function decodeModes(m, b) {
 		if (!tagLive(t, c)) continue;
 		const mod = kindRow(t.kind)?.module;
 		Object.assign(c, {
-			kind: t.kind, system: t.system === 0xFF ? null : find(m.systems, t.system + 1), tagTx: (t.flags & TAG.tx) !== 0,
+			kind: t.kind, system: t.system === 0xFF ? null : find(m.systems, t.system + 1), tagTx: !mod?.receiveOnly && (t.flags & TAG.tx) !== 0,
 			baseOwn: (t.flags & TAG.baseOwn) !== 0, fallback: null, params: mod ? mod.decode(t.params) : null, tagRaw: raw,
 		});
 		if ((c.kind === 10 || c.kind === 11) && (t.flags & 0x10)) c.txHz = c.rxHz += 5;
@@ -185,6 +185,8 @@ export function decodeModes(m, b) {
 // The base record's fields for channel c: the safe stand-in (DMR, receive only) unless the tag says the base stands
 // on its own; a kind without frequencies of its own takes its system's first control channel's
 export function standIn(m, c) {
+	if (kindRow(c.kind)?.module.receiveOnly)
+		return { mode: "dmr", rxOnly: true, txHz: c.rxHz, tagTx: false, baseOwn: false };
 	if (!c.kind || c.baseOwn) return {};
 	const out = { mode: "dmr", rxOnly: true };
 	const mod = kindRow(c.kind)?.module;
@@ -398,7 +400,7 @@ export function modeEntries(m, entries, baseNames = () => new Map()) {
 		const mod = kindRow(c.kind)?.module;
 		let params = src ? src.params : new Uint8Array(0);
 		if (mod && !(src && sameValue(mod.decode(src.params), c.params))) params = mod.encode(c.params, src?.params ?? null);
-		const tx = c.tagTx && !(mod?.rxKeyOnly && (c.params?.aes || c.params?.des || c.params?.adp));
+		const tx = c.tagTx && !mod?.receiveOnly && !(mod?.rxKeyOnly && (c.params?.aes || c.params?.des || c.params?.adp));
 		let flags = (src ? src.flags & (0xF0 | TAG.reserved) : 0) | (tx ? TAG.tx : 0) | (c.baseOwn ? TAG.baseOwn : 0);
 		if (c.kind === 10 || c.kind === 11) flags = c.rxHz % 10 === 5 ? flags | 0x10 : flags & ~0x10;
 		for (const [k, bit] of Object.entries(mod?.flags ?? {})) flags = c[k] ? flags | bit : flags & ~bit;

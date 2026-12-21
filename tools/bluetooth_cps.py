@@ -17,7 +17,7 @@ P25_KEY_ID_PATCH = ROOT / "generator/p25-key-id.patch"
 RT950_PATCH = ROOT / "generator/rt950-cps.patch"
 RFKV_PATCH = ROOT / "generator/rfkv.patch"
 RT10_KEY_PATCH = ROOT / "generator/rt10-keys.patch"
-OVERLAYS = ("dm36-bluetooth", "auto-digital", "serial-cable-filters", "p25-key-id-format", "rt950-native-cps-v1", "rt10-talkaround", "rfkv-channel-continuation", "flash-sums-retry", "nxdn-scrambler")
+OVERLAYS = ("dm36-bluetooth", "auto-digital", "serial-cable-filters", "p25-key-id-format", "rt950-native-cps-v1", "rt10-talkaround", "rfkv-channel-continuation", "flash-sums-retry", "nxdn-scrambler", "tetra-channels")
 PAGES = ("codeplug/index.html", "en/codeplug/index.html")
 CATALOG = re.compile(r'(<script type="application/json" id="i18n">)(.*?)(</script>)', re.S)
 ENTRY = re.compile(r'(<script type="module" src="(?:\.\./)+)static/(?:cps/[a-f0-9]{64}/)?js/editor/app\.js(?:\?v=[^"]+)?("></script>)')
@@ -26,7 +26,8 @@ MODULE_VERSION = re.compile(r'((?:\.\.?/)[^"\'\n?]+)\?v=[a-f0-9]+')
 
 def strings(language):
     values = json.loads((ROOT / f"generator/i18n/{language}.json").read_text())
-    overlay_labels = {"editor.connection", "editor.keys.p25_id_format", "editor.keys.id_hex", "editor.keys.id_decimal"}
+    values["editor.ctab.tetra"] = "TETRA"
+    overlay_labels = {"editor.ctab.tetra", "editor.connection", "editor.keys.p25_id_format", "editor.keys.id_hex", "editor.keys.id_decimal"}
     return {key: value for key, value in values.items() if key in overlay_labels or
             key.startswith(("editor.connection.", "editor.bluetooth.", "editor.rt950.", "editor.rt10.", "editor.problem.rt950", "editor.radio_err.no_bluetooth",
                             "editor.radio_err.no_answer_bluetooth", "editor.radio_err.bluetooth_radio"))}
@@ -48,6 +49,14 @@ def overlay_bytes(stage, patch_path):
         # Newer editors insert optional DMR network columns after zoneSkip.
         # Match their exact context in either direction without changing the editor.
         views = (stage / "static/js/editor/views.js").read_text()
+        if "const receiveOnly = (r)" in views:
+            # Preserve the TETRA locks in editors which already include native TMO and DMO.
+            patch = (patch.replace("if (!isLowFm(r)) return freq(t)", "if (!isLowFm(r) && !receiveOnly(r)) return freq(t)")
+                     .replace("!ownFreqs(r) || isLowFm(r)", "receiveOnly(r) || !ownFreqs(r) || isLowFm(r)")
+                     .replace("rxOnlyGet, readOnly: isLowFm", "rxOnlyGet, readOnly: (r) => isLowFm(r) || receiveOnly(r)")
+                     .replace("disabled: (r) => keyedRxOnly(r)", "disabled: (r) => receiveOnly(r) || keyedRxOnly(r)")
+                     .replace("=> listening(value), follows:", "=> receiveOnly(w) || (listening(value)), follows:")
+                     .replace("=> !rt950 && listening(value), follows:", "=> receiveOnly(w) || (!rt950 && listening(value)), follows:"))
         if "channelNetworkColumns(m, t)" in views:
             legacy = " \t\t];\n \t}\n \tcase \"zones\":"
             network = (" \t\t\t// a channel's network, prefix and default talkgroup: only in a codeplug with networks (dmr-networks.md 10)\n"
@@ -90,6 +99,8 @@ def apply(stage):
         patches.append(ROOT / "generator/sums-retry.patch")
     if "c.kind === nxdnKind.id && kind === SCRAMBLER_KIND" not in (stage / "static/js/codeplug/channelmodes.js").read_text():
         patches.append(ROOT / "generator/nxdn-scrambler.patch")
+    if '"TETRA_TMO"' not in (stage / "static/js/codeplug/modes.js").read_text():
+        patches.append(ROOT / "generator/tetra-channels.patch")
     for patch_path in patches:
         # Do not let git discover the enclosing site's repository and reinterpret relative paths.
         env = dict(os.environ, GIT_CEILING_DIRECTORIES=str(stage.parent))

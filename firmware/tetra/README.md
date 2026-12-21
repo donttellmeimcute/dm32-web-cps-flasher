@@ -2,15 +2,21 @@
 
 En el flasher selecciona el modelo exacto y **TETRA RX · Experimental**. Conserva un respaldo completo. Antes de la escritura elige el ZIP oficial de ETSI sin extraer o continúa sin voz. Los datos se procesan en el navegador para esta instalación. Solo se escucha voz en claro. El kit manual contiene la imagen original sin las tablas. PTT queda bloqueado en TETRA.
 
-Entra por **Herramientas → TETRA** o desde el selector de modo en VFO. Pulsa OK para elegir TMO o DMO, buscar, guardar memorias y filtrar grupos. Pulsa # para ver detalles. Bubbles sigue el tema activo en las pantallas de color. El DM-1801 Pro usa el diseño compacto. No se han verificado estas compilaciones en radios físicos.
+En **VFO → Ajustes rápidos → 4 (Modo)** selecciona **TETRA TMO** para red o **TETRA DMO** para directo. Puedes cambiar de frecuencia, volver a FM y guardar canales desde el editor de la radio. El botón **5** abre la herramienta TETRA con la frecuencia seleccionada. Con OK puedes buscar, filtrar grupos o guardar hasta 16 memorias de la herramienta. Con # ves información adicional. Al salir vuelves al canal o VFO. El tema Bubbles usa la misma vista de recepción en color.
+
+En el [CPS](https://donttellmeimcute.github.io/dm32-web-cps-flasher/codeplug/), abre **Canales → TETRA**, agrega el nombre y la frecuencia RX, elige **TETRA TMO** o **TETRA DMO** y añade el canal a una zona. Los archivos CSV usan esos mismos nombres. El perfil anuncia TETRA al conectarse. Sin radio también se pueden preparar canales. Para usarlos en el equipo instala la variante **TETRA RX** actualizada. Las imágenes anteriores con la herramienta independiente no reconocen estos dos tipos de canal.
+
+Los identificadores del codeplug son 12 para TMO y 13 para DMO. Usan una etiqueta sin parámetros y un registro base DMR de solo recepción, sin desplazamiento. Los canales TETRA quedan fuera del escaneo convencional y la doble escucha. Para buscar portadoras usa la herramienta TETRA.
+
+El DM-1801 Pro usa el diseño compacto. Las compilaciones se han probado con simuladores y señales generadas. Falta validarlas en radios físicos.
 
 ## Código fuente y reproducción
 
 | Equipo | Código exacto | Compilación con C-SKY GCC 14.2 |
 | --- | --- | --- |
-| DM-32UV | [DM32-nxdn-p25](https://github.com/donttellmeimcute/DM32-nxdn-p25/tree/4a58fd65333adfeb1bb7700eedec481d1a1026bc) | `python3 tools/build_current.py --tetra` |
-| DM36 | [DM36-firmware](https://github.com/donttellmeimcute/DM36-firmware/tree/a815bb37b34cb95d08cffc30f17525114ad842e1) | `python3 tools/build_current.py --board dm36 --tetra` |
-| DM-1801 Pro | [DM32-nxdn-p25](https://github.com/donttellmeimcute/DM32-nxdn-p25/tree/4a58fd65333adfeb1bb7700eedec481d1a1026bc) | `python3 tools/build_current.py --tetra --tetra-board dm1801pro` |
+| DM-32UV | [DM32-nxdn-p25](https://github.com/donttellmeimcute/DM32-nxdn-p25/tree/b59bcb81ab2476d79a5d39b7f6f33ea96c2dde74) | `python3 tools/build_current.py --tetra` |
+| DM36 | [DM36-firmware](https://github.com/donttellmeimcute/DM36-firmware/tree/2b6d63089301e141eaeb8fa630c7d802d209300f) | `python3 tools/build_current.py --board dm36 --tetra` |
+| DM-1801 Pro | [DM32-nxdn-p25](https://github.com/donttellmeimcute/DM32-nxdn-p25/tree/b59bcb81ab2476d79a5d39b7f6f33ea96c2dde74) | `python3 tools/build_current.py --tetra --tetra-board dm1801pro` |
 | DB25-D PRO DBB | [Controlador y receta móvil](../db25d/source/tetra.py) y [cambios](../db25d/source/tetra.patch) | `python3 firmware/db25d/source/tetra.py` desde el flasher |
 
 Genera el manifiesto en cada árbol con `tools/release.py` usando la configuración de la compilación y el commit de la tabla. Coloca los resultados en carpetas dm32, dm36, dm1801pro y db25d bajo el mismo directorio. Ejecuta `node tools/install_tetra.mjs DIRECTORIO` desde la raíz del flasher y después `node --test tests/tetra*.test.mjs`. El instalador de catálogo rechaza imágenes que contienen tablas de voz o el códec.
