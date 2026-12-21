@@ -7,3 +7,7 @@ Build recipe and the FM-only DM32 stack adjustment in this repository
 .github/workflows/extended-radio.yml
 tools/dm32-extended-stack.patch
 Licenses and notices in firmware/LICENSES, firmware/dm32, firmware/dm36 and firmware/uv390.
+
+DM-32UV multimode TX 4a58fd65-xtx (RF-B update)
+https://github.com/donttellmeimcute/DM32-nxdn-p25/tree/4a58fd65333adfeb1bb7700eedec481d1a1026bc
+python3 tools/build_current.py --extended-tx

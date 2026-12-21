@@ -42,7 +42,8 @@ import { codecSegments, loadCodec, readCodec, saveCodec } from "./codecsave.js?v
 import { FakeRadio, simulation, randomBytes, rng } from "./fake.js?v=45dbaf244e";
 import { t, tOr, num, LANG, ROOT, HOME, h, download, filePicker, progressBar, stopBars, logBox, notice, button, spinner, panel, localTime, partNames, barsRunning } from "./dom.js?v=c16ffd9bbf";
 import { stepHistory } from "./stephistory.js?v=c16ffd9bbf";
-import * as c7ui from "./c7000ui.js?v=45dbaf244e";
+import { withTables } from "./tetratables.js?v=2f46118023";
+import * as c7ui from "./c7000ui.js?v=9b700e9a7d";
 import { variantWarning, variantVerdict } from "./iapui.js?v=45dbaf244e";
 import { groups as variantGroups } from "./variant.js?v=c16ffd9bbf";
 import { FakeC7000, c7000Simulation, fakeC7000Options } from "./fakec7000.js?v=45dbaf244e";
@@ -57,7 +58,7 @@ import * as diag from "../diag.js?v=c16ffd9bbf";
 import { initReporting, reportLine, reportingActive, errorNotice, reportButton, setAdapter } from "../report.js?v=c16ffd9bbf";
 import * as adapter from "./adapter.js?v=9e66d8c399";
 import * as crumbs from "./trail.js?v=45dbaf244e";
-import { missingApi, kitPanel, kitLine } from "./manual.js?v=f4df8634cb";
+import { missingApi, kitPanel, kitLine } from "./manual.js?v=bd9b02daed";
 import { showBetaNotice } from "./beta.js?v=c16ffd9bbf";
 import { DROP_OK, START_KEEP, currentBuild, planUpdate } from "./update.js?v=c16ffd9bbf";
 import { languages, initialLanguage, localizedRelease, matchesLanguage } from "./languages.js?v=033f32d810";
@@ -398,10 +399,11 @@ const noScreen = () => hasNoScreen(S.radio);
 
 async function loadData() {
 	const get = async (name) => (await fetch(`${ROOT}data/${name}`)).json();
-	const [radios, features, variants, fb, site, dm36, catalog, extendedRadio] = await Promise.all([
+	const [radios, features, variants, fb, site, dm36, catalog, extendedRadio, tetra] = await Promise.all([
 		...["radios.json", "features.json", "variants.json", "flash-boards.json", "site.json", "flash-dm36.json"].map(get),
 		loadFirmwareCatalog(ROOT),
 		get("extended-radio.json").catch(() => ({})),
+		get("tetra.json").catch(() => ({})),
 	]);
 	Object.assign(fb.boards, dm36.boards);
 	Object.assign(fb.c7000.boards, dm36.c7000.boards);
@@ -411,7 +413,7 @@ async function loadData() {
 	const feats = features.features.map((f) => ({ ...f, title: tOr(`feature.${f.name}.title`, f.title), help: tOr(`feature.${f.name}.help`, f.help) }));
 	const vars = variants.variants.map((v) => ({ ...v, title: tOr(`variant.${v.id}.title`, v.title), summary: tOr(`variant.${v.id}.summary`, v.summary) }));
 	return { radios: radios.radios, features: feats, groups: features.groups, reported: features.reported || [],
-		variants: vars, fb, site, extendedRadio, ...catalog };
+		variants: vars, fb, site, extendedRadio: { ...extendedRadio, "tetra-rx": tetra }, ...catalog };
 }
 
 const fb = () => (S.sim ? S.sim.fb : S.data.fb);
@@ -1004,7 +1006,9 @@ async function connectForUpdate(status) {
 	S.firmware = null;
 	S.build = null;
 	const preferred = preferredFirmwarePreset(firmwareReleases(), r.id, installedPreset, p.features, p.version?.release);
-	if (preferred === "custom" && !S.radio.flash.experimental) {
+	if ([p.version?.release, p.git].some((v) => /-tetra$/.test(v)) && extendedRadioRelease("tetra-rx")) {
+		S.firmwarePreset = "tetra-rx";
+	} else if (preferred === "custom" && !S.radio.flash.experimental) {
 		S.firmwarePreset = "custom";
 		S.omittedModules = moduleOmissions(S.current.off, p.features);
 	} else {
@@ -1268,7 +1272,7 @@ const firmwareReleases = () => S.data.releases.filter((r) => r.board === S.radio
 	(r.board !== "db25d" || r.variant !== "multimode" || isDb25Multimode(r)));
 // Keep bench images out of automatic updates and custom module matching. Each
 // uses the board's own Full manifest, including the TYT power-class constraint.
-const extendedProfiles = { "extended-tx": "-xtx", "extended-fm": "-xfm" };
+const extendedProfiles = { "tetra-rx": "-tetra", "extended-tx": "-xtx", "extended-fm": "-xfm" };
 const isExtendedProfile = () => Object.hasOwn(extendedProfiles, S.firmwarePreset);
 
 function extendedRadioRelease(profile = S.firmwarePreset) {
@@ -1338,6 +1342,17 @@ function firmwarePresetPicker(redraw) {
 
 function firmwarePresetNotice() {
 	const release = S.firmware?.manifest || selectedFirmwareRelease();
+	if (S.firmwarePreset === "tetra-rx" && release)
+		return h("div", { class: "notice info" }, h("b", {}, t("flash.preset.tetra-rx")),
+			h("p", {}, t("flash.tetra.info")),
+			h("div", { style: "display:flex;flex-wrap:wrap;gap:1rem;align-items:center;margin:0.75rem 0" },
+				(S.radio.id === "dm1801pro" ? ["compact"] : ["tmo", "dmo"]).map((mode) =>
+					h("img", { src: ROOT + "static/img/tetra-" + mode + ".png", width: mode === "compact" ? 192 : 112,
+						style: "max-width:100%;height:auto;border-radius:8px;image-rendering:pixelated",
+						alt: "TETRA " + mode.toUpperCase(), title: t("flash.tetra.preview") }))),
+			h("p", { class: "small muted" }, t("flash.tetra.preview")),
+			h("a", { href: "https://github.com/pyopower/M17Forge", target: "_blank", rel: "noopener noreferrer" }, "M17Forge · pyopower"),
+			" · ", h("a", { href: ROOT + "firmware/tetra/README.md", target: "_blank", rel: "noopener" }, "XE1POC · TMO / DMO"));
 	if (isExtendedProfile() && release)
 		return notice(t(S.firmwarePreset === "extended-tx" ? "flash.extended_tx.bench" : "flash.extended_fm.bench",
 			{ range: S.radio.flash.board === "mduv380" ? "200–260" : "200–350" }), "action");
@@ -1535,8 +1550,16 @@ async function requestBuild(redraw) {
 			throw new Error(`${rel.manifest} is not the manifest releases.json lists`);
 		await verify(m, img, fb(), S.board.id, S.radio.flash?.fixed_options);
 		if (!current()) return;
-		S.firmware = { manifest: m, image: img, source: rel.name || t("flash.fw.source", { version: m.version }),
+		let fw = { manifest: m, image: img, source: rel.name || t("flash.fw.source", { version: m.version }),
 			origin: "release", variant: m.variant || "full" };
+		if (preset === "tetra-rx") {
+			if (!["dm32", "dm36", "dm1801pro"].includes(m.board) || !m.features?.split(",").includes("TETRA"))
+				throw new Error(t("flash.build.no_image"));
+			fw = await withTables(fw);
+			if (!current()) return;
+			if (fw.tetra !== "empty") throw new Error(t("flash.build.no_image"));
+		}
+		S.firmware = fw;
 		S.build = null;
 	} catch (e) {
 		if (current()) S.build.error = { text: t("flash.fw.unavailable", { error: errorText(e) }), rec: diag.currentError() };

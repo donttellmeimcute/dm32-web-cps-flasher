@@ -1,0 +1,32 @@
+{
+  "dm32": {
+    "board": "dm32",
+    "variant": "full",
+    "version": "4a58fd65-tetra",
+    "git_full": "4a58fd65333adfeb1bb7700eedec481d1a1026bc",
+    "manifest": "firmware/tetra/rfoundry-dm32-4a58fd65-tetra.json",
+    "image": "firmware/tetra/rfoundry-dm32-4a58fd65-tetra.bin",
+    "size": 875920,
+    "sha256": "058e7c44a1abba5fd95f606179c46776bbc1d3e9de8291280f40b08cefd23b36"
+  },
+  "dm36": {
+    "board": "dm36",
+    "variant": "full",
+    "version": "a815bb37-tetra",
+    "git_full": "a815bb37b34cb95d08cffc30f17525114ad842e1",
+    "manifest": "firmware/tetra/rfoundry-dm36-a815bb37-tetra.json",
+    "image": "firmware/tetra/rfoundry-dm36-a815bb37-tetra.bin",
+    "size": 875912,
+    "sha256": "9dad658924ce0d0f4b92d9810fc0542788191675d860a7a258c2e454258d371f"
+  },
+  "dm1801pro": {
+    "board": "dm1801pro",
+    "variant": "full",
+    "version": "4a58fd65-tetra",
+    "git_full": "4a58fd65333adfeb1bb7700eedec481d1a1026bc",
+    "manifest": "firmware/tetra/rfoundry-dm1801pro-4a58fd65-tetra.json",
+    "image": "firmware/tetra/rfoundry-dm1801pro-4a58fd65-tetra.bin",
+    "size": 775840,
+    "sha256": "3aec9a0b4f514bcb7bfecf16204c6ad52303ba9e69871d4871cb7fc01e651746"
+  }
+}

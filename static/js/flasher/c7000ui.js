@@ -16,6 +16,7 @@
 // it is written, and a second pass checks them all; a failed or interrupted install is resumed by running it again
 // (only what still differs is written).
 
+import { tablesNotice } from "./tetratables.js?v=2f46118023";
 import { h, t, notice, button, panel, progressBar, logBox, download, filePicker, localTime, partNames } from "./dom.js?v=c16ffd9bbf";
 import { hex, sha256, sleep } from "./bytes.js?v=c16ffd9bbf";
 import { SerialStream, Link, CableError, probe, serialSupported, serialApi, knownRadioPort, grantedPorts } from "./link.js?v=7d53ac3c88";
@@ -1225,6 +1226,18 @@ export async function restoreWrite(stub, c, board, pm, onSector = () => {}) {
 }
 
 export function writeView() {
+	// Decide about voice before either transport computes its write plan, including automatic updates.
+	const pending = S().firmware;
+	if (pending?.tetra === "empty") {
+		const use = (fw) => {
+			if (S().firmware !== pending || !view.isConnected) return;
+			S().firmware = fw;
+			ctx.render();
+		};
+		const view = panel(t("flash.tetra.title"), tablesNotice(pending, use));
+		S().forward(button(t("flash.tetra.skip"), () => use({ ...pending, tetra: "metadata" }), { quiet: true }));
+		return view;
+	}
 	if (viaIap()) return routes.iapWriteView();
 	const c = session();
 	const fw = S().firmware;
@@ -1256,6 +1269,7 @@ export function writeView() {
 	}, { primary: true });
 	const box = panel(t("flash.c7.write.title"), h("div", { class: "c7-grid" },
 		h("div", {}, cableBanner(),
+			fw.tetra === "metadata" ? notice(t("flash.tetra.metadata"), "info") : tablesNotice(fw),
 			h("dl", { class: "kv-list" },
 				h("dt", {}, t("flash.c7.write.firmware")), h("dd", {}, `${fw.source} (${Math.round(fw.image.length / 1024)} KB)`),
 				h("dt", {}, t("flash.c7.write.codec")), h("dd", {}, what)),
@@ -1266,7 +1280,7 @@ export function writeView() {
 		top.el), h("details", { class: "small" }, h("summary", {}, t("flash.c7.log")), c.log.el));
 	S().forward(go);
 	// an update was asked for with its button: it writes at once, once per cable session (a failed write retries by hand)
-	if (S().task === "update" && d.mode === "keep" && !requireFullBackup() && !c.autoWrite) {
+	if (S().task === "update" && d.mode === "keep" && !requireFullBackup() && !c.autoWrite && !fw.tetra) {
 		c.autoWrite = true;
 		setTimeout(() => write(), 0);
 	}

@@ -45,12 +45,12 @@
     "dm32": {
       "board": "dm32",
       "variant": "full",
-      "version": "e4456f9b-xtx",
-      "git_full": "e4456f9b3e0cc2cd671c670e0dd96b00087f58a3",
-      "manifest": "firmware/extended-radio/rfoundry-dm32-e4456f9b-xtx.json",
-      "image": "firmware/extended-radio/rfoundry-dm32-e4456f9b-xtx.bin",
-      "size": 889980,
-      "sha256": "83ffba7c54ec47e89fbe4aa54097b53153f0feb3b4fc5a398f27a6047e186d6e"
+      "version": "4a58fd65-xtx",
+      "git_full": "4a58fd65333adfeb1bb7700eedec481d1a1026bc",
+      "manifest": "firmware/extended-radio/rfoundry-dm32-4a58fd65-xtx.json",
+      "image": "firmware/extended-radio/rfoundry-dm32-4a58fd65-xtx.bin",
+      "size": 894124,
+      "sha256": "f831d256cd462322b88fd5da579de81075b3e6cbfff6ab7c99b74bbf60cfd6f4"
     },
     "dm36": {
       "board": "dm36",
