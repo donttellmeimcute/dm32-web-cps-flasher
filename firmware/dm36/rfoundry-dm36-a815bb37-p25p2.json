@@ -2,13 +2,13 @@
   "format": "rfoundry-release/1",
   "board": "dm36",
   "board_name": "Baofeng DM-36",
-  "version": "066a454c-p25p2",
-  "git": "066a454c",
-  "git_full": "066a454cd84ec6fafb735e9b36203b2e94d3b2b8",
+  "version": "a815bb37-p25p2",
+  "git": "a815bb37",
+  "git_full": "a815bb37b34cb95d08cffc30f17525114ad842e1",
   "image": {
-    "file": "rfoundry-dm36-066a454c-p25p2.bin",
+    "file": "rfoundry-dm36-a815bb37-p25p2.bin",
     "size": 838468,
-    "sha256": "0203995974a9363c98fafc7c5f30941e8c4954be60406eec123062010ad2b311"
+    "sha256": "62ed99ce50b855cf79ef8dcf443adf0f12416c74ed481f360bb8d5463c11ab13"
   },
   "ranges": [
     {
@@ -37,5 +37,5 @@
   "toolchain": "csky-elf-gcc (GCC) 14.2.0",
   "variant": "p25-phase2",
   "off": "USB_SERIAL_REQUEST,VOICE_CAPTURE,DMR_REPLAY,ZONE_SHARE,NET_HTTP,NET_HTTP_GZIP,NET_WEBCTL,NET_RIGCTL,NET_APRSIS,SNMP,SFR,SFR_DUALPATH_RX,SFR_CWID,HOTSPOT_SPLIT,DIAG,BACKLIGHT_TEST,LANG_IT,LANG_FR,LANG_ZH,LANG_DEFAULT_ES,LANG_DEFAULT_IT,LANG_DEFAULT_FR,LANG_DEFAULT_ZH,GPS_UTM,M17,AIR_RAW,M17_HIFI_DEC,UI_BUBBLE_FONT,SATELLITE_TLE,HOTSPOT_M17",
-  "git_time": 1797699636
+  "git_time": 1797866349
 }
