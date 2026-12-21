@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
+import { checkInstallImage } from "../static/js/flasher/iap.js";
 import { verify } from "../static/js/flasher/manifest.js";
 import { BODY, fromArchive, pack, room, withTables } from "../static/js/flasher/tetratables.js";
 import { target } from "../static/js/flasher/c7000.js";
@@ -36,15 +37,15 @@ function picker(id, profile = "tetra-rx", editManifest = (m) => m) {
 }
 
 test("separate opt-in TETRA profiles on boards with an integrated wide tap", () => {
-	assert.deepEqual(Object.keys(catalog).sort(), ["dm1801pro", "dm32", "dm36"]);
+	assert.deepEqual(Object.keys(catalog).sort(), ["db25d", "dm1801pro", "dm32", "dm36"]);
 	assert.ok(!releases.some((r) => /-tetra$/.test(r.version)));
-	for (const other of ["dm1701", "mduv390-5w", "db25d", "md9600"])
+	for (const other of ["dm1701", "mduv390-5w", "md9600"])
 		assert.equal(picker(other).selectedFirmwareRelease(), undefined);
 	for (const lang of ["", "en/", "ru/", "ja/", "ko/"]) {
 		const html = read(lang + "flash/index.html").toString();
 		const labels = JSON.parse(html.match(/<script type="application\/json" id="i18n">(.*?)<\/script>/)[1]);
 		assert.ok(labels["flash.preset.tetra-rx"]);
-		for (const key of ["title", "get", "pick", "filled", "unknown", "text", "skip", "metadata", "info", "preview"])
+		for (const key of ["title", "get", "pick", "filled", "unknown", "text", "skip", "metadata", "info", "preview", "dbb"])
 			assert.ok(labels["flash.tetra." + key]);
 		assert.match(html, /pyopower\/M17Forge/);
 		assert.match(html, /9V1BF/);
@@ -66,6 +67,12 @@ for (const [id, entry] of Object.entries(catalog)) {
 		const r = room(filled.image);
 		assert.equal(r.filled, true);
 		assert.equal(room(fw.image).filled, false);
+		if (id === "db25d") {
+			assert.equal(fw.manifest.codec.profile, "db25d-018");
+			const stage = ctx.S.radio.flash.first_stage;
+			checkInstallImage(filled.image, stage);
+			assert.deepEqual(filled.image.subarray(0, stage.size), new Uint8Array(fw.image.subarray(0, stage.size)));
+		}
 		const [start, data] = target(fb.c7000, id, filled.image);
 		assert.ok(start + data.length <= fb.c7000.boards[id].slot[0]);
 		assert.deepEqual(data.slice(r.at, r.at + block.length), block);
@@ -83,4 +90,37 @@ test("wrong mode, board, codec or git revision are refused", async () => {
 		assert.ok(ctx.S.build.error);
 		assert.ok(!ctx.S.firmware);
 	}
+});
+
+test("both transports wait for DBB identification and an explicit speech choice", () => {
+	const c7 = read("static/js/flasher/c7000ui.js").toString();
+	const code = c7.slice(c7.indexOf("export function writeView()"), c7.indexOf("if (viaIap()) return routes.iapWriteView();"));
+	assert.ok(code.startsWith("export function writeView()"));
+	let forward, picker, fill;
+	const fw = { tetra: "empty" };
+	const state = { firmware: fw, forward: (button) => { forward = button; } };
+	const context = vm.createContext({
+		S: () => state, boardId: () => "db25d", notice: () => null, t: (k) => k,
+		button: (label, fn) => fn, panel: () => ({ isConnected: true }), ctx: { render: () => {} },
+		routes: { howToCheck: () => null, variantPicker: (fn) => { picker = fn; } },
+		tablesNotice: (record, fn) => { fill = fn; },
+	});
+	vm.runInContext(code.replace("export ", "") + 'return "write"; }', context);
+	state.variant = { code: "D64", via: "console" };
+	context.writeView();
+	assert.equal(forward, null);
+	assert.equal(picker, undefined);
+	state.variant = null;
+	context.writeView();
+	assert.equal(typeof picker, "function");
+	assert.equal(forward, null);
+	state.variant = { code: "DBB", via: "user" };
+	picker(true);
+	context.writeView();
+	assert.equal(state.firmware.tetra, "empty");
+	forward();
+	assert.equal(state.firmware.tetra, "metadata");
+	fill({ tetra: "filled" });
+	assert.equal(state.firmware.tetra, "metadata");
+	assert.equal(context.writeView(), "write");
 });

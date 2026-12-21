@@ -1228,6 +1228,16 @@ export async function restoreWrite(stub, c, board, pm, onSector = () => {}) {
 export function writeView() {
 	// Decide about voice before either transport computes its write plan, including automatic updates.
 	const pending = S().firmware;
+	// Both the IAP and the stub routes must identify the two-BK4819 variant before writing.
+	if (pending?.tetra && boardId() === "db25d" && S().variant?.code !== "DBB") {
+		S().forward(null);
+		const note = notice(t("flash.tetra.dbb"), "action");
+		if (S().variant?.code && S().variant.via !== "user")
+			return panel(t("flash.c7.write.title"), note, routes.howToCheck(true));
+		return panel(t("flash.c7.write.title"), note, routes.variantPicker((ok) => {
+			if (ok && S().variant?.code === "DBB" && S().firmware === pending) ctx.render();
+		}));
+	}
 	if (pending?.tetra === "empty") {
 		const use = (fw) => {
 			if (S().firmware !== pending || !view.isConnected) return;

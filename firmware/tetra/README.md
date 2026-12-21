@@ -11,10 +11,11 @@ Entra por **Herramientas → TETRA** o desde el selector de modo en VFO. Pulsa O
 | DM-32UV | [DM32-nxdn-p25](https://github.com/donttellmeimcute/DM32-nxdn-p25/tree/4a58fd65333adfeb1bb7700eedec481d1a1026bc) | `python3 tools/build_current.py --tetra` |
 | DM36 | [DM36-firmware](https://github.com/donttellmeimcute/DM36-firmware/tree/a815bb37b34cb95d08cffc30f17525114ad842e1) | `python3 tools/build_current.py --board dm36 --tetra` |
 | DM-1801 Pro | [DM32-nxdn-p25](https://github.com/donttellmeimcute/DM32-nxdn-p25/tree/4a58fd65333adfeb1bb7700eedec481d1a1026bc) | `python3 tools/build_current.py --tetra --tetra-board dm1801pro` |
+| DB25-D PRO DBB | [Controlador y receta móvil](../db25d/source/tetra.py) y [cambios](../db25d/source/tetra.patch) | `python3 firmware/db25d/source/tetra.py` desde el flasher |
 
-Genera el manifiesto en cada árbol con `tools/release.py` usando la configuración de la compilación y el commit de la tabla. Coloca los resultados en carpetas dm32, dm36 y dm1801pro bajo el mismo directorio. Ejecuta `node tools/install_tetra.mjs DIRECTORIO` desde la raíz del flasher y después `node --test tests/tetra*.test.mjs`. El instalador de catálogo rechaza imágenes que contienen tablas de voz o el códec.
+Genera el manifiesto en cada árbol con `tools/release.py` usando la configuración de la compilación y el commit de la tabla. Coloca los resultados en carpetas dm32, dm36, dm1801pro y db25d bajo el mismo directorio. Ejecuta `node tools/install_tetra.mjs DIRECTORIO` desde la raíz del flasher y después `node --test tests/tetra*.test.mjs`. El instalador de catálogo rechaza imágenes que contienen tablas de voz o el códec.
 
-La captura requiere el discriminador ancho de 32 kHz. La ecualización se basa en el DM-32UV. El DB25-D PRO requiere un controlador para su etapa de frecuencia intermedia y una ecualización propia. Las placas HR_C6000 no exponen la captura ancha necesaria a través del controlador actual. No cargues imágenes de otro modelo.
+La captura requiere el discriminador ancho de 32 kHz. La ecualización se basa en el DM-32UV. El DB25-D PRO solo habilita la toma al detectar ambos BK4819 del lote DBB. Guarda los registros de filtro y ancho de banda al entrar y los restaura al salir. Conserva la primera etapa del instalador móvil. Se usa una escala inicial de 1200 cuentas/kHz sin la ecualización del portátil. Hay que medir la ganancia y respuesta del discriminador en un DBB real. No se ha comprobado la decodificación de voz por RF en este modelo. Las placas HR_C6000 no exponen la captura ancha necesaria a través del controlador actual. No cargues imágenes de otro modelo.
 
 ## Créditos
 

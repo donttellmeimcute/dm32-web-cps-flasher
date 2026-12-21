@@ -43,7 +43,7 @@ import { FakeRadio, simulation, randomBytes, rng } from "./fake.js?v=45dbaf244e"
 import { t, tOr, num, LANG, ROOT, HOME, h, download, filePicker, progressBar, stopBars, logBox, notice, button, spinner, panel, localTime, partNames, barsRunning } from "./dom.js?v=c16ffd9bbf";
 import { stepHistory } from "./stephistory.js?v=c16ffd9bbf";
 import { withTables } from "./tetratables.js?v=2f46118023";
-import * as c7ui from "./c7000ui.js?v=9b700e9a7d";
+import * as c7ui from "./c7000ui.js?v=a9d8126410";
 import { variantWarning, variantVerdict } from "./iapui.js?v=45dbaf244e";
 import { groups as variantGroups } from "./variant.js?v=c16ffd9bbf";
 import { FakeC7000, c7000Simulation, fakeC7000Options } from "./fakec7000.js?v=45dbaf244e";
@@ -1342,17 +1342,23 @@ function firmwarePresetPicker(redraw) {
 
 function firmwarePresetNotice() {
 	const release = S.firmware?.manifest || selectedFirmwareRelease();
-	if (S.firmwarePreset === "tetra-rx" && release)
-		return h("div", { class: "notice info" }, h("b", {}, t("flash.preset.tetra-rx")),
-			h("p", {}, t("flash.tetra.info")),
-			h("div", { style: "display:flex;flex-wrap:wrap;gap:1rem;align-items:center;margin:0.75rem 0" },
-				(S.radio.id === "dm1801pro" ? ["compact"] : ["tmo", "dmo"]).map((mode) =>
-					h("img", { src: ROOT + "static/img/tetra-" + mode + ".png", width: mode === "compact" ? 192 : 112,
-						style: "max-width:100%;height:auto;border-radius:8px;image-rendering:pixelated",
-						alt: "TETRA " + mode.toUpperCase(), title: t("flash.tetra.preview") }))),
-			h("p", { class: "small muted" }, t("flash.tetra.preview")),
-			h("a", { href: "https://github.com/pyopower/M17Forge", target: "_blank", rel: "noopener noreferrer" }, "M17Forge · pyopower"),
-			" · ", h("a", { href: ROOT + "firmware/tetra/README.md", target: "_blank", rel: "noopener" }, "XE1POC · TMO / DMO"));
+	if (S.firmwarePreset === "tetra-rx" && release) {
+		const mobile = S.radio.id === "db25d";
+		const modes = mobile ? ["mobile"] : S.radio.id === "dm1801pro" ? ["compact"] : ["tmo", "dmo"];
+		return h("div", { class: "notice info", style: "display:flex;flex-wrap:wrap;gap:1rem;align-items:center" },
+			h("div", { style: "flex:1 1 20rem;min-width:0" },
+				h("b", {}, t("flash.preset.tetra-rx")),
+				mobile ? h("p", {}, h("strong", {}, t("flash.tetra.dbb"))) : null,
+				h("p", {}, t("flash.tetra.info")),
+				h("a", { href: "https://github.com/pyopower/M17Forge", target: "_blank", rel: "noopener noreferrer" }, "M17Forge · pyopower"),
+				" · ", h("a", { href: ROOT + "firmware/tetra/README.md", target: "_blank", rel: "noopener" }, "XE1POC · TMO / DMO")),
+			h("div", { style: "max-width:100%;text-align:center;margin:auto" },
+				h("div", { style: "display:flex;justify-content:center;gap:0.6rem" }, modes.map((mode) =>
+					h("img", { src: ROOT + "static/img/tetra-" + mode + ".png", width: modes.length === 1 ? 220 : 126,
+						style: "min-width:0;max-width:100%;height:auto;border-radius:8px;image-rendering:pixelated",
+						alt: "TETRA " + mode.toUpperCase() }))),
+				h("p", { class: "small muted" }, t("flash.tetra.preview"))));
+	}
 	if (isExtendedProfile() && release)
 		return notice(t(S.firmwarePreset === "extended-tx" ? "flash.extended_tx.bench" : "flash.extended_fm.bench",
 			{ range: S.radio.flash.board === "mduv380" ? "200–260" : "200–350" }), "action");
@@ -1553,7 +1559,8 @@ async function requestBuild(redraw) {
 		let fw = { manifest: m, image: img, source: rel.name || t("flash.fw.source", { version: m.version }),
 			origin: "release", variant: m.variant || "full" };
 		if (preset === "tetra-rx") {
-			if (!["dm32", "dm36", "dm1801pro"].includes(m.board) || !m.features?.split(",").includes("TETRA"))
+			if (!["dm32", "dm36", "dm1801pro", "db25d"].includes(m.board) || !m.features?.split(",").includes("TETRA") ||
+			    (m.board === "db25d" && m.codec.profile !== "db25d-018"))
 				throw new Error(t("flash.build.no_image"));
 			fw = await withTables(fw);
 			if (!current()) return;

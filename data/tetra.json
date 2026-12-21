@@ -28,5 +28,15 @@
     "image": "firmware/tetra/rfoundry-dm1801pro-4a58fd65-tetra.bin",
     "size": 775840,
     "sha256": "3aec9a0b4f514bcb7bfecf16204c6ad52303ba9e69871d4871cb7fc01e651746"
+  },
+  "db25d": {
+    "board": "db25d",
+    "variant": "full",
+    "version": "4a58fd65-tetra",
+    "git_full": "4a58fd65333adfeb1bb7700eedec481d1a1026bc",
+    "manifest": "firmware/tetra/rfoundry-db25d-4a58fd65-tetra.json",
+    "image": "firmware/tetra/rfoundry-db25d-4a58fd65-tetra.bin",
+    "size": 787060,
+    "sha256": "2c202fb13e02c92a95934ffb981760059fdfc3e8d2f6f290a9989a4a4e9a0cf0"
   }
 }

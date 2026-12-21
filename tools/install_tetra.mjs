@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { checkInstallImage } from "../static/js/flasher/iap.js";
 import { verify } from "../static/js/flasher/manifest.js";
 import { room } from "../static/js/flasher/tetratables.js";
 
@@ -14,7 +15,7 @@ const registry = JSON.parse(readFileSync("data/flash-boards.json"));
 Object.assign(registry.boards, JSON.parse(readFileSync("data/flash-dm36.json")).boards);
 const output = "firmware/tetra";
 const catalog = {}, files = new Map();
-for (const board of ["dm32", "dm36", "dm1801pro"]) {
+for (const board of ["dm32", "dm36", "dm1801pro", "db25d"]) {
 	const dir = join(root, board);
 	const manifests = readdirSync(dir).filter((name) => name.endsWith("-tetra.json"));
 	assert.equal(manifests.length, 1);
@@ -30,6 +31,11 @@ for (const board of ["dm32", "dm36", "dm1801pro"]) {
 		assert.ok(m.features.split(",").includes(feature), board + " missing " + feature);
 	const image = readFileSync(join(dir, m.image.file));
 	await verify(m, image, registry, board);
+	if (board === "db25d") {
+		assert.equal(m.codec.profile, "db25d-018");
+		const { radios } = JSON.parse(readFileSync("data/radios.json"));
+		checkInstallImage(image, radios.find((r) => r.id === board).flash.first_stage);
+	}
 	assert.equal(room(image)?.filled, false, "missing, damaged or non-empty ETSI table space");
 	const manifest = output + "/" + manifests[0], binary = output + "/" + m.image.file;
 	files.set(manifest, raw);
