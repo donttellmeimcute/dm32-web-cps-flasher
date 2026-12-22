@@ -16,6 +16,12 @@ El [sitio público](https://donttellmeimcute.github.io/dm32-web-cps-flasher/) pu
 
 Para elegir firmware y configurar la recepción digital automática, consulta la [tabla por radio, los ajustes y las pruebas de AUTO](firmware/AUTO.md).
 
+En la **DM-32UV original**, selecciona **Signal Tools · Eye Candy** para instalar Vivid `c0df4497-vvd4e`. Es una compilación experimental basada en RadioFoundry, probada en simulación. Sustituye el firmware instalado. Guarda una copia antes de instalar. Para SSTV, RTTY y PSK sigue disponible **Signal Tools · Experimental**.
+
+En VFO FM analógica de 12,5 o 25 kHz, desactiva el escaneo y la doble escucha. Pulsa `*` y luego `#` sin editar un ajuste. En **Señales → Eye Candy** verás el espectro de audio de 0 a 4 kHz, la cascada en color y la intensidad de señal en dBm. **OK** pausa las gráficas y mantiene el medidor activo. **Atrás** sale de la pantalla. Durante la captura se ignora el PTT y se suspende la recepción APRS.
+
+[Descargar Vivid vvd4e con sus avisos](firmware/signal-tools/eye-candy/DM32-Vivid-vvd4e-Eye-Candy-Firmware.zip) · [Código fuente correspondiente y licencias](firmware/signal-tools/eye-candy/DM32-Vivid-vvd4e-Eye-Candy-Source.zip). El ejecutable se distribuye bajo GPL-3.0-or-later y no incluye el códec AMBE. Los componentes y fuentes tipográficas conservan sus respectivas licencias.
+
 Para probar la banda ampliada, selecciona la placa exacta en el [flasher](https://donttellmeimcute.github.io/dm32-web-cps-flasher/flash/) y guarda una copia antes de instalar. En la lista de firmware hay dos opciones experimentales en español e inglés.
 
 - **Multimodo ampliado** (`-xtx`) admite FM, DMR, P25 Fase 1, NXDN, YSF, M17 y D-STAR. Selecciona el modo en el VFO o en un canal habilitado para transmitir. AM y AUTO siguen siendo solo de recepción. La imagen independiente de P25 Fase 2 requiere una calibración específica para transmitir y no se incluye en este perfil.
