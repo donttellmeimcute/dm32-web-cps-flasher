@@ -1,3 +1,4 @@
+import { webImage, withOwnerSSB } from "./rosa.js?v=144a";
 import { render } from "./text.js";
 import { selector } from "../radtel.js";
 const BAUD_RATE = 115200;
@@ -11,6 +12,18 @@ const END = 0x55;
 const command = { identify: 0x0a, imageHeader: 0x02, blockCount: 0x04, block: 0x03, finish: 0x45 };
 const elements = Object.fromEntries(['firmware-file', 'experimental-button', 'file-details', 'connect-button', 'disconnect-button', 'connection-status', 'flash-button', 'progress', 'progress-label', 'activity-log', 'clear-log-button'].map((id) => [id, document.getElementById(id)]));
 
+const normalImage = document.getElementById('web-image');
+const ownerFile = document.getElementById('ssb-file');
+const edition = document.getElementById('edition-name');
+let imageKind = '';
+const names = {
+  es: ['Instala Rosa con Chrome o Edge, sin cuenta.', 'Idioma de la página', 'Edición web · Sin SSB', 'SSB verificado · USB, LSB y CW', 'Usar Rosa sin SSB', 'Parche SSB opcional', 'Elige el .BTF original de tu RT-950 Pro para habilitar USB, LSB y CW. El archivo se procesa en tu navegador y no se sube.', 'Elegir firmware original', 'Código fuente · GPLv3 (ZIP)', 'Otras opciones de instalación', 'Preparando imagen…', 'No seleccionada', 'Sin SSB', 'Con SSB', 'Versión en español'],
+  en: ['Install Rosa in Chrome or Edge. No account required.', 'Page language', 'Web edition · No SSB', 'SSB verified · USB, LSB and CW', 'Use Rosa without SSB', 'Optional SSB patch', 'Select your original RT-950 Pro .BTF to enable USB, LSB and CW. The file stays in your browser.', 'Choose original firmware', 'Source code · GPLv3 (ZIP)', 'Other installation options', 'Preparing image…', 'Not selected', 'No SSB', 'With SSB', 'Spanish firmware'],
+  ja: ['Chrome または Edge からアカウントなしでインストール。', '表示言語', 'ウェブ版 · SSB なし', 'SSB 確認済み · USB、LSB、CW', 'SSB なしの Rosa に戻す', 'SSB パッチ（任意）', 'USB、LSB、CW には RT-950 Pro 純正の .BTF が必要です。ファイルは端末内のみで処理されます。', '純正ファームウェアを選択', 'ソースコード · GPLv3 (ZIP)', 'その他の方法', '準備中…', '未選択', 'SSB なし', 'SSB あり', 'スペイン語版'],
+  ko: ['Chrome 또는 Edge에서 계정 없이 설치하세요.', '페이지 언어', '웹 버전 · SSB 없음', 'SSB 확인됨 · USB, LSB, CW', 'SSB 없이 사용', '선택 사항 · SSB 패치', 'USB, LSB, CW를 사용하려면 RT-950 Pro 정품 .BTF를 선택하세요. 파일은 브라우저 안에서만 처리됩니다.', '정품 펌웨어 선택', '소스 코드 · GPLv3 (ZIP)', '기타 설치 옵션', '준비 중…', '선택 안 됨', 'SSB 없음', 'SSB 포함', '스페인어 펌웨어'],
+  ru: ['Установка Rosa в Chrome или Edge без учётной записи.', 'Язык страницы', 'Веб-версия · Без SSB', 'SSB проверен · USB, LSB и CW', 'Выбрать Rosa без SSB', 'Дополнительный патч SSB', 'Выберите оригинальный файл .BTF для RT-950 Pro, чтобы включить USB, LSB и CW. Файл обрабатывается в браузере.', 'Открыть исходную прошивку', 'Исходный код · GPLv3 (ZIP)', 'Другие варианты установки', 'Подготовка…', 'Не выбрано', 'Без SSB', 'С SSB', 'Прошивка на испанском'],
+};
+let strings;
 let port;
 let connecting = false;
 let firmware;
@@ -20,10 +33,20 @@ let pendingBytes = new Uint8Array();
 let words;
 const isES = () => document.documentElement.lang === 'es';
 const choice = selector("rt950", () => {
-  elements['firmware-file'].value = '';
-  selectFirmware(null, null);
+  if (imageKind === 'web' || imageKind === 'ssb') {
+    showSelection(rosaLabel(imageKind));
+    updateControls();
+  } else {
+    elements['firmware-file'].value = '';
+    selectFirmware(null, null);
+  }
 }, code => {
   words = render(code);
+  strings = names[code] || names.en;
+  ['.lead', '#language-label', '#edition-name', null, '#web-image', '#ssb-heading',
+    '#ssb-help', '#ssb-label', '.source-link', '#other-label'].forEach((selector, i) => {
+    if (selector) document.querySelector(selector).textContent = strings[i];
+  });
   const copy = {
     en: ['Experimental firmware notes', 'Close the CPS. Turn on the radio in Update mode and connect the USB cable.', 'Install on the RT-950 Pro?', 'This replaces the firmware. Keep the cable connected until the radio restarts.', 'Cancel', 'Install'],
     es: ['Detalles de la versión experimental', 'Cierra el CPS y conecta el cable USB. Enciende la radio en modo Update.', '¿Instalar en la RT-950 Pro?', 'Se reemplazará el firmware. Mantén la radio encendida y el cable conectado hasta el reinicio.', 'Cancelar', 'Instalar'],
@@ -46,29 +69,25 @@ const choice = selector("rt950", () => {
   }[code];
   document.querySelector('#credits summary').textContent = title;
   document.querySelector('#credits p a').textContent = notices;
-  const spanish = code === 'es';
-  document.getElementById('private-label').textContent = spanish
-    ? 'Abrir la última versión privada' : 'Open the latest private release';
-  document.getElementById('private-help').textContent = spanish
-    ? 'Requiere el instalador de Windows y una cuenta de GitHub autorizada. Desconecta el CPS antes de abrirlo.'
-    : 'Requires the Windows companion and GitHub access. Disconnect the CPS first.';
   elements['file-details'].textContent = words[0];
   elements['progress-label'].textContent = words[1];
   if (!port) elements['connection-status'].textContent = words[2];
   if (!elements['activity-log'].textContent.includes("\n")) elements['activity-log'].textContent = words[3];
 });
 
-// A private release pins a local file without credentials or a remote asset URL.
+// A link with a SHA-256 pin selects local-file mode exclusively.
 const pin = new URLSearchParams(location.hash.slice(1)).get('sha256');
 const note = document.getElementById('release-note');
 if (pin !== null) {
   document.querySelector(".notes").hidden = true;
+  document.getElementById('rosa-release').hidden = true;
+  document.getElementById('other-images').open = true;
+  document.querySelector('.lead').hidden = true;
   note.hidden = false;
   note.textContent = document.documentElement.lang === 'es'
-    ? 'Versión privada · Selecciona el archivo .btf descargado de la release. Se verificará en este navegador.'
-    : 'Private release · Select the downloaded .btf file to verify it locally.';
+    ? 'Selecciona el archivo .btf indicado. Se verificará en este navegador.'
+    : 'Select the matching .btf file to verify it locally.';
   elements['experimental-button'].hidden = true;
-  document.getElementById('private-release').hidden = true;
 }
 async function verifiedImage(buffer) {
   const data = new Uint8Array(buffer);
@@ -193,8 +212,33 @@ window.addEventListener('beforeunload', event => {
 });
 
 
+function rosaLabel(kind) {
+  return 'Rosa 1.44 · ' + strings[kind === 'ssb' ? 13 : 12] + ' · ' + strings[14];
+}
+
+function showSelection(label) {
+  if (imageKind === 'web' || imageKind === 'ssb' || pin !== null) label = '✓ SHA-256 · ' + label;
+  const size = firmware.length.toLocaleString();
+  const count = Math.ceil(firmware.length / BLOCK_SIZE);
+  elements['file-details'].textContent = label + ' · ' + size + ' bytes · ' + count + (isES() ? ' bloques' : ' blocks');
+  elements['progress-label'].textContent = isES()
+    ? (port ? 'Listo para instalar.' : 'Conecta la radio para instalar.')
+    : (port ? 'Ready to flash.' : 'Ready to flash after connecting the radio.');
+}
+
+function useRosa(file) {
+  if (busy || loading || pin !== null) return;
+  elements['firmware-file'].value = '';
+  const kind = file ? 'ssb' : 'web';
+  return selectFirmware(rosaLabel(kind), file ? () => withOwnerSSB(file) : webImage, kind);
+}
+
 function updateControls() {
   syncPanel();
+  document.body.dataset.image = imageKind;
+  normalImage.disabled = busy || loading || imageKind === 'web';
+  ownerFile.disabled = busy || loading;
+  edition.textContent = strings[loading ? 10 : imageKind === 'web' ? 2 : imageKind === 'ssb' ? 3 : 11];
   choice.input.disabled = busy || loading;
   elements['firmware-file'].disabled = busy || loading;
   elements['experimental-button'].disabled = busy || loading;
@@ -203,8 +247,11 @@ function updateControls() {
   elements['flash-button'].disabled = !port || !firmware || busy || loading;
 }
 
-async function selectFirmware(label, read) {
+async function selectFirmware(label, read, kind = "other") {
   if (busy || loading) return;
+  // Never leave a previous image armed after a failed file change.
+  if (imageKind === 'ssb') firmware.fill(0);
+  imageKind = '';
   firmware = undefined;
   document.body.removeAttribute('data-finished');
   document.body.removeAttribute('data-problem');
@@ -220,10 +267,11 @@ async function selectFirmware(label, read) {
   updateControls();
   try {
     firmware = await verifiedImage(await read());
-    if (pin !== null) label = '✓ SHA-256 · ' + label;
-    elements['file-details'].textContent = `${label} — ${firmware.length.toLocaleString()} bytes (${Math.ceil(firmware.length / BLOCK_SIZE)} ${isES() ? 'bloques' : 'blocks'})`;
-    elements['progress-label'].textContent = isES() ? (port ? 'Listo para instalar.' : 'Conecta la radio para instalar.') : (port ? 'Ready to flash.' : 'Ready to flash after connecting the radio.');
+    imageKind = kind;
+    showSelection(label);
   } catch (error) {
+    firmware = undefined;
+    imageKind = '';
     document.body.setAttribute('data-problem','');
     elements['file-details'].textContent = (isES() ? 'Archivo rechazado. ' : 'Firmware selection failed. ') + error.message;
     log(`Firmware selection failed: ${error.message}`);
@@ -312,3 +360,11 @@ elements['flash-button'].addEventListener('click', async () => {
 elements['clear-log-button'].addEventListener('click', () => { elements['activity-log'].textContent = words[3]; });
 navigator.serial?.addEventListener('disconnect', (event) => { if (event.target === port) disconnect(); });
 updateControls();
+
+normalImage.addEventListener('click', () => useRosa());
+ownerFile.addEventListener('change', () => {
+  const [file] = ownerFile.files;
+  ownerFile.value = '';
+  if (file) useRosa(file);
+});
+if (pin === null) useRosa();

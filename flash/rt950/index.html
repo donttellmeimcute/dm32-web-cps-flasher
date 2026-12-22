@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffe3ee">
   <title>RT-950 Pro Firmware Flasher</title>
-  <link rel="stylesheet" href="style.css?v=pink1">
+  <link rel="stylesheet" href="style.css?v=rosa144b">
   <link rel="icon" href="../../static/img/favicon-lyra.png">
 </head>
 <body>
@@ -90,7 +90,7 @@
     </header>
     <div class="workspace">
       <div class="heading"><h1>Firmware flasher</h1><div class="language"><label for="firmware-language" id="language-label">Firmware language</label><select id="firmware-language"></select></div></div>
-      <p class="lead">Install a .btf file with Web Serial in Chrome or Edge.</p>
+      <p class="lead">Install Rosa with Chrome or Edge. No account required.</p>
       <details class="warning"><summary id="safety-title">Before you flash</summary>
         <ul>
         <li>Use Chromium, Edge, or another browser with Web Serial support.</li>
@@ -100,23 +100,41 @@
       </details>
       <section class="step source" data-step="1" aria-labelledby="image-title">
         <h2 id="image-title">Select firmware</h2>
-      <div id="private-release">
-        <a id="private-launch" href="rosa-rt950://latest" aria-describedby="private-help"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2"/></svg><span id="private-label">Open the latest private release</span></a>
-        <p id="private-help">Requires the Windows companion and an authorized GitHub account. Disconnect the CPS first. The companion downloads and verifies the firmware locally. Flashing requires confirmation.</p>
-      </div>
-      <div class="options">
-      <label class="file-picker" for="firmware-file">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 6h7l2 3h9v11H3ZM12 17v-5m-2 2 2-2 2 2"/></svg><span>Choose a <code>.btf</code> firmware file</span>
-        <input id="firmware-file" type="file" accept=".btf,application/octet-stream">
-      </label>
-      <button id="experimental-button" type="button" class="secondary" aria-describedby="experimental-details">Select Digital Firmware (Experimental)</button>
-      </div>
-      <p id="release-note" hidden role="status"></p>
-      <details class="notes"><summary id="note-title">Experimental firmware notes</summary>
-      <p id="experimental-details">RT-950 Pro only. Includes <strong>NXDN48/96, P25T and DMR Tier III</strong>. New channels start in receive-only mode. Use the <a href="https://github.com/donttellmeimcute/dm32-web-cps-flasher/pull/42">matching Web CPS</a> for calibrated Low-power TX. Enabling trunk access starts registration on the selected network. Use authorized test systems only. P25 Phase 2 remains RX only. RF performance needs hardware testing. <a href="firmware/README.md">Setup and build details</a></p>
-      </details>
+        <div id="rosa-release">
+          <div class="edition">
+            <div class="release-info">
+              <strong>Rosa 1.44</strong>
+              <span id="edition-name">Web edition · No SSB</span>
+            </div>
+            <button type="button" id="web-image" class="secondary">Load without SSB</button>
+          </div>
+          <div class="ssb-option">
+            <h3 id="ssb-heading">Optional SSB patch</h3>
+            <p id="ssb-help">Select your original RT-950 Pro .BTF to enable USB, LSB and CW. The file stays in the browser.</p>
+            <label class="ssb-input" for="ssb-file">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 16v4h16v-4M12 4v11M7 9l5-5 5 5"/></svg>
+              <span id="ssb-label">Choose original .BTF</span>
+              <input id="ssb-file" type="file" accept=".btf" aria-describedby="ssb-help ssb-supported">
+            </label>
+            <small id="ssb-supported">V0.15 · V0.18 · V0.21 · V0.27</small>
+          </div>
+          <a class="source-link" href="rosa/1.44/Fuentes-Rosa-1.44.zip" download="Fuentes-Rosa-1.44.zip">Source code · GPLv3 (ZIP)</a>
+        </div>
+        <p id="release-note" hidden role="status"></p>
         <p id="file-details" class="muted" role="status">No firmware selected.</p>
-
+        <details id="other-images">
+          <summary id="other-label">Other installation options</summary>
+          <div class="options">
+            <label class="file-picker" for="firmware-file">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 6h7l2 3h9v11H3ZM12 17v-5m-2 2 2-2 2 2"/></svg><span>Choose a <code>.btf</code> firmware file</span>
+              <input id="firmware-file" type="file" accept=".btf,application/octet-stream">
+            </label>
+            <button id="experimental-button" type="button" class="secondary" aria-describedby="experimental-details">Select Digital Firmware (Experimental)</button>
+          </div>
+          <details class="notes"><summary id="note-title">Experimental firmware notes</summary>
+            <p id="experimental-details">RT-950 Pro only. Includes <strong>NXDN48/96, P25T and DMR Tier III</strong>. New channels start in receive-only mode. Use the <a href="https://github.com/donttellmeimcute/dm32-web-cps-flasher/pull/42">matching Web CPS</a> for calibrated Low-power TX. Enabling trunk access starts registration on the selected network. Use authorized test systems only. P25 Phase 2 remains RX only. RF performance needs hardware testing. <a href="firmware/README.md">Setup and build details</a></p>
+          </details>
+        </details>
       </section>
       <section class="step connection" data-step="2" aria-labelledby="device-title">
         <h2 id="device-title">Connect the radio</h2>
@@ -162,5 +180,5 @@
     </form>
   </dialog>
 </main>
-<script type="module" src="app.js?v=pink1"></script>
+<script type="module" src="app.js?v=rosa144b"></script>
 </body></html>
