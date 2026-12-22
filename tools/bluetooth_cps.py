@@ -123,6 +123,12 @@ def apply(stage):
         if anchor not in registry or 'id: 11,' in registry:
             raise ValueError("Unexpected channel mode registry")
         modes.write_text(registry.replace(anchor, '\t{ id: 11, token: "AUTO", short: "AUTO", feature: "AUTO_DIGITAL", module: { ...amKind, id: 11, feature: "AUTO_DIGITAL" } },\n' + anchor, 1), newline="\n")
+    if "RT950_ADV_TX" not in (stage / "static/js/codeplug/transport.js").read_text():
+        subprocess.run(["git","-c","core.autocrlf=false","apply","-C1","-"],
+                       input=(ROOT / "generator/advanced950.patch").read_bytes(), cwd=stage,
+                       env=dict(os.environ, GIT_CEILING_DIRECTORIES=str(stage.parent)), check=True)
+    for module in (stage / "static/js").rglob("*.js"):
+        module.write_bytes(module.read_bytes().replace(b"\r\n", b"\n"))
     return module_digest(stage / "static/js")
 
 

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 lyra XE1POC
 // Configuration-only RT-950 Pro protocol. No flash address or raw-memory write is
 // exposed. Firmware validates the whole snapshot before switching the active bank.
-import { RT950, imageFromNative, imageToNative } from "./rt950-format.js";
+import { RT950, imageFromNative, imageToNative, hasAdvancedRx } from "./rt950-format.js";
 import "./model.js"; // Initialize the native adapter when the transport is imported directly.
 import { crc32, u16le, u32le } from "../flasher/bytes.js";
 
@@ -20,7 +20,7 @@ const reasons={1:"invalid request",2:"radio busy",3:"configuration range rejecte
 	5:"checksum mismatch",6:"flash write failed",7:"configuration validation failed",8:"configuration changed; read the radio again",9:"expired transfer token"};
 
 export class Rt950Protocol {
-	constructor(link){this.link=link;this.snapshot=null;this.revision=null;this.moved=0;}
+	constructor(link,advancedRx=false,advancedTx=false){this.advancedTx=advancedTx;this.advancedRx=advancedRx;this.link=link;this.snapshot=null;this.revision=null;this.moved=0;}
 	async command(payload){
 		try{return await this.link.request(RT950_CMD,payload);}
 		catch(e){throw new Error(`RT-950 Pro: ${reasons[e.status]||e.message}`,{cause:e});}
@@ -52,6 +52,10 @@ export class Rt950Protocol {
 	}
 	async plan(want,have){
 		const native=imageToNative(want,this.snapshot),same=equal(native,this.snapshot);
+		if (!this.advancedRx && hasAdvancedRx(native))
+			throw new Error("RT-950 Pro: update the firmware before writing NXDN, P25T or DMR Tier III channels.");
+		if (!this.advancedTx && hasAdvancedRx(native,true))
+			throw new Error("RT-950 Pro: update the firmware before enabling NXDN or trunked TX.");
 		const plan=same?[]:[[0,native]];
 		plan.rt950=true;plan.native=native;plan.generation=this.revision?.generation;
 		return {plan,bytes:same?0:native.length,blocks:0};

@@ -27,6 +27,7 @@ class Rt950OverlayTest(unittest.TestCase):
             stage = Path(directory)
             shutil.copytree(ROOT / "static/cps" / digest / "js", stage / "static/js")
             self.assertEqual(overlays.apply(stage), digest)
+            subprocess.run(["git", "apply", "--reverse", "-C1", str(ROOT / "generator/advanced950.patch")], cwd=stage, check=True)
             # RFKV changes the same transport methods. Undo it first, then
             # rebuild both overlays in publication order and compare all bytes.
             self.assertIn("rfkv-channel-continuation", state["overlays"])

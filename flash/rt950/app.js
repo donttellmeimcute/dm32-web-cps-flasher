@@ -28,6 +28,28 @@ const choice = selector("rt950", () => {
   if (!elements['activity-log'].textContent.includes("\n")) elements['activity-log'].textContent = words[3];
 });
 
+// A private release pins a local file without credentials or a remote asset URL.
+const pin = new URLSearchParams(location.hash.slice(1)).get('sha256');
+const note = document.getElementById('release-note');
+if (pin !== null) {
+  note.hidden = false;
+  note.textContent = document.documentElement.lang === 'es'
+    ? 'Versión privada · Selecciona el archivo .btf descargado de la release. Se verificará en este navegador.'
+    : 'Private release · Select the downloaded .btf file to verify it locally.';
+  elements['experimental-button'].hidden = true;
+}
+async function verifiedImage(buffer) {
+  const data = new Uint8Array(buffer);
+  if (data.length < 1024 || data.length > 0xbd000 ||
+      new TextDecoder().decode(data.slice(992, 998)) !== 'RT-950')
+    throw Error('Invalid RT-950 Pro .btf file');
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+  const hash = Array.from(digest, b => b.toString(16).padStart(2, '0')).join('');
+  if (pin !== null && hash !== pin.toLowerCase()) throw Error('SHA-256 mismatch');
+  log('SHA-256 ' + hash);
+  return data;
+}
+
 function log(message) {
   const timestamp = new Date().toLocaleTimeString();
   elements['activity-log'].textContent += `\n[${timestamp}] ${message}`;
@@ -86,7 +108,13 @@ async function readExactly(length, timeoutMs = 5000) {
 }
 
 async function expectAck(commandId) {
-  const response = await readExactly(9);
+  let response = await readExactly(9);
+  // Update mode may leave a bootloader beacon in the receive queue.
+  for (let n=0; commandId===command.identify && response[1]===0x42 && n<32; n++) {
+    if (response[0]!==START || response[8]!==END || response[4] || response[5] ||
+        crc16Xmodem(response.subarray(1,6))!==((response[6]<<8)|response[7])) break;
+    response = await readExactly(9);
+  }
   if (response[0] !== START || response[8] !== END) throw new Error('Radio returned a malformed response frame.');
   const length = (response[4] << 8) | response[5];
   if (length !== 0 || response[1] !== commandId || response[2] !== 0 || response[3] !== ACK_SEQUENCE) throw new Error(`Radio rejected command 0x${commandId.toString(16).padStart(2, '0')}.`);
@@ -124,7 +152,8 @@ async function selectFirmware(label, read) {
   elements['file-details'].textContent = `Loading ${label}…`;
   updateControls();
   try {
-    firmware = new Uint8Array(await read());
+    firmware = await verifiedImage(await read());
+    if (pin !== null) label = '✓ SHA-256 · ' + label;
     elements['file-details'].textContent = `${label} — ${firmware.length.toLocaleString()} bytes (${Math.ceil(firmware.length / BLOCK_SIZE)} blocks)`;
     elements['progress-label'].textContent = port ? 'Ready to flash.' : 'Ready to flash after connecting the radio.';
   } catch (error) {
