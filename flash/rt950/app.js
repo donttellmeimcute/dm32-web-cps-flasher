@@ -12,22 +12,46 @@ const command = { identify: 0x0a, imageHeader: 0x02, blockCount: 0x04, block: 0x
 const elements = Object.fromEntries(['firmware-file', 'experimental-button', 'file-details', 'connect-button', 'disconnect-button', 'connection-status', 'flash-button', 'progress', 'progress-label', 'activity-log', 'clear-log-button'].map((id) => [id, document.getElementById(id)]));
 
 let port;
+let connecting = false;
 let firmware;
 let busy = false;
 let loading = false;
 let pendingBytes = new Uint8Array();
 let words;
+const isES = () => document.documentElement.lang === 'es';
 const choice = selector("rt950", () => {
   elements['firmware-file'].value = '';
   selectFirmware(null, null);
 }, code => {
   words = render(code);
+  const copy = {
+    en: ['Experimental firmware notes', 'Close the CPS. Turn on the radio in Update mode and connect the USB cable.', 'Install on the RT-950 Pro?', 'This replaces the firmware. Keep the cable connected until the radio restarts.', 'Cancel', 'Install'],
+    es: ['Detalles de la versión experimental', 'Cierra el CPS y conecta el cable USB. Enciende la radio en modo Update.', '¿Instalar en la RT-950 Pro?', 'Se reemplazará el firmware. Mantén la radio encendida y el cable conectado hasta el reinicio.', 'Cancelar', 'Instalar'],
+    ja: ['試験版の詳細', 'CPSを終了し、無線機をUpdateモードで起動してUSBで接続します。', 'RT-950 Proにインストールしますか？', 'ファームウェアを上書きします。再起動まで接続を維持してください。', 'キャンセル', 'インストール'],
+    ko: ['실험 버전 세부 정보', 'CPS를 닫고 Update 모드에서 무전기를 켠 후 USB로 연결하세요.', 'RT-950 Pro에 설치할까요?', '펌웨어를 덮어씁니다. 재시작할 때까지 연결을 유지하세요.', '취소', '설치'],
+    ru: ['Об экспериментальной версии', 'Закройте CPS. Включите режим Update и подключите кабель USB.', 'Установить на RT-950 Pro?', 'Прошивка будет заменена. Не отключайте кабель до перезапуска.', 'Отмена', 'Установить'],
+  }[code];
+  ['note-title','connect-hint','confirm-title','caution','cancel','proceed'].forEach((id, i) => {
+    document.getElementById(id).textContent = copy[i];
+  });
+  document.querySelectorAll('.step h2').forEach(node => {
+    node.textContent = node.textContent.replace(/^\d+[.、]\s*/, '');
+  });
+  const [title, notices] = {
+    en: ['Credits and licenses', 'Sources and notices'],
+    es: ['Créditos y licencias', 'Fuentes y avisos de licencia'],
+    ja: ['クレジットとライセンス', 'ソースとライセンス表記'],
+    ko: ['제작진 및 라이선스', '소스 및 라이선스 고지'],
+    ru: ['Авторы и лицензии', 'Исходный код и уведомления'],
+  }[code];
+  document.querySelector('#credits summary').textContent = title;
+  document.querySelector('#credits p a').textContent = notices;
   const spanish = code === 'es';
-  document.getElementById('private-launch').textContent = spanish
+  document.getElementById('private-label').textContent = spanish
     ? 'Abrir la última versión privada' : 'Open the latest private release';
   document.getElementById('private-help').textContent = spanish
-    ? 'Requiere el instalador de Windows registrado y una cuenta de GitHub autorizada. Desconecta el CPS antes de abrirlo. El instalador descarga y verifica el firmware en tu equipo. Tú confirmas la instalación.'
-    : 'Requires the registered Windows companion and an authorized GitHub account. Disconnect the CPS first. The companion downloads and verifies the firmware locally. Flashing requires confirmation.';
+    ? 'Requiere el instalador de Windows y una cuenta de GitHub autorizada. Desconecta el CPS antes de abrirlo.'
+    : 'Requires the Windows companion and GitHub access. Disconnect the CPS first.';
   elements['file-details'].textContent = words[0];
   elements['progress-label'].textContent = words[1];
   if (!port) elements['connection-status'].textContent = words[2];
@@ -38,6 +62,7 @@ const choice = selector("rt950", () => {
 const pin = new URLSearchParams(location.hash.slice(1)).get('sha256');
 const note = document.getElementById('release-note');
 if (pin !== null) {
+  document.querySelector(".notes").hidden = true;
   note.hidden = false;
   note.textContent = document.documentElement.lang === 'es'
     ? 'Versión privada · Selecciona el archivo .btf descargado de la release. Se verificará en este navegador.'
@@ -136,11 +161,44 @@ async function sendCommand(commandId, sequence, payload) {
   await expectAck(commandId);
 }
 
+function showProgress(value) {
+  elements.progress.value = value;
+  document.getElementById('percent').textContent = value + '%';
+  document.getElementById('lcd').textContent = value + '%';
+  document.getElementById('lcd-fill').setAttribute('width', String(value));
+}
+
+function syncPanel() {
+  document.body.toggleAttribute('data-ready', Boolean(firmware) && !loading);
+  document.body.toggleAttribute('data-connected', Boolean(port));
+  const dialog = document.getElementById('confirm');
+  if ((!port || !firmware) && dialog.open) dialog.close('cancel');
+}
+
+function confirmFlash() {
+  const dialog = document.getElementById('confirm');
+  document.getElementById('confirm-image').textContent = elements['file-details'].textContent;
+  dialog.returnValue = 'cancel';
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'yes'), { once: true });
+    dialog.showModal();
+  });
+}
+
+window.addEventListener('beforeunload', event => {
+  if (busy) {
+    event.preventDefault();
+    event.returnValue = true;
+  }
+});
+
+
 function updateControls() {
+  syncPanel();
   choice.input.disabled = busy || loading;
   elements['firmware-file'].disabled = busy || loading;
   elements['experimental-button'].disabled = busy || loading;
-  elements['connect-button'].disabled = Boolean(port) || busy;
+  elements['connect-button'].disabled = connecting || Boolean(port) || busy;
   elements['disconnect-button'].disabled = !port || busy;
   elements['flash-button'].disabled = !port || !firmware || busy || loading;
 }
@@ -148,7 +206,9 @@ function updateControls() {
 async function selectFirmware(label, read) {
   if (busy || loading) return;
   firmware = undefined;
-  elements.progress.value = 0;
+  document.body.removeAttribute('data-finished');
+  document.body.removeAttribute('data-problem');
+  showProgress(0);
   elements['progress-label'].textContent = words[1];
   if (!read) {
     elements['file-details'].textContent = words[0];
@@ -156,15 +216,16 @@ async function selectFirmware(label, read) {
     return;
   }
   loading = true;
-  elements['file-details'].textContent = `Loading ${label}…`;
+  elements['file-details'].textContent = (isES() ? 'Cargando ' : 'Loading ') + label + '…';
   updateControls();
   try {
     firmware = await verifiedImage(await read());
     if (pin !== null) label = '✓ SHA-256 · ' + label;
-    elements['file-details'].textContent = `${label} — ${firmware.length.toLocaleString()} bytes (${Math.ceil(firmware.length / BLOCK_SIZE)} blocks)`;
-    elements['progress-label'].textContent = port ? 'Ready to flash.' : 'Ready to flash after connecting the radio.';
+    elements['file-details'].textContent = `${label} — ${firmware.length.toLocaleString()} bytes (${Math.ceil(firmware.length / BLOCK_SIZE)} ${isES() ? 'bloques' : 'blocks'})`;
+    elements['progress-label'].textContent = isES() ? (port ? 'Listo para instalar.' : 'Conecta la radio para instalar.') : (port ? 'Ready to flash.' : 'Ready to flash after connecting the radio.');
   } catch (error) {
-    elements['file-details'].textContent = `Firmware selection failed: ${error.message}`;
+    document.body.setAttribute('data-problem','');
+    elements['file-details'].textContent = (isES() ? 'Archivo rechazado. ' : 'Firmware selection failed. ') + error.message;
     log(`Firmware selection failed: ${error.message}`);
   } finally {
     loading = false;
@@ -176,6 +237,8 @@ async function disconnect() {
   if (!port) return;
   try { await port.close(); } catch (error) { log(`Disconnect warning: ${error.message}`); }
   port = undefined; pendingBytes = new Uint8Array();
+  if (firmware && !busy && !document.body.hasAttribute('data-finished'))
+    elements['progress-label'].textContent = document.documentElement.lang === 'es' ? 'Conecta la radio para instalar.' : 'Connect the radio first.';
   elements['connection-status'].textContent = words[2];
   updateControls();
 }
@@ -186,9 +249,11 @@ async function flash() {
   if (firmware.length < IMAGE_HEADER_OFFSET + IMAGE_HEADER_SIZE || blocks > 0x10000) {
     throw new Error(`Expected a .btf image between ${IMAGE_HEADER_OFFSET + IMAGE_HEADER_SIZE} and ${BLOCK_SIZE * 0x10000} bytes.`);
   }
+  document.body.removeAttribute('data-finished');
+  showProgress(0);
   busy = true; updateControls(); pendingBytes = new Uint8Array();
   try {
-    log('Starting RT-950 bootloader session.');
+    log(document.documentElement.lang === 'es' ? 'Iniciando actualización de RT-950.' : 'Starting RT-950 bootloader session.');
     await sendCommand(command.identify, 0, new TextEncoder().encode('BOOTLOADER_V3'));
     await sendCommand(command.imageHeader, 0, firmware.slice(IMAGE_HEADER_OFFSET, IMAGE_HEADER_OFFSET + IMAGE_HEADER_SIZE));
     await sendCommand(command.blockCount, 0, new Uint8Array([(blocks - 1) >> 8, (blocks - 1) & 0xff]));
@@ -198,12 +263,14 @@ async function flash() {
       block.set(firmware.subarray(index * BLOCK_SIZE, (index + 1) * BLOCK_SIZE));
       await sendCommand(command.block, index, block);
       const percent = Math.round(((index + 1) / blocks) * 100);
-      elements.progress.value = percent;
-      elements['progress-label'].textContent = `Writing block ${index + 1} of ${blocks} (${percent}%).`;
+      showProgress(Math.min(99,percent));
+      elements['progress-label'].textContent = isES() ? `Bloque ${index+1} de ${blocks}.` : `Writing block ${index + 1} of ${blocks}.`;
     }
     await sendCommand(command.finish, 0, new Uint8Array());
-    elements['progress-label'].textContent = 'Flash complete. The radio is restarting into the new firmware.';
-    log('Flash complete; finish command acknowledged.');
+    showProgress(100);
+    document.body.setAttribute('data-finished','');
+    elements['progress-label'].textContent = isES() ? 'Instalación completa. La radio se está reiniciando.' : 'Flash complete. The radio is restarting into the new firmware.';
+    log(document.documentElement.lang === 'es' ? 'La radio confirmó la instalación.' : 'Flash complete. Finish acknowledged.');
   } finally { busy = false; updateControls(); }
 }
 
@@ -219,15 +286,29 @@ elements['experimental-button'].addEventListener('click', () => {
 });
 
 elements['connect-button'].addEventListener('click', async () => {
+  if (connecting || port || busy) return;
+  connecting = true;
+  updateControls();
   try {
-    if (!('serial' in navigator)) throw new Error('Web Serial is unavailable. Use a current Chromium-based browser over HTTPS or localhost.');
-    port = await navigator.serial.requestPort();
-    await port.open({ baudRate: BAUD_RATE, dataBits: 8, stopBits: 1, parity: 'none', flowControl: 'none' });
-    pendingBytes = new Uint8Array(); elements['connection-status'].textContent = `Connected at ${BAUD_RATE} baud.`; log('Serial device connected.'); updateControls();
-  } catch (error) { port = undefined; elements['connection-status'].textContent = `Connection failed: ${error.message}`; log(`Connection failed: ${error.message}`); updateControls(); }
+    if (!('serial' in navigator)) throw new Error(document.documentElement.lang === 'es' ? 'Usa Chrome o Edge con Web Serial por HTTPS o localhost.' : 'Use a Web Serial browser over HTTPS or localhost.');
+    const selectedPort = await navigator.serial.requestPort();
+    await selectedPort.open({ baudRate: BAUD_RATE, dataBits: 8, stopBits: 1, parity: 'none', flowControl: 'none' });
+    port = selectedPort;
+    pendingBytes = new Uint8Array();
+    if (firmware) elements['progress-label'].textContent = document.documentElement.lang === 'es' ? 'Listo para instalar.' : 'Ready to install.';
+    elements['connection-status'].textContent = isES() ? 'Conectada · 115200 baudios' : 'Connected · 115200 baud'; log(document.documentElement.lang === 'es' ? 'Puerto conectado.' : 'Serial device connected.'); updateControls();
+  } catch (error) { port = undefined; elements['connection-status'].textContent = (isES() ? 'Error de conexión. ' : 'Connection failed. ') + error.message; log(`Connection failed: ${error.message}`); updateControls(); }
+  finally {
+    connecting = false;
+    updateControls();
+  }
 });
 elements['disconnect-button'].addEventListener('click', disconnect);
-elements['flash-button'].addEventListener('click', async () => { try { await flash(); } catch (error) { elements['progress-label'].textContent = `Flash failed: ${error.message}`; log(`Flash failed: ${error.message}`); } });
-elements['clear-log-button'].addEventListener('click', () => { elements['activity-log'].textContent = 'Ready.'; });
+elements['flash-button'].addEventListener('click', async () => {
+  if (!port || !firmware || busy || loading) return;
+  const selected = firmware, connected = port;
+  if (!(await confirmFlash()) || selected !== firmware || connected !== port) return;
+  try { await flash(); } catch (error) { elements['progress-label'].textContent = (isES() ? 'Error al instalar. ' : 'Flash failed. ') + error.message; log(`Flash failed: ${error.message}`); } });
+elements['clear-log-button'].addEventListener('click', () => { elements['activity-log'].textContent = words[3]; });
 navigator.serial?.addEventListener('disconnect', (event) => { if (event.target === port) disconnect(); });
 updateControls();
