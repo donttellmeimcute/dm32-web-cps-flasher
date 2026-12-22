@@ -1360,8 +1360,9 @@ function firmwarePresetNotice() {
 		const entry = extendedRadioRelease();
 		return h("div", { class: "notice action" },
 			h("p", {}, t("flash.eye_candy.info")),
-			entry?.archive ? h("a", { href: ROOT + entry.archive, download: true }, "Firmware (ZIP)") : null,
-			entry?.source ? [" · ", h("a", { href: ROOT + entry.source, download: true }, t("flash.eye_candy.source"))] : null);
+			h("p", { class: "actions", style: "column-gap: 1.25rem" },
+				entry?.archive ? h("a", { href: ROOT + entry.archive, download: true }, t("flash.eye_candy.archive")) : null,
+				entry?.source ? h("a", { href: ROOT + entry.source, download: true }, t("flash.eye_candy.source")) : null));
 	}
 	if (S.firmwarePreset === "tetra-rx" && release) {
 		const mobile = S.radio.id === "db25d";

@@ -21,6 +21,7 @@ test("Signal Tools is opt-in, isolated to DM32 and localized", () => {
         assert.match(strings["flash.signal_tools.info"], /TETRA/);
         assert.equal(strings["flash.preset.signal-tools-eye-candy"], "Signal Tools · Eye Candy");
         assert.match(strings["flash.eye_candy.info"], /vvd4e.*\*.*#.*Eye Candy/);
+        assert.match(strings["flash.eye_candy.archive"], /ZIP/);
         assert.match(strings["flash.eye_candy.source"], /ZIP/);
     }
     const data = { ...json("data/releases.json"), extendedRadio: {
@@ -97,7 +98,7 @@ test("Vivid Eye Candy loads through the flasher, with the matching archive and s
     assert.equal(S.firmware.manifest.version,"c0df4497-vvd4e");
     assert.equal(S.firmware.variant,"multimode");
     assert.equal(S.firmware.image.length,eyeCandy.size);
-    const links = api.firmwarePresetNotice().children.filter(c=>c.tag==="a");
+    const links = api.firmwarePresetNotice().children.find(c=>c.props.class==="actions").children;
     assert.deepEqual(links.map(a=>a.props.href),[root+eyeCandy.archive,root+eyeCandy.source]);
     for (const key of ["archive","source"])
         assert.equal(createHash("sha256").update(read(eyeCandy[key])).digest("hex"),eyeCandy[key+"_sha256"]);
