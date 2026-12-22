@@ -399,11 +399,12 @@ const noScreen = () => hasNoScreen(S.radio);
 
 async function loadData() {
 	const get = async (name) => (await fetch(`${ROOT}data/${name}`)).json();
-	const [radios, features, variants, fb, site, dm36, catalog, extendedRadio, tetra] = await Promise.all([
+	const [radios, features, variants, fb, site, dm36, catalog, extendedRadio, tetra, signalTools] = await Promise.all([
 		...["radios.json", "features.json", "variants.json", "flash-boards.json", "site.json", "flash-dm36.json"].map(get),
 		loadFirmwareCatalog(ROOT),
 		get("extended-radio.json").catch(() => ({})),
 		get("tetra.json").catch(() => ({})),
+		get("signal-tools.json").catch(() => ({})),
 	]);
 	Object.assign(fb.boards, dm36.boards);
 	Object.assign(fb.c7000.boards, dm36.c7000.boards);
@@ -413,7 +414,7 @@ async function loadData() {
 	const feats = features.features.map((f) => ({ ...f, title: tOr(`feature.${f.name}.title`, f.title), help: tOr(`feature.${f.name}.help`, f.help) }));
 	const vars = variants.variants.map((v) => ({ ...v, title: tOr(`variant.${v.id}.title`, v.title), summary: tOr(`variant.${v.id}.summary`, v.summary) }));
 	return { radios: radios.radios, features: feats, groups: features.groups, reported: features.reported || [],
-		variants: vars, fb, site, extendedRadio: { ...extendedRadio, "tetra-rx": tetra }, ...catalog };
+		variants: vars, fb, site, extendedRadio: { ...extendedRadio, "tetra-rx": tetra, "signal-tools": signalTools }, ...catalog };
 }
 
 const fb = () => (S.sim ? S.sim.fb : S.data.fb);
@@ -1008,6 +1009,8 @@ async function connectForUpdate(status) {
 	const preferred = preferredFirmwarePreset(firmwareReleases(), r.id, installedPreset, p.features, p.version?.release);
 	if ([p.version?.release, p.git].some((v) => /-tetra$/.test(v)) && extendedRadioRelease("tetra-rx")) {
 		S.firmwarePreset = "tetra-rx";
+	} else if ([p.version?.release, p.git].some((v) => /-sig$/.test(v)) && extendedRadioRelease("signal-tools")) {
+		S.firmwarePreset = "signal-tools";
 	} else if (preferred === "custom" && !S.radio.flash.experimental) {
 		S.firmwarePreset = "custom";
 		S.omittedModules = moduleOmissions(S.current.off, p.features);
@@ -1272,11 +1275,12 @@ const firmwareReleases = () => S.data.releases.filter((r) => r.board === S.radio
 	(r.board !== "db25d" || r.variant !== "multimode" || isDb25Multimode(r)));
 // Keep bench images out of automatic updates and custom module matching. Each
 // uses the board's own Full manifest, including the TYT power-class constraint.
-const extendedProfiles = { "tetra-rx": "-tetra", "extended-tx": "-xtx", "extended-fm": "-xfm" };
+const extendedProfiles = { "tetra-rx": "-tetra", "extended-tx": "-xtx", "extended-fm": "-xfm", "signal-tools": "-sig" };
 const isExtendedProfile = () => Object.hasOwn(extendedProfiles, S.firmwarePreset);
 
 function extendedRadioRelease(profile = S.firmwarePreset) {
 	const entry = S.data.extendedRadio?.[profile]?.[S.radio.id];
+	if (profile === "signal-tools" && (S.radio.id !== "dm32" || entry?.variant !== profile)) return undefined;
 	if (!entry || entry.board !== S.radio.id || !entry.version?.endsWith(extendedProfiles[profile])) return undefined;
 	return { ...entry, releaseRoot: ROOT, name: t("flash.preset." + profile) + " · " + entry.version };
 }
@@ -1342,6 +1346,8 @@ function firmwarePresetPicker(redraw) {
 
 function firmwarePresetNotice() {
 	const release = S.firmware?.manifest || selectedFirmwareRelease();
+	if (S.firmwarePreset === "signal-tools" && release)
+		return notice(t("flash.signal_tools.info"), "action");
 	if (S.firmwarePreset === "tetra-rx" && release) {
 		const mobile = S.radio.id === "db25d";
 		const modes = mobile ? ["mobile"] : S.radio.id === "dm1801pro" ? ["compact"] : ["tmo", "dmo"];
@@ -1554,6 +1560,9 @@ async function requestBuild(redraw) {
 			throw new Error(t("flash.build.no_image"));
 		if ((rel.language && !matchesLanguage(m, rel)) || m.image?.sha256 !== rel.sha256 || firmwarePresetId(m) !== firmwarePresetId(rel) || m.version !== rel.version)
 			throw new Error(`${rel.manifest} is not the manifest releases.json lists`);
+		if (preset === "signal-tools" && (m.board !== "dm32" || m.codec?.profile !== "dm32-049" ||
+		    !m.features?.split(",").includes("SIGNAL_TOOLS") || m.features.split(",").includes("TETRA")))
+			throw new Error(t("flash.build.no_image"));
 		await verify(m, img, fb(), S.board.id, S.radio.flash?.fixed_options);
 		if (!current()) return;
 		let fw = { manifest: m, image: img, source: rel.name || t("flash.fw.source", { version: m.version }),
