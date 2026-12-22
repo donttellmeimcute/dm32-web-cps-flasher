@@ -10,3 +10,8 @@ h1 { font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1; margin: 0; } .lead { c
 .actions { display: flex; flex-wrap: wrap; gap: .7rem; } button { cursor: pointer; border: 0; border-radius: 7px; font: inherit; font-weight: 700; color: #07111f; background: #68d5ff; padding: .7rem 1rem; } button.secondary { color: #d8e3f2; background: #31445f; } button.flash { background: #7fe0a0; } button:disabled { opacity: .45; cursor: not-allowed; }
 .muted { color: #aebdd0; margin: .7rem 0 0; } progress { display: block; width: 100%; height: 1rem; margin-top: 1rem; accent-color: #7fe0a0; }.section-heading { display: flex; justify-content: space-between; align-items: center; }.text-button { background: transparent; color: #83d8ff; padding: .2rem; font-size: .85rem; } pre { white-space: pre-wrap; overflow-wrap: anywhere; height: 13rem; overflow: auto; padding: .8rem; margin: .5rem 0 0; background: #080e18; border-radius: 6px; color: #c5d5e9; font: .78rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
 code { color: #94dcff; } @media (max-width: 480px) { .shell { width: min(100% - 1rem, 760px); padding: 1.5rem 0; } }
+
+#private-release { margin: 1rem 0; padding: 1rem; border: 1px solid #775271; background: #2f2134; border-radius: 9px; scroll-margin-top: 1rem; }
+#private-launch { display: inline-block; font-weight: 700; padding: .7rem 1rem; color: #33132a; background: #ffc7df; text-decoration: none; border-radius: 7px; }
+#private-launch:hover, #private-launch:focus-visible { background: #ffe0ed; text-decoration: underline; }
+#private-help { color: #f5ddec; margin: .75rem 0 0; line-height: 1.5; font-size: .93rem; }

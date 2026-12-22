@@ -22,6 +22,12 @@ const choice = selector("rt950", () => {
   selectFirmware(null, null);
 }, code => {
   words = render(code);
+  const spanish = code === 'es';
+  document.getElementById('private-launch').textContent = spanish
+    ? 'Abrir la última versión privada' : 'Open the latest private release';
+  document.getElementById('private-help').textContent = spanish
+    ? 'Requiere el instalador de Windows registrado y una cuenta de GitHub autorizada. Desconecta el CPS antes de abrirlo. El instalador descarga y verifica el firmware en tu equipo. Tú confirmas la instalación.'
+    : 'Requires the registered Windows companion and an authorized GitHub account. Disconnect the CPS first. The companion downloads and verifies the firmware locally. Flashing requires confirmation.';
   elements['file-details'].textContent = words[0];
   elements['progress-label'].textContent = words[1];
   if (!port) elements['connection-status'].textContent = words[2];
@@ -37,6 +43,7 @@ if (pin !== null) {
     ? 'Versión privada · Selecciona el archivo .btf descargado de la release. Se verificará en este navegador.'
     : 'Private release · Select the downloaded .btf file to verify it locally.';
   elements['experimental-button'].hidden = true;
+  document.getElementById('private-release').hidden = true;
 }
 async function verifiedImage(buffer) {
   const data = new Uint8Array(buffer);

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Web Serial firmware flasher for the Radtel RT-950 Pro.">
   <title>RT-950 Pro Firmware Flasher</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=private3">
 </head>
 <body>
   <main class="shell">
@@ -27,6 +27,10 @@
 
     <section class="card" aria-labelledby="image-title">
       <h2 id="image-title">1. Select firmware</h2>
+      <div id="private-release">
+        <a id="private-launch" href="rosa-rt950://latest" aria-describedby="private-help">Open the latest private release</a>
+        <p id="private-help">Requires the Windows companion and an authorized GitHub account. Disconnect the CPS first. The companion downloads and verifies the firmware locally. Flashing requires confirmation.</p>
+      </div>
       <p><label for="firmware-language" id="language-label">Firmware language</label> <select id="firmware-language" style="font:inherit;padding:0.4em 0.7em;border-radius:0.4em"></select></p>
       <button id="experimental-button" type="button" class="secondary" aria-describedby="experimental-details">Select Digital Firmware (Experimental)</button>
       <p id="experimental-details">RT-950 Pro only. Includes <strong>NXDN48/96, P25T and DMR Tier III</strong>. New channels start in receive-only mode. Use the <a href="https://github.com/donttellmeimcute/dm32-web-cps-flasher/pull/42">matching Web CPS</a> for calibrated Low-power TX. Enabling trunk access starts registration on the selected network. Use authorized test systems only. P25 Phase 2 remains RX only. RF performance needs hardware testing. <a href="firmware/README.md">Setup and build details</a></p>
@@ -65,6 +69,6 @@
       <p>Original flasher by <a href="https://github.com/nicsure/RT-950-Pro-Web-Flasher">nicsure</a>. Experimental firmware based on <a href="https://github.com/Hertzz58/Radtel-RT950-Pro-Firmware">Hertzz58's RT-950 Pro firmware</a>.</p>
     </footer>
   </main>
-  <script type="module" src="app.js?v=verify2"></script>
+  <script type="module" src="app.js?v=private3"></script>
 </body>
 </html>
