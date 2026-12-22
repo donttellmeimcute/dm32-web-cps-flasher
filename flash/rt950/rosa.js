@@ -3,13 +3,36 @@
 // This adapter reads only the Si4732 records in recognized owner-provided
 // updates. No OEM patch, user files, credentials or profile are distributed.
 const baseUrl = new URL('./rosa/1.44/', import.meta.url);
-const webDigest = '54e9b921e10590d99d93bf80584c231ec18eddb7c5948bbf52ff7af648c67db4';
-const layoutDigest = 'a7d7cc83300072e62ac3deb6d3bdbc311316e225db00d71ff39d6b542d201838';
 const ssbDigest = '343076b9e4726056e8db469834f2610e5683095bf19b41674eb5d5bf0fa3dc9f';
-const finalDigest = '67c3b75436bc7df3c2694c8f8316d159bef5370e865d2345d3408a1da06f8a4f';
 const patchLength = 15832;
-const slot = 478328;
-const finalSize = 505856;
+
+// Each translation links at different offsets. Keep its BTF, sources and layout together.
+const editions = {
+  es: {
+    prefix: '', name: 'RT950-Pro-Rosa-1.44.btf', source: 'Fuentes-Rosa-1.44.zip',
+    slot: 478328, finalSize: 505856, webSize: 489472, layoutSize: 317204,
+    webDigest: '54e9b921e10590d99d93bf80584c231ec18eddb7c5948bbf52ff7af648c67db4',
+    layoutDigest: 'a7d7cc83300072e62ac3deb6d3bdbc311316e225db00d71ff39d6b542d201838',
+    finalDigest: '67c3b75436bc7df3c2694c8f8316d159bef5370e865d2345d3408a1da06f8a4f',
+  },
+  en: {
+    prefix: 'en/', name: 'RT950-Pro-Rosa-1.44-en.btf', source: 'Sources-Rosa-1.44-en.zip',
+    slot: 477404, finalSize: 504832, webSize: 488448, layoutSize: 316281,
+    webDigest: '16e73fd0b66f3bab8e1b1adcefd6bcc90db66737ff016bd7c6023267f0a8255f',
+    layoutDigest: '0d67d3f5aeaa166fe5c9d059fac835a1a183578fbb044dbc67287ddec1bf89c3',
+    finalDigest: '1ebec6c01aea3e8db403b8607105516e87015c2c719220ee73e1f3eac1293871',
+  },
+};
+
+function edition(language) {
+  if (!Object.hasOwn(editions, language)) throw new Error('Unknown Rosa language');
+  return editions[language];
+}
+
+export function sourceURL(language) {
+  const { prefix, source } = edition(language);
+  return new URL(prefix + source, baseUrl);
+}
 
 // Offsets in the logical firmware, checked against the original reader.
 // A matching file name or a model string alone is never sufficient.
@@ -42,10 +65,18 @@ async function asset(name, size, expected) {
   return bytes;
 }
 
-let web;
-export async function webImage() {
-  if (!web) web = await asset('RT950-Pro-Rosa-1.44.btf', 489472, webDigest);
-  return web.slice();
+const web = new Map();
+export async function webImage(language = 'es') {
+  const { prefix, name, webSize, webDigest } = edition(language);
+  if (!web.has(language)) web.set(language, await asset(prefix + name, webSize, webDigest));
+  return web.get(language).slice();
+}
+
+// The original upload is already gone. Keep only a temporary copy of the
+// verified patch while the caller clears the old image and loads another.
+export function copyPatch(image, language) {
+  const { slot } = edition(language);
+  return image.slice(slot, slot + patchLength);
 }
 
 async function ownerPatch(file) {
@@ -72,18 +103,20 @@ async function ownerPatch(file) {
       const decoded = value ^ rotated;
       patch[i] = (value === 0 || value === 255 || decoded === 0 || decoded === 255) ? value : decoded;
     }
-    if (await digest(patch) !== ssbDigest) reject();
     return patch;
   } finally {
     stock.fill(0);
   }
 }
 
-export async function withOwnerSSB(file) {
-  const patch = await ownerPatch(file);
+export async function withOwnerSSB(file, language = 'es') {
+  const { prefix, slot, finalSize, finalDigest, layoutSize, layoutDigest } = edition(language);
+  const patch = file instanceof Uint8Array ? file : await ownerPatch(file);
   try {
-    const base = await webImage();
-    const layout = await asset('rosa.ssb-layout', 317204, layoutDigest);
+    if (patch.length !== patchLength || await digest(patch) !== ssbDigest)
+      invalid('No se pudo verificar el parche SSB.', 'SSB patch verification failed.');
+    const base = await webImage(language);
+    const layout = await asset(prefix + 'rosa.ssb-layout', layoutSize, layoutDigest);
     const view = new DataView(layout.buffer);
     const body = new Uint8Array(finalSize - patchLength).fill(255);
     body.set(base);

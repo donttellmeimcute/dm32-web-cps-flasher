@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffe3ee">
   <title>RT-950 Pro Firmware Flasher</title>
-  <link rel="stylesheet" href="style.css?v=rosa144b">
+  <link rel="stylesheet" href="style.css?v=rosa144en1">
   <link rel="icon" href="../../static/img/favicon-lyra.png">
 </head>
 <body>
@@ -89,7 +89,7 @@
       </div>
     </header>
     <div class="workspace">
-      <div class="heading"><h1>Firmware flasher</h1><div class="language"><label for="firmware-language" id="language-label">Firmware language</label><select id="firmware-language"></select></div></div>
+      <div class="heading"><h1>Firmware flasher</h1><div class="language"><label for="firmware-language" id="language-label">Page language</label><select id="firmware-language"></select></div></div>
       <p class="lead">Install Rosa with Chrome or Edge. No account required.</p>
       <details class="warning"><summary id="safety-title">Before you flash</summary>
         <ul>
@@ -105,6 +105,13 @@
             <div class="release-info">
               <strong>Rosa 1.44</strong>
               <span id="edition-name">Web edition · No SSB</span>
+            </div>
+            <div class="radio-language">
+              <label for="rosa-language" id="rosa-language-label">Radio language</label>
+              <select id="rosa-language" autocomplete="off" disabled>
+                <option value="es" lang="es">Español</option>
+                <option value="en" lang="en">English</option>
+              </select>
             </div>
             <button type="button" id="web-image" class="secondary">Load without SSB</button>
           </div>
@@ -180,5 +187,5 @@
     </form>
   </dialog>
 </main>
-<script type="module" src="app.js?v=rosa144b"></script>
+<script type="module" src="app.js?v=rosa144en1"></script>
 </body></html>

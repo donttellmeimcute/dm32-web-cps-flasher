@@ -1,4 +1,4 @@
-import { webImage, withOwnerSSB } from "./rosa.js?v=144a";
+import { webImage, withOwnerSSB, sourceURL, copyPatch } from "./rosa.js?v=rosa144en1";
 import { render } from "./text.js";
 import { selector } from "../radtel.js";
 const BAUD_RATE = 115200;
@@ -15,13 +15,15 @@ const elements = Object.fromEntries(['firmware-file', 'experimental-button', 'fi
 const normalImage = document.getElementById('web-image');
 const ownerFile = document.getElementById('ssb-file');
 const edition = document.getElementById('edition-name');
+const radioLanguage = document.getElementById('rosa-language');
+const sourceLink = document.querySelector('.source-link');
 let imageKind = '';
 const names = {
-  es: ['Instala Rosa con Chrome o Edge, sin cuenta.', 'Idioma de la página', 'Edición web · Sin SSB', 'SSB verificado · USB, LSB y CW', 'Usar Rosa sin SSB', 'Parche SSB opcional', 'Elige el .BTF original de tu RT-950 Pro para habilitar USB, LSB y CW. El archivo se procesa en tu navegador y no se sube.', 'Elegir firmware original', 'Código fuente · GPLv3 (ZIP)', 'Otras opciones de instalación', 'Preparando imagen…', 'No seleccionada', 'Sin SSB', 'Con SSB', 'Versión en español'],
-  en: ['Install Rosa in Chrome or Edge. No account required.', 'Page language', 'Web edition · No SSB', 'SSB verified · USB, LSB and CW', 'Use Rosa without SSB', 'Optional SSB patch', 'Select your original RT-950 Pro .BTF to enable USB, LSB and CW. The file stays in your browser.', 'Choose original firmware', 'Source code · GPLv3 (ZIP)', 'Other installation options', 'Preparing image…', 'Not selected', 'No SSB', 'With SSB', 'Spanish firmware'],
-  ja: ['Chrome または Edge からアカウントなしでインストール。', '表示言語', 'ウェブ版 · SSB なし', 'SSB 確認済み · USB、LSB、CW', 'SSB なしの Rosa に戻す', 'SSB パッチ（任意）', 'USB、LSB、CW には RT-950 Pro 純正の .BTF が必要です。ファイルは端末内のみで処理されます。', '純正ファームウェアを選択', 'ソースコード · GPLv3 (ZIP)', 'その他の方法', '準備中…', '未選択', 'SSB なし', 'SSB あり', 'スペイン語版'],
-  ko: ['Chrome 또는 Edge에서 계정 없이 설치하세요.', '페이지 언어', '웹 버전 · SSB 없음', 'SSB 확인됨 · USB, LSB, CW', 'SSB 없이 사용', '선택 사항 · SSB 패치', 'USB, LSB, CW를 사용하려면 RT-950 Pro 정품 .BTF를 선택하세요. 파일은 브라우저 안에서만 처리됩니다.', '정품 펌웨어 선택', '소스 코드 · GPLv3 (ZIP)', '기타 설치 옵션', '준비 중…', '선택 안 됨', 'SSB 없음', 'SSB 포함', '스페인어 펌웨어'],
-  ru: ['Установка Rosa в Chrome или Edge без учётной записи.', 'Язык страницы', 'Веб-версия · Без SSB', 'SSB проверен · USB, LSB и CW', 'Выбрать Rosa без SSB', 'Дополнительный патч SSB', 'Выберите оригинальный файл .BTF для RT-950 Pro, чтобы включить USB, LSB и CW. Файл обрабатывается в браузере.', 'Открыть исходную прошивку', 'Исходный код · GPLv3 (ZIP)', 'Другие варианты установки', 'Подготовка…', 'Не выбрано', 'Без SSB', 'С SSB', 'Прошивка на испанском'],
+  es: ['Instala Rosa con Chrome o Edge, sin cuenta.', 'Idioma de la página', 'Edición web · Sin SSB', 'SSB verificado · USB, LSB y CW', 'Usar Rosa sin SSB', 'Parche SSB opcional', 'Elige el .BTF original de tu RT-950 Pro para habilitar USB, LSB y CW. El archivo se procesa en tu navegador y no se sube.', 'Elegir firmware original', 'Código fuente · GPLv3 (ZIP)', 'Otras opciones de instalación', 'Preparando imagen…', 'No seleccionada', 'Sin SSB', 'Con SSB', 'Idioma de la radio'],
+  en: ['Install Rosa in Chrome or Edge. No account required.', 'Page language', 'Web edition · No SSB', 'SSB verified · USB, LSB and CW', 'Use Rosa without SSB', 'Optional SSB patch', 'Select your original RT-950 Pro .BTF to enable USB, LSB and CW. The file stays in your browser.', 'Choose original firmware', 'Source code · GPLv3 (ZIP)', 'Other installation options', 'Preparing image…', 'Not selected', 'No SSB', 'With SSB', 'Radio language'],
+  ja: ['Chrome または Edge からアカウントなしでインストール。', '表示言語', 'ウェブ版 · SSB なし', 'SSB 確認済み · USB、LSB、CW', 'SSB なしの Rosa に戻す', 'SSB パッチ（任意）', 'USB、LSB、CW には RT-950 Pro 純正の .BTF が必要です。ファイルは端末内のみで処理されます。', '純正ファームウェアを選択', 'ソースコード · GPLv3 (ZIP)', 'その他の方法', '準備中…', '未選択', 'SSB なし', 'SSB あり', '無線機の言語'],
+  ko: ['Chrome 또는 Edge에서 계정 없이 설치하세요.', '페이지 언어', '웹 버전 · SSB 없음', 'SSB 확인됨 · USB, LSB, CW', 'SSB 없이 사용', '선택 사항 · SSB 패치', 'USB, LSB, CW를 사용하려면 RT-950 Pro 정품 .BTF를 선택하세요. 파일은 브라우저 안에서만 처리됩니다.', '정품 펌웨어 선택', '소스 코드 · GPLv3 (ZIP)', '기타 설치 옵션', '준비 중…', '선택 안 됨', 'SSB 없음', 'SSB 포함', '무전기 언어'],
+  ru: ['Установка Rosa в Chrome или Edge без учётной записи.', 'Язык страницы', 'Веб-версия · Без SSB', 'SSB проверен · USB, LSB и CW', 'Выбрать Rosa без SSB', 'Дополнительный патч SSB', 'Выберите оригинальный файл .BTF для RT-950 Pro, чтобы включить USB, LSB и CW. Файл обрабатывается в браузере.', 'Открыть исходную прошивку', 'Исходный код · GPLv3 (ZIP)', 'Другие варианты установки', 'Подготовка…', 'Не выбрано', 'Без SSB', 'С SSB', 'Язык радиостанции'],
 };
 let strings;
 let port;
@@ -43,6 +45,7 @@ const choice = selector("rt950", () => {
 }, code => {
   words = render(code);
   strings = names[code] || names.en;
+  document.getElementById('rosa-language-label').textContent = strings[14];
   ['.lead', '#language-label', '#edition-name', null, '#web-image', '#ssb-heading',
     '#ssb-help', '#ssb-label', '.source-link', '#other-label'].forEach((selector, i) => {
     if (selector) document.querySelector(selector).textContent = strings[i];
@@ -212,8 +215,22 @@ window.addEventListener('beforeunload', event => {
 });
 
 
+// Page translations and the firmware language can be chosen independently.
+const requested = new URLSearchParams(location.search).get('fw');
+let radioLang = requested === 'es' || requested === 'en' ? requested : (isES() ? 'es' : 'en');
+
+function syncRadioLanguage() {
+  radioLanguage.value = radioLang;
+  const source = sourceURL(radioLang);
+  sourceLink.href = source.href;
+  sourceLink.download = source.pathname.split('/').pop();
+  const url = new URL(location.href);
+  url.searchParams.set('fw', radioLang);
+  history.replaceState(null, '', url);
+}
+
 function rosaLabel(kind) {
-  return 'Rosa 1.44 · ' + strings[kind === 'ssb' ? 13 : 12] + ' · ' + strings[14];
+  return 'Rosa 1.44 · ' + strings[kind === 'ssb' ? 13 : 12] + ' · ' + (radioLang === 'en' ? 'English' : 'Español');
 }
 
 function showSelection(label) {
@@ -230,7 +247,8 @@ function useRosa(file) {
   if (busy || loading || pin !== null) return;
   elements['firmware-file'].value = '';
   const kind = file ? 'ssb' : 'web';
-  return selectFirmware(rosaLabel(kind), file ? () => withOwnerSSB(file) : webImage, kind);
+  const lang = radioLang;
+  return selectFirmware(rosaLabel(kind), file ? () => withOwnerSSB(file, lang) : () => webImage(lang), kind);
 }
 
 function updateControls() {
@@ -239,6 +257,7 @@ function updateControls() {
   normalImage.disabled = busy || loading || imageKind === 'web';
   ownerFile.disabled = busy || loading;
   edition.textContent = strings[loading ? 10 : imageKind === 'web' ? 2 : imageKind === 'ssb' ? 3 : 11];
+  radioLanguage.disabled = busy || loading || connecting || pin !== null;
   choice.input.disabled = busy || loading;
   elements['firmware-file'].disabled = busy || loading;
   elements['experimental-button'].disabled = busy || loading;
@@ -367,4 +386,17 @@ ownerFile.addEventListener('change', () => {
   ownerFile.value = '';
   if (file) useRosa(file);
 });
-if (pin === null) useRosa();
+radioLanguage.addEventListener('change', () => {
+  if (radioLanguage.disabled || radioLanguage.value === radioLang) {
+    radioLanguage.value = radioLang;
+    return;
+  }
+  const patch = imageKind === 'ssb' ? copyPatch(firmware, radioLang) : null;
+  radioLang = radioLanguage.value;
+  syncRadioLanguage();
+  useRosa(patch);
+});
+if (pin === null) {
+  syncRadioLanguage();
+  useRosa();
+}
