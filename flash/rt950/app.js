@@ -1,4 +1,4 @@
-import { webImage, withOwnerSSB, sourceURL, copyPatch } from "./rosa.js?v=rosa144en1";
+import { webImage, withOwnerSSB, sourceURL, copyPatch } from "./rosa.js?v=rosa146a1";
 import { render } from "./text.js";
 import { selector } from "../radtel.js";
 const BAUD_RATE = 115200;
@@ -46,6 +46,13 @@ const choice = selector("rt950", () => {
   words = render(code);
   strings = names[code] || names.en;
   document.getElementById('rosa-language-label').textContent = strings[14];
+  document.getElementById('rosa-changes').textContent = {
+    es: 'Pulsa * para abrir el menú rápido. Falta confirmar la recepción TETRA TMO por antena.',
+    en: 'Press * for quick settings. TETRA TMO reception over the air is still unconfirmed.',
+    ja: '* でクイックメニューを開きます。アンテナでの TETRA TMO 受信は未確認です。',
+    ko: '* 키로 빠른 메뉴를 엽니다. 안테나를 통한 TETRA TMO 수신은 아직 확인되지 않았습니다.',
+    ru: 'Нажмите * для быстрого меню. Приём TETRA TMO через антенну пока не подтверждён.',
+  }[code];
   ['.lead', '#language-label', '#edition-name', null, '#web-image', '#ssb-heading',
     '#ssb-help', '#ssb-label', '.source-link', '#other-label'].forEach((selector, i) => {
     if (selector) document.querySelector(selector).textContent = strings[i];
@@ -230,7 +237,7 @@ function syncRadioLanguage() {
 }
 
 function rosaLabel(kind) {
-  return 'Rosa 1.44 · ' + strings[kind === 'ssb' ? 13 : 12] + ' · ' + (radioLang === 'en' ? 'English' : 'Español');
+  return 'Rosa 1.46a · ' + strings[kind === 'ssb' ? 13 : 12] + ' · ' + (radioLang === 'en' ? 'English' : 'Español');
 }
 
 function showSelection(label) {
