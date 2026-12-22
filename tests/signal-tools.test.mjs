@@ -12,7 +12,7 @@ const app = read("static/js/flasher/app.js").toString();
 const boards = json("data/flash-boards.json");
 
 test("Signal Tools is opt-in, isolated to DM32 and localized", () => {
-    for (const prefix of ["", "en/"]) {
+    for (const prefix of ["", "en/", "ru/", "ja/", "ko/"]) {
         const page = read(prefix + "flash/index.html").toString();
         const strings = JSON.parse(page.match(/id="i18n">(.+?)<\/script>/s)[1]);
         assert.match(strings["flash.preset.signal-tools"], /Signal Tools/);
