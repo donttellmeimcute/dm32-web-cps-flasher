@@ -10,6 +10,7 @@ import { empty, encode, decode, newChannel } from "../static/js/codeplug/model.j
 import { importStock, detectStock, PAGE } from "../static/js/codeplug/stock_baofeng.js?v=c16ffd9bbf";
 import { setKind, validKeyHex, withoutSecrets } from "../static/js/codeplug/channelmodes.js";
 import { bulkColumns, channelForm } from "../static/js/editor/views.js";
+import { importQdmr, exportQdmr } from "../static/js/codeplug/qdmr.js";
 
 let failed = 0;
 const check = (name, ok) => {
@@ -33,6 +34,20 @@ const check = (name, ok) => {
 	p25.rxOnly = false;
 	const col = out.split("\r\n")[0].split(",").indexOf("RX Only");
 	check("P25 exports RX Only No", exportTable(m, "channels").split("\r\n")[1].split(",")[col] === "No");
+}
+
+// #48: qdmr itself defines only FM and DMR. The editor's extension must keep
+// the kind of every supported conventional digital channel on a YAML round trip.
+{
+	const m = empty();
+	for (const [kind, name] of [[2, "P25"], [4, "NXDN"], [6, "YSF"], [7, "M17"], [9, "DSTAR"]]) {
+		const c = newChannel({ name, rxHz: 430000000 + kind * 100000, txHz: 430000000 + kind * 100000 });
+		setKind(m, c, kind);
+		m.channels.push(c);
+	}
+	const restored = empty();
+	importQdmr(restored, exportQdmr(m).text);
+	check("qdmr YAML retains extended channel kinds", JSON.stringify(restored.channels.map((c) => c.kind)) === "[2,4,6,7,9]");
 }
 
 // #31a: the stock CPS's own header row is recognized
