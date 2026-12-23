@@ -19,7 +19,7 @@ test("Signal Tools is opt-in, isolated to DM32 and localized", () => {
         const strings = JSON.parse(page.match(/id="i18n">(.+?)<\/script>/s)[1]);
         assert.match(strings["flash.preset.signal-tools"], /Signal Tools/);
         assert.match(strings["flash.signal_tools.info"], /TETRA/);
-        assert.equal(strings["flash.preset.signal-tools-eye-candy"], "Signal Tools · Eye Candy");
+        assert.equal(strings["flash.preset.signal-tools-eye-candy"], "Signal Tools · Themes and Flags");
         assert.match(strings["flash.eye_candy.info"], /vvd4e.*\*.*#.*Eye Candy/);
         assert.match(strings["flash.eye_candy.archive"], /ZIP/);
         assert.match(strings["flash.eye_candy.source"], /ZIP/);
@@ -66,7 +66,7 @@ test("DM32 release matches the pinned digest, board, codec and memory layout", a
     await assert.rejects(verify(m,bytes,boards,"dm32"),/SHA-256/);
 });
 
-test("Vivid Eye Candy loads through the flasher, with the matching archive and source", async () => {
+test("Vivid Themes and Flags loads through the flasher, with the matching archive and source", async () => {
     const profile = "signal-tools-eye-candy";
     const root = "../../";
     const S = {radio: {id:"dm32", flash:{}}, board: {id:"dm32"}, firmwarePreset:"full"};
