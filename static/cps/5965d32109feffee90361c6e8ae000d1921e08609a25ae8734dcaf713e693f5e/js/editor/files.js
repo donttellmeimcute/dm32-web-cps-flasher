@@ -231,6 +231,15 @@ export async function writeBaseline(conn, read, restrictedModel = false) {
 // Fixed list records travel with the file. Their P25 overflow must follow, even when the file was
 // reopened without edits. All other settings keep the normal three-way merge and AES conflict checks.
 export function settingsForWrite(file, radio, model, { fromRadio, stockAes }) {
+	// Side keys live outside RFKV. Preserve the connected radio's recognized
+	// assignment unless the editor explicitly changed these slots (RT-10).
+	const quickStart = 0x7524, quickEnd = quickStart + 20;
+	const layout = radio[quickStart] | (radio[quickStart + 1] << 8);
+	const original = model.base?.bytes;
+	if (radio.length >= quickEnd && file.length >= quickEnd &&
+	    (layout === 0x4b01 || layout === 0x4b02) &&
+	    (!original || file.subarray(quickStart, quickEnd).every((x, i) => x === original[quickStart + i])))
+		file.set(radio.subarray(quickStart, quickEnd), quickStart);
 	const source = fromRadio ? null : decodeArea(file);
 	const isList = ({ key }) => key >= P25_LIST_BASE && key < P25_LIST_BASE + LIMITS.rxLists;
 	const lists = source && ["empty", "valid"].includes(source.state)

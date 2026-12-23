@@ -17,7 +17,7 @@ P25_KEY_ID_PATCH = ROOT / "generator/p25-key-id.patch"
 RT950_PATCH = ROOT / "generator/rt950-cps.patch"
 RFKV_PATCH = ROOT / "generator/rfkv.patch"
 RT10_KEY_PATCH = ROOT / "generator/rt10-keys.patch"
-OVERLAYS = ("dm36-bluetooth", "auto-digital", "serial-cable-filters", "p25-key-id-format", "rt950-native-cps-v1", "rt10-talkaround", "rfkv-channel-continuation", "flash-sums-retry", "nxdn-scrambler", "tetra-channels")
+OVERLAYS = ("dm36-bluetooth", "auto-digital", "serial-cable-filters", "p25-key-id-format", "rt950-native-cps-v1", "rt10-talkaround", "rfkv-channel-continuation", "flash-sums-retry", "nxdn-scrambler", "tetra-channels", "keep-radio-quick-keys")
 PAGES = ("codeplug/index.html", "en/codeplug/index.html")
 CATALOG = re.compile(r'(<script type="application/json" id="i18n">)(.*?)(</script>)', re.S)
 ENTRY = re.compile(r'(<script type="module" src="(?:\.\./)+)static/(?:cps/[a-f0-9]{64}/)?js/editor/app\.js(?:\?v=[^"]+)?("></script>)')
@@ -109,6 +109,23 @@ def apply(stage):
         command = ["git", "-c", "core.autocrlf=false", "apply", "-C1"]
         subprocess.run([*command, "--check", "-"], input=patch, cwd=stage, env=env, check=True)
         subprocess.run([*command, "-"], input=patch, cwd=stage, env=env, check=True)
+    files = stage / "static/js/editor/files.js"
+    js = files.read_text()
+    if "const quickStart = 0x7524" not in js:
+        anchor = "export function settingsForWrite(file, radio, model, { fromRadio, stockAes }) {"
+        if js.count(anchor) != 1:
+            raise ValueError("Unexpected CPS settings write path")
+        js = js.replace(anchor, anchor + """
+	// Side keys live outside RFKV. Preserve the connected radio's recognized
+	// assignment unless the editor explicitly changed these slots (RT-10).
+	const quickStart = 0x7524, quickEnd = quickStart + 20;
+	const layout = radio[quickStart] | (radio[quickStart + 1] << 8);
+	const original = model.base?.bytes;
+	if (radio.length >= quickEnd && file.length >= quickEnd &&
+	    (layout === 0x4b01 || layout === 0x4b02) &&
+	    (!original || file.subarray(quickStart, quickEnd).every((x, i) => x === original[quickStart + i])))
+		file.set(radio.subarray(quickStart, quickEnd), quickStart);""")
+        files.write_text(js, newline="\n")
     shutil.copy(ROOT / "static/js/codeplug/bluetooth.js", stage / "static/js/codeplug/bluetooth.js")
     # Use the same paced macOS Web Serial transport as the flasher. Packaged imports use plain paths.
     link = (ROOT / "static/js/flasher/link.js").read_text()

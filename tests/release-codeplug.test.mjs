@@ -158,3 +158,26 @@ test("AUTO channel round trips in the deployed editor with a receive-only stock 
 	assert.equal(result.rxOnly, true);
 	assert.equal(result.rxHz, 451000000);
 });
+
+test("write planning preserves device side keys and respects explicit key edits", () => {
+	for (const version of [1, 2]) {
+		const model = empty(), bytes = encode(model).bytes, radio = bytes.slice();
+		const k = 0x7524, end = k + 20;
+		model.base = { bytes: bytes.slice() };
+		radio.fill(7, k, end);
+		radio.set([version, 0x4b], k);
+		const file = bytes.slice();
+		settingsForWrite(file, radio, model, { fromRadio: false, stockAes: false });
+		assert.deepEqual(file.slice(k, end), radio.slice(k, end));
+		assert.equal(file[k - 1], bytes[k - 1]);
+		assert.equal(file[end], bytes[end]);
+		const edited = bytes.slice();
+		edited.set([2, 0x4b, 25], k);
+		settingsForWrite(edited, radio, model, { fromRadio: true, stockAes: false });
+		assert.equal(edited[k + 2], 25);
+		radio[k + 1] = 0;
+		const unknown = bytes.slice();
+		settingsForWrite(unknown, radio, model, { fromRadio: false, stockAes: false });
+		assert.deepEqual(unknown.slice(k, end), bytes.slice(k, end));
+	}
+});
