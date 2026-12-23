@@ -2,18 +2,18 @@
  "format": "rfoundry-release/1",
  "board": "mduv380",
  "board_name": "TYT MD-UV380",
- "version": "uv390-e3b15186",
- "git": "e3b15186",
- "git_full": "e3b151863697721d689b63e5ee3af526b4a91b00",
+ "version": "uv390-7395807f",
+ "git": "7395807f",
+ "git_full": "7395807f971500a25f144c8d386c3d96ad6a39fc",
  "image": {
   "file": "mduv390-5w-full-ja.bin",
-  "size": 724152,
-  "sha256": "8374283a73afdf405b104976d2665dd5e7bdd416335d50bf348cebaf539896b0"
+  "size": 724680,
+  "sha256": "657f20f419ed9a7aa0f72f666a8436d48c7db4781730227cd7619c6e05be5d6b"
  },
  "ranges": [
   {
    "addr": "0x0800C000",
-   "size": 724152
+   "size": 724680
   }
  ],
  "sectors": [
@@ -319,7 +319,7 @@
   "POWER": "5w"
  },
  "language": "ja",
- "git_time": 1797524205,
- "base_sha256": "ce3e557879dd65a4bf799c189fe6a8b326745c19b74c7af56dc6f7f256696600",
+ "git_time": 1798040354,
+ "base_sha256": "bd740d279bb4925d5ea765d0819035dc563c74d98b41b4b48c70f7a712dcf5a4",
  "off": "USB_SERIAL_REQUEST,TONE_SCAN,VOICE_CAPTURE,DMR_REPLAY,DMR_IP_GATEWAY,NET_TCP,NET_KISS,NET_HTTP,NET_HTTP_GZIP,NET_WEBCTL,NET_RIGCTL,NET_APRSIS,NET_USRP,MDNS,TFTP,TFTP_IDDB,DMR_CONTROL_STATION,SNMP,SFR,SFR_DUALPATH_RX,SFR_CWID,USB_NETWORK,NET_PPP,HOTSPOT_SPLIT,BACKLIGHT_TEST,FONT_AA,STARTUP_PIN,DIGITAL_RX_TRIM,AUDIO_PROBE,SPLASH_IMAGE,APRS_IGATE,P25_DES,NXDN_SCRAMBLER,AIR_RAW,UI_KAWAII,M17_HIFI_DEC,RSSI_GRAPH"
 }
