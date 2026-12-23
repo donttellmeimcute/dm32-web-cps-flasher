@@ -16,7 +16,7 @@ El [sitio público](https://donttellmeimcute.github.io/dm32-web-cps-flasher/) pu
 
 Para elegir firmware y configurar la recepción digital automática, consulta la [tabla por radio, los ajustes y las pruebas de AUTO](firmware/AUTO.md).
 
-En la **DM-32UV original**, selecciona **Signal Tools · Themes and Flags** para instalar Vivid `c0df4497-vvd4e`. Es una compilación experimental basada en RadioFoundry, probada en simulación. Sustituye el firmware instalado. Guarda una copia antes de instalar. Para SSTV, RTTY y PSK sigue disponible **Signal Tools · Experimental**.
+En la **DM-32UV original**, selecciona **Themes and Flags** para instalar Vivid `c0df4497-vvd4e`. Es una compilación experimental basada en RadioFoundry, probada en simulación. Sustituye el firmware instalado. Guarda una copia antes de instalar. Para SSTV, RTTY y PSK sigue disponible **Signal Tools · Experimental**.
 
 En VFO FM analógica de 12,5 o 25 kHz, desactiva el escaneo y la doble escucha. Pulsa `*` y luego `#` sin editar un ajuste. En **Señales → Eye Candy** verás el espectro de audio de 0 a 4 kHz, la cascada en color y la intensidad de señal en dBm. **OK** pausa las gráficas y mantiene el medidor activo. **Atrás** sale de la pantalla. Durante la captura se ignora el PTT y se suspende la recepción APRS.
 

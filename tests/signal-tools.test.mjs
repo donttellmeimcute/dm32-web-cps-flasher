@@ -19,7 +19,7 @@ test("Signal Tools is opt-in, isolated to DM32 and localized", () => {
         const strings = JSON.parse(page.match(/id="i18n">(.+?)<\/script>/s)[1]);
         assert.match(strings["flash.preset.signal-tools"], /Signal Tools/);
         assert.match(strings["flash.signal_tools.info"], /TETRA/);
-        assert.equal(strings["flash.preset.signal-tools-eye-candy"], "Signal Tools · Themes and Flags");
+        assert.equal(strings["flash.preset.signal-tools-eye-candy"], "Themes and Flags");
         assert.match(strings["flash.eye_candy.info"], /vvd4e.*\*.*#.*Eye Candy/);
         assert.match(strings["flash.eye_candy.archive"], /ZIP/);
         assert.match(strings["flash.eye_candy.source"], /ZIP/);
