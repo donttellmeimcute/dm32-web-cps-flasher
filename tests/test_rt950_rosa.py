@@ -7,22 +7,24 @@ import unittest
 from zipfile import ZipFile
 
 FLASHER = Path(__file__).resolve().parents[1] / "flash" / "rt950"
-RELEASE = FLASHER / "rosa" / "1.46a"
+RELEASE = FLASHER / "rosa" / "1.48d"
 
 
 class RosaRelease(unittest.TestCase):
     def test_release_pair(self):
-        self.check_release(RELEASE, "RT950-Pro-Rosa-1.46a.btf", "Fuentes-Rosa-1.46a.zip", 483,
-                           "2fe441e199d7d9cb2bd3094889d33247fc133598223d4a47e673dc20315a3843")
-        self.check_release(RELEASE / "en", "RT950-Pro-Rosa-1.46a-en.btf", "Sources-Rosa-1.46a-en.zip", 482,
-                           "eefb3cbd5d961366fcab34aaeb65a2eb25bc58707e82d1f46e91d44062f46000")
+        self.check_release(RELEASE, "RT950-Pro-Rosa-1.48d.btf", "Fuentes-Rosa-1.48d.zip", 473,
+                           "1809be9f105547d3485529034616434e2bca2c96c211f3cf96554b9ca8954af8",
+                           "ed31387b3f965610baf1536a82cf1ea764d8b7c7f7e22cd626319c40cfc90381")
+        self.check_release(RELEASE / "en", "RT950-Pro-Rosa-1.48d-en.btf", "Sources-Rosa-1.48d-en.zip", 472,
+                           "0804da4cb6357ab5f59006a000cc4ec7312853eaa12838bff65b5dd2f4376b61",
+                           "8ddeee7190ccdf31b0920e94212e882f9ca0634dfbcb646a4a01666b31e5b82f")
         html = (FLASHER / "index.html").read_text(encoding="utf-8")
-        self.assertIn('href="rosa/1.46a/Fuentes-Rosa-1.46a.zip"', html)
+        self.assertIn('href="rosa/1.48d/Fuentes-Rosa-1.48d.zip"', html)
         for field in ("ssb-file", "firmware-language", "rosa-language"):
             self.assertIn('id="' + field + '"', html)
         self.assertNotIn("rosa-rt950:", html)
 
-    def check_release(self, directory, image, source, blocks, digest):
+    def check_release(self, directory, image, source, blocks, digest, source_digest):
         data = (directory / image).read_bytes()
         self.assertEqual(len(data), blocks * 1024)
         self.assertEqual(data[992:1004], b"RT-950      ")
@@ -30,24 +32,26 @@ class RosaRelease(unittest.TestCase):
         adapter = (FLASHER / "rosa.js").read_text(encoding="utf-8")
         for field in (image, source, digest):
             self.assertIn(field, adapter)
+        self.assertEqual(sha256((directory / source).read_bytes()).hexdigest(), source_digest)
         with ZipFile(directory / source) as z:
-            self.assertIn("Rosa-1.46a/src/app/rosa_tiles.inc", z.namelist())
-            self.assertIn(b"git=rosa-1.46a", z.read("Rosa-1.46a/src/app/rt950_cps.c"))
+            self.assertIn("Rosa-1.48d/src/app/rosa_tiles.inc", z.namelist())
+            self.assertIn(b"git=rosa-1.48d", z.read("Rosa-1.48d/src/app/rt950_cps.c"))
             if directory.name == "en":
-                self.assertIn("Rosa-1.46a/include/app/rosa_language.h", z.namelist())
-                self.assertIn(b"ROSA_LANG=en", z.read("Rosa-1.46a/README.md"))
+                self.assertIn("Rosa-1.48d/include/app/rosa_language.h", z.namelist())
+                self.assertIn(b"ROSA_LANG=en", z.read("Rosa-1.48d/README.md"))
             self.assertIsNone(z.testzip())
-            self.assertIn(sha256(data).hexdigest(), z.read("Rosa-1.46a/README.md").decode())
-            for name in ("Makefile", "LICENSE", "tools/ssb_release.py", "src/app/explore.c"):
-                self.assertIn("Rosa-1.46a/" + name, z.namelist())
+            self.assertIn(sha256(data).hexdigest(), z.read("Rosa-1.48d/README.md").decode())
+            for name in ("Makefile", "LICENSE", "tools/ssb_release.py", "src/app/explore.c",
+                         "tools/test_dmr_onset.py", "src/drivers/tx_supply.inc", "src/app/rosa_channel.inc"):
+                self.assertIn("Rosa-1.48d/" + name, z.namelist())
             for name in z.namelist():
                 self.assertFalse(name.endswith(("owner_ssb.inc", ".btf", ".BTF", ".bin", ".elf")))
                 self.assertNotIn("..", Path(name).parts)
                 self.assertNotIn(".git", Path(name).parts)
 
     def test_layout_excludes_the_owner_slot(self):
-        self.check_layout(RELEASE, 498, "aa8ded50142ba6c5a456d5d332c3f1bce338ea3f63b903c3625f3f69473e9d2f")
-        self.check_layout(RELEASE / "en", 497, "e100addbde31e50252719cc5cdf3151888b98fb9d6dcbf194f641bb712c98e82")
+        self.check_layout(RELEASE, 489, "31f9c77897dee2c343e99c32e056ca4d1a7ede85bb4819b4aee298ec63a43efb")
+        self.check_layout(RELEASE / "en", 488, "b7823209caeb23fd99b8153f881091309aba03265b66ab8420c54477191491ba")
 
     def check_layout(self, directory, blocks, digest):
         data = (directory / "rosa.ssb-layout").read_bytes()

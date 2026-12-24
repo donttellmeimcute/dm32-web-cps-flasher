@@ -1,4 +1,4 @@
-import { webImage, withOwnerSSB, sourceURL, copyPatch } from "./rosa.js?v=rosa146a1";
+import { webImage, withOwnerSSB, sourceURL, copyPatch } from "./rosa.js?v=rosa148d1";
 import { render } from "./text.js";
 import { selector } from "../radtel.js";
 const BAUD_RATE = 115200;
@@ -47,11 +47,11 @@ const choice = selector("rt950", () => {
   strings = names[code] || names.en;
   document.getElementById('rosa-language-label').textContent = strings[14];
   document.getElementById('rosa-changes').textContent = {
-    es: 'Pulsa * para abrir el menú rápido. Falta confirmar la recepción TETRA TMO por antena.',
-    en: 'Press * for quick settings. TETRA TMO reception over the air is still unconfirmed.',
-    ja: '* でクイックメニューを開きます。アンテナでの TETRA TMO 受信は未確認です。',
-    ko: '* 키로 빠른 메뉴를 엽니다. 안테나를 통한 TETRA TMO 수신은 아직 확인되지 않았습니다.',
-    ru: 'Нажмите * для быстрого меню. Приём TETRA TMO через антенну пока не подтверждён.',
+    es: 'DMR conserva mejor el inicio de las palabras. Pulsa * y luego # para editar canales. Empieza en baja, se han reportado apagados en alta. Falta confirmar TETRA TMO por antena.',
+    en: 'DMR preserves more of the first syllable. Press * then # to edit channels. Start at low power. Shutdowns have been reported at high power. TETRA TMO reception over the air is still unconfirmed.',
+    ja: 'DMR の語頭の音切れを軽減しました。*、# の順に押すとチャンネルを編集できます。高出力で電源が切れた報告があるため、低出力から始めてください。アンテナでの TETRA TMO 受信は未確認です。',
+    ko: 'DMR에서 첫 음절이 잘리는 현상을 줄였습니다. * 다음에 #을 눌러 채널을 편집하세요. 고출력에서 전원이 꺼진 사례가 있으니 저출력부터 사용하세요. 안테나를 통한 TETRA TMO 수신은 아직 확인되지 않았습니다.',
+    ru: 'В DMR лучше слышно начало слов. Для редактирования канала нажмите * и затем #. Начните с малой мощности. На высокой были случаи отключения питания. Приём TETRA TMO через антенну пока не подтверждён.',
   }[code];
   ['.lead', '#language-label', '#edition-name', null, '#web-image', '#ssb-heading',
     '#ssb-help', '#ssb-label', '.source-link', '#other-label'].forEach((selector, i) => {
@@ -237,7 +237,7 @@ function syncRadioLanguage() {
 }
 
 function rosaLabel(kind) {
-  return 'Rosa 1.46a · ' + strings[kind === 'ssb' ? 13 : 12] + ' · ' + (radioLang === 'en' ? 'English' : 'Español');
+  return 'Rosa 1.48d · ' + strings[kind === 'ssb' ? 13 : 12] + ' · ' + (radioLang === 'en' ? 'English' : 'Español');
 }
 
 function showSelection(label) {
