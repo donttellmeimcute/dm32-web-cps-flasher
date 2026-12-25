@@ -1,4 +1,4 @@
-import { webImage, withOwnerSSB, sourceURL, copyPatch } from "./rosa.js?v=rosa149b3";
+import { webImage, withOwnerSSB, sourceURL, copyPatch } from "./rosa.js?v=rosa149c1";
 import { render } from "./text.js";
 import { selector } from "../radtel.js";
 const BAUD_RATE = 115200;
@@ -62,11 +62,11 @@ const choice = selector("rt950", () => {
   strings = names[code] || names.en;
   document.getElementById('rosa-language-label').textContent = strings[14];
   document.getElementById('rosa-changes').textContent = {
-    es: 'Se corrigió el micrófono interno al transmitir en FM en VHF y UHF. TETRA incluye solo señalización. Empieza en baja por los apagados reportados en alta.',
-    en: 'Restores the internal microphone for VHF and UHF FM transmission. TETRA supports signaling only. Start at low power. Shutdowns have been reported at high power.',
-    ja: 'VHF・UHFのFM送信で内蔵マイクが使えない問題を修正しました。TETRAは信号情報のみです。高出力で電源が切れる報告があるため、低出力からお試しください。',
-    ko: 'VHF 및 UHF FM 송신 시 내장 마이크 문제를 수정했습니다. TETRA는 신호 정보만 지원합니다. 고출력에서 전원이 꺼진 사례가 있으니 저출력부터 사용하세요.',
-    ru: 'Исправлена работа встроенного микрофона при передаче FM на VHF и UHF. В TETRA доступна только сигнализация. Начните с малой мощности. На высокой отмечались отключения питания.',
+    es: 'Menos cortes de voz DMR en Rosa Link, hotspot y simplex. En Bluetooth, el audio tarda un poco más en empezar. TETRA incluye solo señalización. Empieza en baja por los apagados reportados en alta.',
+    en: 'Reduces DMR speech dropouts on Rosa Link, hotspots and simplex. Bluetooth playback starts slightly later. TETRA supports signaling only. Start at low power. Shutdowns have been reported at high power.',
+    ja: 'Rosa Link、ホットスポット、シンプレックスでのDMR音声の途切れを軽減しました。Bluetoothでは再生開始が少し遅くなります。TETRAは信号情報のみです。高出力で電源が切れる報告があるため、低出力からお試しください。',
+    ko: 'Rosa Link, 핫스팟, 단신 모드에서 DMR 음성 끊김을 줄였습니다. 블루투스에서는 재생이 조금 늦게 시작됩니다. TETRA는 신호 정보만 지원합니다. 고출력에서 전원이 꺼진 사례가 있으니 저출력부터 사용하세요.',
+    ru: 'Меньше пропусков речи DMR в Rosa Link, через хотспот и в симплексе. По Bluetooth звук начинается чуть позже. В TETRA доступна только сигнализация. Начните с малой мощности. На высокой отмечались отключения питания.',
   }[code];
   ['.lead', '#language-label', '#edition-name', null, '#web-image', '#ssb-heading',
     '#ssb-help', '#ssb-label', '.source-link', '#other-label'].forEach((selector, i) => {
@@ -252,7 +252,7 @@ function syncRadioLanguage() {
 }
 
 function rosaLabel(kind) {
-  return 'Rosa 1.49b · ' + strings[kind === 'ssb' ? 13 : 12] + ' · ' + (radioLang === 'en' ? 'English' : 'Español');
+  return 'Rosa 1.49c · ' + strings[kind === 'ssb' ? 13 : 12] + ' · ' + (radioLang === 'en' ? 'English' : 'Español');
 }
 
 function showSelection(label) {
