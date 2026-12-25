@@ -5,6 +5,7 @@ from pathlib import Path
 import json
 import sys
 import tempfile
+import shutil
 import struct
 import unittest
 from zipfile import ZipFile
@@ -14,7 +15,7 @@ RELEASE = FLASHER / "rosa" / "1.49b"
 
 
 class RosaStage(unittest.TestCase):
-    def test_no_assets_until_matching_zip(self):
+    def test_web_binaries_and_source_status_are_independent(self):
         sys.path.insert(0, str(FLASHER.parents[1] / "tools"))
         try:
             from stage_rt950 import stage
@@ -29,11 +30,27 @@ class RosaStage(unittest.TestCase):
             (app / "edition.json").write_text(json.dumps(spec))
             archive = app / "rosa" / f"Fuentes-Rosa-{spec['version']}.zip"
             (app / "rosa.js").write_text("", encoding="utf8")
-            self.assertFalse(stage(site, lambda _: self.fail("download without ZIP")))
-            archive.write_bytes(b"test archive")
             with self.assertRaisesRegex(ValueError, "checksum mismatch"):
                 stage(site, lambda _: b"unexpected asset")
             self.assertFalse((app / "rosa" / spec["version"]).exists())
+            assets = {item["id"]: name.encode() for name, item in spec["assets"].items()}
+            for item in spec["assets"].values():
+                item["sha256"] = sha256(assets[item["id"]]).hexdigest()
+            (app / "edition.json").write_text(json.dumps(spec))
+            (app / "rosa.js").write_text(json.dumps(spec))
+            for body, expected in ((None, "pending"), (b"test archive", "ready")):
+                with self.subTest(expected=expected), tempfile.TemporaryDirectory() as work:
+                    copy = Path(work) / "flash/rt950"
+                    shutil.copytree(app, copy)
+                    html = copy / "index.html"
+                    html.write_text(f'data-rosa="pending" data-source="pending" {archive.name}')
+                    if body is not None:
+                        (copy / "rosa" / archive.name).write_bytes(body)
+                    self.assertTrue(stage(Path(work), assets.__getitem__))
+                    self.assertIn('data-rosa="ready"', html.read_text())
+                    self.assertIn(f'data-source="{expected}"', html.read_text())
+                    for name, item in spec["assets"].items():
+                        self.assertEqual((copy / "rosa" / spec["version"] / name).read_bytes(), assets[item["id"]])
 
     def test_release_metadata(self):
         spec = json.loads((FLASHER / "edition.json").read_text(encoding="utf8"))
@@ -46,7 +63,8 @@ class RosaStage(unittest.TestCase):
         source = RELEASE.parent / f"Fuentes-Rosa-{RELEASE.name}.zip"
         if RELEASE.exists():
             self.assertIn('data-rosa="ready"', html)
-            self.assertEqual(sha256(source.read_bytes()).hexdigest(), spec["sourceSHA256"])
+            verified = source.is_file() and sha256(source.read_bytes()).hexdigest() == spec["sourceSHA256"]
+            self.assertIn('data-source="ready"' if verified else 'data-source="pending"', html)
         else:
             self.assertIn('data-rosa="pending"', html)
             self.assertIn('id="pending-info"', html)
@@ -75,6 +93,9 @@ class RosaRelease(unittest.TestCase):
         adapter = (FLASHER / "rosa.js").read_text(encoding="utf-8")
         for field in (image, source, digest):
             self.assertIn(field, adapter)
+        if not (RELEASE.parent / source).is_file():
+            self.assertIn('data-source="pending"', (FLASHER / "index.html").read_text(encoding="utf8"))
+            return
         self.assertEqual(sha256((RELEASE.parent / source).read_bytes()).hexdigest(), source_digest)
         with ZipFile(RELEASE.parent / source) as z:
             self.assertIn("Rosa-1.49b/src/app/rosa_tiles.inc", z.namelist())

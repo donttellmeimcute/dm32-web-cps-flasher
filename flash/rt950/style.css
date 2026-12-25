@@ -160,6 +160,8 @@ dialog .actions { justify-content: flex-end; }
 
 /* One selected image at a time. Local SSB import never replaces a source link. */
 #rosa-release { margin-top: .9rem; }
+[data-source="ready"] #source-status,
+[data-source="pending"] #rosa-release .source-link,
 [data-rosa="ready"] #pending-info,
 [data-rosa="pending"] #rosa-release :is(.radio-language, #web-image, #edition-name, .ssb-option, .source-link) { display: none; }
 [data-rosa="pending"] #rosa-release .edition { border-radius: 14px; }

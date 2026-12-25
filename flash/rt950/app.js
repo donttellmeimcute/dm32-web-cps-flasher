@@ -1,4 +1,4 @@
-import { webImage, withOwnerSSB, sourceURL, copyPatch } from "./rosa.js?v=rosa149b2";
+import { webImage, withOwnerSSB, sourceURL, copyPatch } from "./rosa.js?v=rosa149b3";
 import { render } from "./text.js";
 import { selector } from "../radtel.js";
 const BAUD_RATE = 115200;
@@ -45,6 +45,13 @@ const choice = selector("rt950", () => {
   }
 }, code => {
   words = render(code);
+  document.getElementById('source-status').textContent = {
+    es: 'GPLv3 · Código fuente pendiente de publicación',
+    en: 'GPLv3 · Source archive pending',
+    ja: 'GPLv3 · ソースコードは公開準備中です',
+    ko: 'GPLv3 · 소스 코드 공개 준비 중',
+    ru: 'GPLv3 · Исходный код ожидает публикации',
+  }[code];
   document.getElementById('pending-info').textContent = {
     es: 'Descarga web pendiente. Puedes instalar un archivo .BTF local.',
     en: 'Web download pending. You can install a local .BTF file.',

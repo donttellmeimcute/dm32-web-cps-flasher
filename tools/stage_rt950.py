@@ -18,7 +18,7 @@ def download(asset_id):
     ], timeout=60)
 
 
-def stage(site, fetch=download, verify_pending=False):
+def stage(site, fetch=download):
     app = site / "flash/rt950"
     spec = json.loads((app / "edition.json").read_text(encoding="utf8"))
     version = spec["version"]
@@ -32,13 +32,9 @@ def stage(site, fetch=download, verify_pending=False):
     dest = source.parent / version
     if dest.exists():
         raise ValueError("Keep this edition out of the public git tree")
-    ready = source.is_file() and sha256(source.read_bytes()).hexdigest() == spec["sourceSHA256"]
-    if not ready:
-        if source.exists():
-            print("::warning::RT-950 source ZIP does not match this build")
-        print(f"RT-950 {version} pending {source.name}. Local file mode available.")
-        if not verify_pending:
-            return False
+    source_ready = source.is_file() and sha256(source.read_bytes()).hexdigest() == spec["sourceSHA256"]
+    if source.exists() and not source_ready:
+        print("::warning::RT-950 source ZIP does not match this build")
     adapter = (app / "rosa.js").read_text(encoding="utf8")
     assets = {}
     for name, item in spec["assets"].items():
@@ -49,9 +45,6 @@ def stage(site, fetch=download, verify_pending=False):
         if digest != item["sha256"] or digest not in adapter:
             raise ValueError(f"RT-950 checksum mismatch: {name}")
         assets[name] = data
-    if not ready:
-        print("RT-950 draft verified. No new firmware staged.")
-        return False
     html = app / "index.html"
     text = html.read_text(encoding="utf8")
     flag = 'data-rosa="pending"'
@@ -61,10 +54,13 @@ def stage(site, fetch=download, verify_pending=False):
         path = dest / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
+    if source_ready:
+        text = text.replace('data-source="pending"', 'data-source="ready"')
     html.write_text(text.replace(flag, 'data-rosa="ready"'), encoding="utf8")
+    print("Source archive verified" if source_ready else "Source archive pending")
     print(f"RT-950 {version} verified. Both languages and SSB layouts staged.")
     return True
 
 
 if __name__ == "__main__":
-    stage(Path(sys.argv[1]), verify_pending="--verify-pending" in sys.argv[2:])
+    stage(Path(sys.argv[1]))
