@@ -315,7 +315,7 @@ test("Keep unedited high-power and D-STAR echo memories when saving a different 
  assert.throws(()=>encode(m),/D-STAR/);
 });
 
-test("Rosa 1.50c keeps VFO, TMO/DMO, HF, CB and expanded UHF channel pairs",()=>{
+test("Rosa 1.50d keeps VFO, TMO/DMO, HF, CB and expanded UHF channel pairs",()=>{
  const m=populated(),fields=channelForm(m,x=>x,{features:FEATURES+",RT950_ADV_RX,RT950_ADV_TX"});
  const field = k=>fields.find(f=>f.key===k);
  for (const [i,hz] of [392400000,999000000].entries()){

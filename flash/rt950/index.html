@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffe3ee">
   <title>RT-950 Pro Firmware Flasher</title>
-  <link rel="stylesheet" href="style.css?v=rosa150c1">
+  <link rel="stylesheet" href="style.css?v=rosa150d1">
   <link rel="icon" href="../../static/img/favicon-lyra.png">
 </head>
 <body>
@@ -103,7 +103,7 @@
         <div id="rosa-release">
           <div class="edition">
             <div class="release-info">
-              <strong>Rosa 1.50c</strong>
+              <strong>Rosa 1.50d</strong>
               <span id="edition-name">Web edition · No SSB</span>
               <span id="pending-info" role="status">Web download pending. You can install a local .BTF file.</span>
             </div>
@@ -126,9 +126,18 @@
             </label>
             <small id="ssb-supported">V0.15 · V0.18 · V0.21 · V0.27</small>
           </div>
-          <p id="rosa-changes" class="muted">Tune 0.150–999 MHz in VFO and memories. Use ✱ 4 for mode and ✱ # to edit a channel. Digital modes start at 18 MHz. Web builds support TETRA signaling only. TX OFF marks an inactive target. UHF TX up to 520 MHz depends on calibration. Start at low power. Users have reported shutdowns on high.</p>
+          <div class="ssb-option" id="voice-box">
+            <h3 id="voice-title">Optional TETRA voice</h3>
+            <p id="voice-help">Use your local tetra_tables.bin from tools/tetra_tables.py. The file stays in this browser.</p>
+            <label class="ssb-input" for="voice-file">
+              <span id="voice-label">Load voice tables</span>
+              <input id="voice-file" type="file" accept=".bin" aria-describedby="voice-help">
+            </label>
+            <button id="voice-remove" type="button" class="secondary" hidden>Remove tables</button>
+          </div>
+          <p id="rosa-changes" class="muted">Tune 0.150–999 MHz in VFO and memories. Use ✱ 4 for mode and ✱ # to edit a channel. Digital modes start at 18 MHz. Rosa Link adds an RF waterfall and receive-only TETRA TMO and DMO. Analog CB uses FM. Compatible clear speech requires local codebooks. TX OFF marks an inactive target. UHF TX up to 520 MHz depends on calibration. Start at low power. Users have reported shutdowns on high.</p>
           <span class="muted" id="source-status">GPLv3 · Source archive pending</span>
-          <a class="source-link" href="rosa/Fuentes-Rosa-1.50c.zip" download="Fuentes-Rosa-1.50c.zip">Source code · GPLv3 (ZIP)</a>
+          <a class="source-link" href="rosa/Fuentes-Rosa-1.50d.zip" download="Fuentes-Rosa-1.50d.zip">Source code · GPLv3 (ZIP)</a>
         </div>
         <p id="release-note" hidden role="status"></p>
         <p id="file-details" class="muted" role="status">No firmware selected.</p>
@@ -190,5 +199,5 @@
     </form>
   </dialog>
 </main>
-<script type="module" src="app.js?v=rosa150c1"></script>
+<script type="module" src="app.js?v=rosa150d1"></script>
 </body></html>

@@ -1,4 +1,4 @@
-import { webImage, withOwnerSSB, sourceURL, copyPatch } from "./rosa.js?v=rosa150c1";
+import { webImage, withOwnerSSB, sourceURL, copyPatch, withVoice } from "./rosa.js?v=rosa150d1";
 import { render } from "./text.js";
 import { selector } from "../radtel.js";
 const BAUD_RATE = 115200;
@@ -13,6 +13,9 @@ const command = { identify: 0x0a, imageHeader: 0x02, blockCount: 0x04, block: 0x
 const elements = Object.fromEntries(['firmware-file', 'experimental-button', 'file-details', 'connect-button', 'disconnect-button', 'connection-status', 'flash-button', 'progress', 'progress-label', 'activity-log', 'clear-log-button'].map((id) => [id, document.getElementById(id)]));
 
 const normalImage = document.getElementById('web-image');
+const voiceFile = document.getElementById('voice-file');
+const voiceRemove = document.getElementById('voice-remove');
+let voice = null;
 const ownerFile = document.getElementById('ssb-file');
 const edition = document.getElementById('edition-name');
 const radioLanguage = document.getElementById('rosa-language');
@@ -61,9 +64,15 @@ const choice = selector("rt950", () => {
   }[code];
   strings = names[code] || names.en;
   document.getElementById('rosa-language-label').textContent = strings[14];
+  document.getElementById('voice-title').textContent = isES() ? 'Voz TETRA opcional' : 'Optional TETRA voice';
+  document.getElementById('voice-help').textContent = isES()
+    ? 'Usa tu archivo tetra_tables.bin generado con tools/tetra_tables.py. Se procesa solo en este navegador.'
+    : 'Use your local tetra_tables.bin from tools/tetra_tables.py. The file stays in this browser.';
+  document.getElementById('voice-label').textContent = isES() ? 'Cargar tablas de voz' : 'Load voice tables';
+  voiceRemove.textContent = isES() ? 'Quitar tablas' : 'Remove tables';
   document.getElementById('rosa-changes').textContent = {
-    es: 'VFO y memorias de 0,150 a 999 MHz. Usa ✱ 4 para el modo y ✱ # para editar el canal. Digital desde 18 MHz. TETRA solo señalización en la edición web. TX OFF indica un destino inactivo. UHF hasta 520 MHz según calibración. Empieza en baja por los apagados reportados en alta.',
-    en: 'Tune 0.150–999 MHz in VFO and memories. Use ✱ 4 for mode and ✱ # to edit a channel. Digital modes start at 18 MHz. Web builds support TETRA signaling only. TX OFF marks an inactive target. UHF TX up to 520 MHz depends on calibration. Start at low power. Users have reported shutdowns on high.',
+    es: 'VFO y memorias de 0,150 a 999 MHz. Usa ✱ 4 para el modo y ✱ # para editar el canal. Digital desde 18 MHz. Rosa Link incluye cascada RF y TETRA TMO y DMO en recepción. CB analógica en FM. La voz en claro compatible necesita tablas locales. TX OFF indica un destino inactivo. UHF hasta 520 MHz según calibración. Empieza en baja por los apagados reportados en alta.',
+    en: 'Tune 0.150–999 MHz in VFO and memories. Use ✱ 4 for mode and ✱ # to edit a channel. Digital modes start at 18 MHz. Rosa Link adds an RF waterfall and receive-only TETRA TMO and DMO. Analog CB uses FM. Compatible clear speech requires local codebooks. TX OFF marks an inactive target. UHF TX up to 520 MHz depends on calibration. Start at low power. Users have reported shutdowns on high.',
     ja: 'VFOとメモリーで0.150～999 MHzを受信。✱ 4 でモードを選択、✱ # でチャンネルを編集。デジタルは18 MHzから。ウェブ版のTETRAは信号解析のみ。TX OFFは送信不可。UHF送信は校正により最大520 MHz。高出力では電源断の報告があるため、低出力からお試しください。',
     ko: 'VFO 및 메모리에서 0.150~999 MHz 수신. ✱ 4로 모드 선택, ✱ #으로 채널 편집. 디지털은 18 MHz부터 지원합니다. 웹 버전의 TETRA는 신호 정보만 지원합니다. TX OFF는 송신 불가입니다. UHF 송신은 보정에 따라 최대 520 MHz입니다. 고출력에서 전원이 꺼진 사례가 있으니 저출력으로 시작하세요.',
     ru: 'Приём 0,150–999 МГц в VFO и памяти. ✱ 4 для выбора режима, ✱ # для настройки канала. Цифровые режимы от 18 МГц. В веб-версии TETRA доступна только сигнализация. TX OFF означает запрет передачи. Передача на UHF до 520 МГц зависит от калибровки. Начинайте с малой мощности. На высокой возможны отключения.',
@@ -252,7 +261,7 @@ function syncRadioLanguage() {
 }
 
 function rosaLabel(kind) {
-  return 'Rosa 1.50c · ' + strings[kind === 'ssb' ? 13 : 12] + ' · ' + (radioLang === 'en' ? 'English' : 'Español');
+  return 'Rosa 1.50d · ' + (voice ? (isES() ? 'Voz TETRA · ' : 'TETRA voice · ') : '') + strings[kind === 'ssb' ? 13 : 12] + ' · ' + (radioLang === 'en' ? 'English' : 'Español');
 }
 
 function showSelection(label) {
@@ -270,7 +279,16 @@ function useRosa(file) {
   elements['firmware-file'].value = '';
   const kind = file ? 'ssb' : 'web';
   const lang = radioLang;
-  return selectFirmware(rosaLabel(kind), file ? () => withOwnerSSB(file, lang) : () => webImage(lang), kind);
+  const tables = voice;
+  return selectFirmware(rosaLabel(kind), async () => {
+    const image = file ? await withOwnerSSB(file, lang) : await webImage(lang);
+    if (!tables) return image;
+    try {
+      return await withVoice(image, tables, lang, Boolean(file));
+    } finally {
+      image.fill(0);
+    }
+  }, kind);
 }
 
 function updateControls() {
@@ -278,6 +296,8 @@ function updateControls() {
   document.body.dataset.image = imageKind;
   normalImage.disabled = busy || loading || imageKind === 'web';
   ownerFile.disabled = busy || loading;
+  voiceFile.disabled = voiceRemove.disabled = busy || loading || !webReleaseReady || pin !== null;
+  voiceRemove.hidden = !voice;
   edition.textContent = strings[loading ? 10 : imageKind === 'web' ? 2 : imageKind === 'ssb' ? 3 : 11];
   radioLanguage.disabled = busy || loading || connecting || pin !== null;
   choice.input.disabled = busy || loading;
@@ -291,7 +311,8 @@ function updateControls() {
 async function selectFirmware(label, read, kind = "other") {
   if (busy || loading) return;
   // Never leave a previous image armed after a failed file change.
-  if (imageKind === 'ssb') firmware.fill(0);
+  if (imageKind === 'ssb' || imageKind === 'web') firmware.fill(0);
+  if (kind === 'other') voice = null;
   imageKind = '';
   firmware = undefined;
   document.body.removeAttribute('data-finished');
@@ -403,6 +424,18 @@ navigator.serial?.addEventListener('disconnect', (event) => { if (event.target =
 updateControls();
 
 normalImage.addEventListener('click', () => useRosa());
+function changeVoice(file) {
+  if (voiceFile.disabled) return;
+  const patch = imageKind === 'ssb' ? copyPatch(firmware, radioLang) : null;
+  voice = file;
+  useRosa(patch);
+}
+voiceFile.addEventListener('change', () => {
+  const [file] = voiceFile.files;
+  voiceFile.value = '';
+  if (file) changeVoice(file);
+});
+voiceRemove.addEventListener('click', () => changeVoice(null));
 ownerFile.addEventListener('change', () => {
   const [file] = ownerFile.files;
   ownerFile.value = '';
