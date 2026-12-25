@@ -274,3 +274,43 @@ test("Advanced TX is opt-in, pins site and identity, and is blocked before BEGIN
  }
  if(process.env.RT950_TX_OUT)writeFileSync(process.env.RT950_TX_OUT,nativeBytes(image));
 });
+
+test("Rosa 1.50b round-trips extended digital RX and keeps the original TX bands",()=>{
+ const m=populated(), fields=channelForm(m,x=>x,{features:FEATURES+",RT950_ADV_RX"});
+ const setMode=fields.find(f=>f.key==="mode").set;
+ for(const [i,hz] of [18000000,392400000,852450000,999000000].entries()){
+  const c=m.channels[i];
+  setMode(c,"rt-rx"+(11+i));
+  Object.assign(c,{rxHz:hz,txHz:hz,rt950Group:9});
+  if(i===3)Object.assign(c,{rt950Base:852462500,rt950First:1,rt950Spacing:3});
+ }
+ const d=m.channels[5];
+ Object.assign(d,{rxOnly:true,rxHz:852462500,txHz:852462500});
+ const image=encode(m), read=decode(image);
+ assert.deepEqual(read.channels.slice(0,4).map(c=>c.rxHz),[18000000,392400000,852450000,999000000]);
+ assert.equal(read.channels[3].rt950Base,852462500);
+ assert.equal(read.channels[5].rxHz,852462500);
+ assert.ok([0,1,2,3,5].every(i=>read.channels[i].rxOnly));
+ assert.deepEqual(nativeBytes(encode(read)),nativeBytes(image));
+ d.rxOnly=false;
+ assert.throws(()=>encode(m),/RX-only/);
+ d.rxOnly=true;
+ for (const hz of [17999990,999000010,852462501]){
+  d.rxHz=hz;
+  assert.throws(()=>encode(m),/digital RX/);
+ }
+});
+
+test("Keep unedited high-power and D-STAR echo memories when saving a different RX channel",()=>{
+ const native=modelToNative(populated());
+ const dmr=256+5*128, star=256+9*128;
+ native[dmr+2]=2;
+ native.set(new TextEncoder().encode("       E"),star+46);
+ const m=decode(imageFromNative(native));
+ const rx=m.channels[6];
+ Object.assign(rx,{rxOnly:true,rxHz:852450000,txHz:852450000});
+ const saved=nativeBytes(encode(m));
+ for(const off of [dmr,star])assert.deepEqual(saved.slice(off,off+96),native.slice(off,off+96));
+ m.channels[9].params.ur="OTHER";
+ assert.throws(()=>encode(m),/D-STAR/);
+});

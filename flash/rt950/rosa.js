@@ -1,26 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// RT-950 Pro 1.49c. File import follows Hertzz58's tools/encrypt_btf.py.
+// RT-950 Pro 1.50b. File import follows Hertzz58's tools/encrypt_btf.py.
 // This adapter reads only the Si4732 records in recognized owner-provided
 // updates. No OEM patch, user files, credentials or profile are distributed.
-const baseUrl = new URL('./rosa/1.49c/', import.meta.url);
+const baseUrl = new URL('./rosa/1.50b/', import.meta.url);
 const ssbDigest = '343076b9e4726056e8db469834f2610e5683095bf19b41674eb5d5bf0fa3dc9f';
 const patchLength = 15832;
 
 // Each translation links at different offsets. Keep its BTF, sources and layout together.
 const editions = {
   es: {
-    prefix: '', name: 'RT950-Pro-Rosa-1.49c.btf', source: 'Fuentes-Rosa-1.49c.zip',
-    slot: 475152, finalSize: 502784, webSize: 487424, layoutSize: 304755,
-    webDigest: 'd48e88f513c0c91ef0a3b032a25992b33f36f83a3cc5113d9a8f346ebfe57f8d',
-    layoutDigest: '5e36d9aac7088754128e95ec4f789a90248cf5eed0df8c3bd6372307c484a571',
-    finalDigest: '7727acb68a88d23bb437a03d3bb8bafcf22d5b304ce5308b0c2aa26393235603',
+    prefix: '', name: 'RT950-Pro-Rosa-1.50b.btf', source: 'Fuentes-Rosa-1.50b.zip',
+    slot: 477332, finalSize: 504832, webSize: 489472, layoutSize: 305658,
+    webDigest: '74cf1a30f8581fc4abbd5de4e5e592ef2b8d6ed84e043977eb4cc6bc873efe05',
+    layoutDigest: '17a9fb90fbd700bdf261c09612fab7a0bada97a684280e66479509dc304c2f5a',
+    finalDigest: '6c2cf992873d17243a10aa0d782b24800e8c028e94bfaa537e6322ad3e98aa08',
   },
   en: {
-    prefix: 'en/', name: 'RT950-Pro-Rosa-1.49c-en.btf', source: 'Fuentes-Rosa-1.49c.zip',
-    slot: 473992, finalSize: 501760, webSize: 485376, layoutSize: 313720,
-    webDigest: '62be5025274be5cd09aa92d49816c3c81627b4ae471430fd97a5095fe5bb4e22',
-    layoutDigest: 'a1a6d477fb80cc7c11fcab2777763c383d3dd046d4ad4a81208a3c003b368d97',
-    finalDigest: 'cde2ac1261e22980be479bb16cb4cbe36e6c479f1ef4597c987acf49f48f1c5d',
+    prefix: 'en/', name: 'RT950-Pro-Rosa-1.50b-en.btf', source: 'Fuentes-Rosa-1.50b.zip',
+    slot: 476172, finalSize: 503808, webSize: 488448, layoutSize: 314635,
+    webDigest: '91ceffff4693e3602ddce127b52037f4c486f03f4f782e39b0be5876da20a7c0',
+    layoutDigest: '096ecb3b8933067808b926761ba254d7b6652ea359f1188cfa4c827bf15844db',
+    finalDigest: '98eb1cec6fb391b25cdc0f92c69dfd3ef2252a7493418af40912b03a9b05576f',
   },
 };
 
@@ -58,7 +58,7 @@ async function asset(name, size, expected) {
     credentials: 'omit', mode: 'same-origin', redirect: 'error', cache: 'no-store',
     referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(30000)
   });
-  if (!response.ok) invalid('No se pudo descargar Rosa 1.49c.', 'Rosa 1.49c download failed.');
+  if (!response.ok) invalid('No se pudo descargar Rosa 1.50b.', 'Rosa 1.50b download failed.');
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes.length !== size || await digest(bytes) !== expected)
     invalid('La descarga no coincide con la versión verificada.', 'Release integrity check failed.');

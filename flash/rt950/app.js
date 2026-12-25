@@ -1,4 +1,4 @@
-import { webImage, withOwnerSSB, sourceURL, copyPatch } from "./rosa.js?v=rosa149c1";
+import { webImage, withOwnerSSB, sourceURL, copyPatch } from "./rosa.js?v=rosa150b1";
 import { render } from "./text.js";
 import { selector } from "../radtel.js";
 const BAUD_RATE = 115200;
@@ -62,11 +62,11 @@ const choice = selector("rt950", () => {
   strings = names[code] || names.en;
   document.getElementById('rosa-language-label').textContent = strings[14];
   document.getElementById('rosa-changes').textContent = {
-    es: 'Menos cortes de voz DMR en Rosa Link, hotspot y simplex. En Bluetooth, el audio tarda un poco más en empezar. TETRA incluye solo señalización. Empieza en baja por los apagados reportados en alta.',
-    en: 'Reduces DMR speech dropouts on Rosa Link, hotspots and simplex. Bluetooth playback starts slightly later. TETRA supports signaling only. Start at low power. Shutdowns have been reported at high power.',
-    ja: 'Rosa Link、ホットスポット、シンプレックスでのDMR音声の途切れを軽減しました。Bluetoothでは再生開始が少し遅くなります。TETRAは信号情報のみです。高出力で電源が切れる報告があるため、低出力からお試しください。',
-    ko: 'Rosa Link, 핫스팟, 단신 모드에서 DMR 음성 끊김을 줄였습니다. 블루투스에서는 재생이 조금 늦게 시작됩니다. TETRA는 신호 정보만 지원합니다. 고출력에서 전원이 꺼진 사례가 있으니 저출력부터 사용하세요.',
-    ru: 'Меньше пропусков речи DMR в Rosa Link, через хотспот и в симплексе. По Bluetooth звук начинается чуть позже. В TETRA доступна только сигнализация. Начните с малой мощности. На высокой отмечались отключения питания.',
+    es: 'RX amplia de 0,150 a 999 MHz con barrido y cascada (OK → ✱ → 0). Sintonía digital de 18 a 999 MHz, incluidos P25 y TETRA. TETRA solo admite señalización en la edición web. La sensibilidad varía por banda. Empieza en baja por los apagados reportados en alta.',
+    en: 'Wide RX from 0.150 to 999 MHz with scan and waterfall (OK → ✱ → 0). Digital tuning from 18 to 999 MHz includes P25 and TETRA. TETRA signaling only in this web edition. Sensitivity varies by band. Start at low power. Shutdowns have been reported at high power.',
+    ja: '広帯域受信は0.150～999 MHz。スキャンとウォーターフォールに対応（OK → ✱ → 0）。デジタル受信は18～999 MHz、P25とTETRAに対応。ウェブ版のTETRAは信号解析のみです。感度は帯域により異なります。高出力時に電源が切れる報告があるため、低出力でお試しください。',
+    ko: '광대역 수신 0.150~999 MHz, 스캔과 워터폴 지원(OK → ✱ → 0). P25와 TETRA를 포함한 디지털 수신은 18~999 MHz입니다. 웹 버전은 TETRA 신호 정보만 지원합니다. 감도는 대역에 따라 다릅니다. 고출력에서 전원이 꺼진 사례가 있으니 저출력으로 시작하세요.',
+    ru: 'Приём от 0,150 до 999 МГц со сканированием и водопадом (OK → ✱ → 0). Цифровые режимы от 18 до 999 МГц, включая P25 и TETRA. В веб-версии TETRA доступна только сигнализация. Чувствительность зависит от диапазона. Начните с малой мощности. На высокой возможны отключения.',
   }[code];
   ['.lead', '#language-label', '#edition-name', null, '#web-image', '#ssb-heading',
     '#ssb-help', '#ssb-label', '.source-link', '#other-label'].forEach((selector, i) => {
@@ -252,7 +252,7 @@ function syncRadioLanguage() {
 }
 
 function rosaLabel(kind) {
-  return 'Rosa 1.49c · ' + strings[kind === 'ssb' ? 13 : 12] + ' · ' + (radioLang === 'en' ? 'English' : 'Español');
+  return 'Rosa 1.50b · ' + strings[kind === 'ssb' ? 13 : 12] + ' · ' + (radioLang === 'en' ? 'English' : 'Español');
 }
 
 function showSelection(label) {

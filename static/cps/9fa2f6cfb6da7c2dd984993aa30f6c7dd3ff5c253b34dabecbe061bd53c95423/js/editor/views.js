@@ -641,7 +641,7 @@ export function channelForm(m, t, { features = null } = {}) {
 			if (!value) { r[k]=65535; return; }
 			return int(0,4095)(t)(r,k,value);
 		},v=>v===65535?"":String(v)),show:r=>monitor(r)&&r.rt950NativeMode===13},
-		{...txt("rt950Base","editor.rt950.base",int(0,480000000)(t)),show:t3},
+		{...txt("rt950Base","editor.rt950.base",int(0,999000000)(t)),show:t3},
 		{...txt("rt950First","editor.rt950.first",int(1,4094)(t)),show:fixed},
 		sel("rt950Spacing","editor.rt950.spacing",()=>[5,6.25,10,12.5,15,20,25,30].map((v,i)=>[i,v+" kHz"]),{show:fixed})
 	);

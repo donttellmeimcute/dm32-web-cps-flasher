@@ -30,6 +30,8 @@ const putText = (b, p, n, value) => { if (text(b, p, n) === value) return; b.fil
 const integer = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 const ascii = (s, n) => typeof s === "string" && s.length <= n && /^[\x20-\x7e]*$/.test(s);
 const rfBand = (hz) => hz >= 136000000 && hz <= 174000000 ? 1 : hz >= 400000000 && hz <= 480000000 ? 2 : 0;
+// Rosa 1.50b extends the discriminator only. TX still uses rfBand.
+const wideDigitalRx = hz => integer(hz,18000000,999000000) && hz%10===0;
 const analogRx = (hz) => Number.isInteger(hz) && [[136000000,174000000],[220000000,260000000],[300000000,390000000],[400000000,520000000]].some(([lo,hi])=>hz>=lo&&hz<=hi);
 const channelAddress = (i) => RT950.header + i * RT950.record;
 
@@ -165,7 +167,16 @@ const unsupportedChannel=["vox","rxList","aprs","dmrPrivacy","dmrPrivacyKey","dm
 
 // Return actionable errors before beginning any flash transaction. Never silently
 // omit a feature which the RT-950 firmware does not implement.
-export function rt950Problems(m) {
+export function rt950Problems(m, original=m.rt950?.raw) {
+	// Existing digital power / YOURCALL settings may exceed the editor's
+	// capabilities. Only allow verbatim preservation, never a new setting.
+	const unchangedNative = c => {
+		if (!original || original.length!==RT950.size) return false;
+		const i=c.number==null?m.vfo.indexOf(c):c.number-1;
+		if (!integer(i,0,(c.number==null?RT950.vfos:RT950.channels)-1)) return false;
+		const address=c.number==null?RT950.vfoOffset+i*RT950.record:channelAddress(i);
+		return JSON.stringify(c)===JSON.stringify(readChannel(original,address,c.number,m.contacts));
+	};
 	const out=[];
 	const bad=(table,item,field,detail)=>out.push({level:"error",table,item,field,code:"rt950",params:{detail}});
 	const g=m.general;
@@ -219,19 +230,23 @@ export function rt950Problems(m) {
 			if (mode===13 && (c.rt950Nac ?? 0xffff)!==0xffff && !integer(c.rt950Nac,0,4095))
 				bad("channels",c,"rt950Nac",label + " needs a valid P25 control NAC.");
 			if (mode===14 && (c.rt950Base ?? 0)!==0 &&
-				(!integer(c.rt950Base,136000000,480000000) || !rfBand(c.rt950Base) || c.rt950Base%10 ||
+				(!wideDigitalRx(c.rt950Base) || (tx && !rfBand(c.rt950Base)) ||
 				!integer(c.rt950First,1,4094) || !integer(c.rt950Spacing,0,7)))
 				bad("channels",c,"rt950Base",label + " needs a valid Tier III base, first channel and spacing.");
 			if (c.rxHz % 10) bad("channels",c,"rxHz",label + " needs a 10 Hz tuning step.");
 		}
 		if(mode==null)bad("channels",c,"mode",`${label}: this digital mode is not supported by RT-950 Pro.`);
 		if(c.number!=null&&!integer(c.number,1,RT950.channels))bad("channels",c,"number",`${label}: channel slot must be 1–990.`);
-		if(!analogRx(c.rxHz)||((mode>=4)&&!rfBand(c.rxHz)))bad("channels",c,"rxHz",`${label}: RX must be within 136–174, 220–260, 300–390 or 400–520 MHz; digital RX uses 136–174 or 400–480 MHz.`);
+		if (mode>=4 && !tx) {
+			if (!wideDigitalRx(c.rxHz)) bad("channels",c,"rxHz",label + " needs a digital RX frequency from 18 to 999 MHz in 10 Hz steps.");
+		} else if (!analogRx(c.rxHz) || (mode>=4 && !rfBand(c.rxHz))) {
+			bad("channels",c,"rxHz",label + (mode>=4 ? " requires RX-only for digital RX outside 136–174 and 400–480 MHz." : " needs RX within 136–174, 220–260, 300–390 or 400–520 MHz."));
+		}
 		if(tx&&(!rfBand(c.txHz)||rfBand(c.txHz)!==rfBand(c.rxHz)))bad("channels",c,"txHz",`${label}: TX and RX must be in the same supported VHF/UHF band.`);
 		if(tx&&mode>=1&&mode<=3)bad("channels",c,"rxOnly",`${label}: AM/SSB are receive-only.`);
 		if(tx&&mode>=4&&mode<11&&mode!==5&&mode!==6&&c.txHz!==c.rxHz)bad("channels",c,"txHz",`${label}: this digital mode currently requires simplex operation.`);
 		if(![0,1,3,6,9,10].includes(c.power))bad("channels",c,"power",`${label}: select Low, Mid or High power.`);
-		if(mode>=4&&tx&&c.power>=6)bad("channels",c,"power",`${label}: digital TX currently uses calibrated LOW power only.`);
+		if(mode>=4&&tx&&c.power>=6&&!unchangedNative(c))bad("channels",c,"power",`${label}: digital TX currently uses calibrated LOW power only.`);
 		if(![12.5,25].includes(c.bw))bad("channels",c,"bw",`${label}: bandwidth must be 12.5 or 25 kHz.`);
 		if(!integer(c.squelch??0,0,9))bad("channels",c,"squelch",`${label}: native squelch must be 0–9.`);
 		if(!integer(c.colorCode??1,0,15)||!integer(c.timeslot??1,1,2))bad("channels",c,"colorCode",`${label}: color code must be 0–15 and timeslot 1 or 2.`);
@@ -253,7 +268,7 @@ export function rt950Problems(m) {
 			if(!integer(p.rxDgid??0,0,99))bad("channels",c,"rxDgid",`${label}: RX DG-ID must be 0–99 (0 accepts all).`);
 			if(p.dest&&p.dest!=="ALL")bad("channels",c,"dest",`${label}: YSF TX currently calls ALL.`);
 		}
-		if(c.kind===9&&((p.rpt1&&p.rpt1!=="DIRECT")||(p.rpt2&&p.rpt2!=="DIRECT")||(p.ur&&p.ur!=="CQCQCQ")))
+		if(c.kind===9&&!unchangedNative(c)&&((p.rpt1&&p.rpt1!=="DIRECT")||(p.rpt2&&p.rpt2!=="DIRECT")||(p.ur&&p.ur!=="CQCQCQ")))
 			bad("channels",c,"ur",`${label}: D-STAR currently supports simplex CQCQCQ / DIRECT only.`);
 		if(c.kind===7&&!integer(p.can??0,0,15))bad("channels",c,"can",`${label}: M17 CAN must be 0–15.`);
 		if(c.kind===7&&!/^(?:ALL|@ALL|[A-Za-z0-9/.-]{1,9})$/.test(p.dest||"ALL"))bad("channels",c,"dest",`${label}: invalid M17 destination callsign.`);
@@ -314,7 +329,7 @@ function writeChannel(b,a,c,m){
 
 export function modelToNative(m, previous=null){
 	numberAll(m);
-	const issues=rt950Problems(m);if(issues.length)throw new Error(`RT-950 Pro: ${issues.map(p=>p.params.detail).slice(0,8).join(" ")}`);
+	const issues=rt950Problems(m,previous?nativeBytes(previous):m.rt950?.raw);if(issues.length)throw new Error(`RT-950 Pro: ${issues.map(p=>p.params.detail).slice(0,8).join(" ")}`);
 	const b=previous?nativeBytes(previous):m.rt950?.raw?m.rt950.raw.slice():blankNative(),g=m.general;
 	put32(b,24,g.dmrId||0);putText(b,28,10,g.radioName||"");putText(b,38,10,m.modeSettings?.[6]?.src||"");
 	putText(b,48,8,g.rt950DstarCall??g.radioName??"");putText(b,56,10,m.modeSettings?.[7]?.src||"");
