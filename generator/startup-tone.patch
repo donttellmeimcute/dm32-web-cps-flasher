@@ -1,0 +1,35 @@
+--- a/static/js/codeplug/kv.js
++++ b/static/js/codeplug/kv.js
+@@ -49,4 +49,5 @@
+ 	{ name: "sigEnd", key: 0x0008, type: "record", air: true, fmAir: true },
+ 	{ name: "sigIdle", key: 0x0009, type: "record", air: false, fmAir: false },
++	{ name: "sigStartup", key: 0x000C, type: "record", air: false, fmAir: false },
+ ];
+ const SCALAR_MAX = 8;	// a scalar's widest value
+--- a/static/js/editor/app.js
++++ b/static/js/editor/app.js
+@@ -680,5 +680,7 @@
+ 			S.model.general = { ...S.model.general, [row.name]: value };
+ 		});
++		const startup = row.name === "sigStartup";
+ 		const title = t(`editor.sig.${row.name.slice(3).toLowerCase()}`);
++		if (startup) tone.dmr = tone.fm = 2; // internal speaker only
+ 		const summary = h("span", { class: "small muted sig-summary" });
+ 		const graphic = h("div", { class: "sig-track", "aria-hidden": "true" });
+@@ -688,5 +690,5 @@
+ 		const reset = button(t("editor.sig.reset"), () => put(null), { quiet: true });
+ 		reset.disabled = current == null;
+-		const outputs = ["dmr", "fm"].map((key) => {
++		const outputs = (startup ? [] : ["dmr", "fm"]).map((key) => {
+ 			const id = `g-${row.name}-${key}`;
+ 			const air = key === "dmr" ? row.air : row.fmAir;
+@@ -717,7 +719,7 @@
+ 			const total = tone.ms.slice(0, active).reduce((sum, n) => sum + n, 0);
+ 			const valid = recordValid(row, tone) && total <= SIG_MS_MAX;
+-			apply.disabled = !valid || sameRecord(current, tone) ||
++			apply.disabled = !valid || (startup && !total) || sameRecord(current, tone) ||
+ 				(current == null && tone.dmr === 0 && tone.fm === 0 && !tone.hz.some(Boolean) && !tone.ms.some(Boolean));
+-			preview.disabled = !valid;
++			preview.disabled = !valid || (startup && !total);
+ 			steps.forEach((tr, i) => tr.classList.toggle("sig-dim", i > active));
+ 			help.classList.toggle("ed-err", !valid);

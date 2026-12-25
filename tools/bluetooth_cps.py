@@ -17,7 +17,7 @@ P25_KEY_ID_PATCH = ROOT / "generator/p25-key-id.patch"
 RT950_PATCH = ROOT / "generator/rt950-cps.patch"
 RFKV_PATCH = ROOT / "generator/rfkv.patch"
 RT10_KEY_PATCH = ROOT / "generator/rt10-keys.patch"
-OVERLAYS = ("dm36-bluetooth", "auto-digital", "serial-cable-filters", "p25-key-id-format", "rt950-native-cps-v1", "rt10-talkaround", "rfkv-channel-continuation", "flash-sums-retry", "nxdn-scrambler", "tetra-channels", "keep-radio-quick-keys")
+OVERLAYS = ("dm36-bluetooth", "auto-digital", "serial-cable-filters", "p25-key-id-format", "rt950-native-cps-v1", "rt10-talkaround", "rfkv-channel-continuation", "flash-sums-retry", "nxdn-scrambler", "tetra-channels", "keep-radio-quick-keys", "startup-tone")
 PAGES = ("codeplug/index.html", "en/codeplug/index.html")
 CATALOG = re.compile(r'(<script type="application/json" id="i18n">)(.*?)(</script>)', re.S)
 ENTRY = re.compile(r'(<script type="module" src="(?:\.\./)+)static/(?:cps/[a-f0-9]{64}/)?js/editor/app\.js(?:\?v=[^"]+)?("></script>)')
@@ -27,7 +27,9 @@ MODULE_VERSION = re.compile(r'((?:\.\.?/)[^"\'\n?]+)\?v=[a-f0-9]+')
 def strings(language):
     values = json.loads((ROOT / f"generator/i18n/{language}.json").read_text())
     values["editor.ctab.tetra"] = "TETRA"
-    overlay_labels = {"editor.ctab.tetra", "editor.connection", "editor.keys.p25_id_format", "editor.keys.id_hex", "editor.keys.id_decimal"}
+    values["editor.sig.startup"] = "Power on" if language == "en" else "Tono de encendido"
+    values["editor.mode_name.DSTAR"] = "D-STAR"
+    overlay_labels = {"editor.sig.startup", "editor.mode_name.DSTAR", "editor.ctab.tetra", "editor.connection", "editor.keys.p25_id_format", "editor.keys.id_hex", "editor.keys.id_decimal"}
     return {key: value for key, value in values.items() if key in overlay_labels or
             key.startswith(("editor.connection.", "editor.bluetooth.", "editor.rt950.", "editor.rt10.", "editor.problem.rt950", "editor.radio_err.no_bluetooth",
                             "editor.radio_err.no_answer_bluetooth", "editor.radio_err.bluetooth_radio"))}
@@ -143,6 +145,10 @@ def apply(stage):
     if "RT950_ADV_TX" not in (stage / "static/js/codeplug/transport.js").read_text():
         subprocess.run(["git","-c","core.autocrlf=false","apply","-C1","-"],
                        input=(ROOT / "generator/advanced950.patch").read_bytes(), cwd=stage,
+                       env=dict(os.environ, GIT_CEILING_DIRECTORIES=str(stage.parent)), check=True)
+    if "sigStartup" not in (stage / "static/js/codeplug/kv.js").read_text():
+        subprocess.run(["git", "-c", "core.autocrlf=false", "apply", "-C1", "-"],
+                       input=(ROOT / "generator/startup-tone.patch").read_bytes(), cwd=stage,
                        env=dict(os.environ, GIT_CEILING_DIRECTORIES=str(stage.parent)), check=True)
     for module in (stage / "static/js").rglob("*.js"):
         module.write_bytes(module.read_bytes().replace(b"\r\n", b"\n"))

@@ -617,7 +617,9 @@ function signalingTones(general) {
 		const put = (value) => change(t("editor.undo.edit"), () => {
 			S.model.general = { ...S.model.general, [row.name]: value };
 		});
+		const startup = row.name === "sigStartup";
 		const title = t(`editor.sig.${row.name.slice(3).toLowerCase()}`);
+		if (startup) tone.dmr = tone.fm = 2; // internal speaker only
 		const summary = h("span", { class: "small muted sig-summary" });
 		const graphic = h("div", { class: "sig-track", "aria-hidden": "true" });
 		const help = h("p", { class: "small", "aria-live": "polite" });
@@ -625,7 +627,7 @@ function signalingTones(general) {
 		const preview = button(t("editor.sig.play"), () => playSignalingTone(tone, row), { quiet: true });
 		const reset = button(t("editor.sig.reset"), () => put(null), { quiet: true });
 		reset.disabled = current == null;
-		const outputs = ["dmr", "fm"].map((key) => {
+		const outputs = (startup ? [] : ["dmr", "fm"]).map((key) => {
 			const id = `g-${row.name}-${key}`;
 			const air = key === "dmr" ? row.air : row.fmAir;
 			const field = h("select", { id }, ...Array.from({ length: air ? 5 : 3 }, (_, value) =>
@@ -654,9 +656,9 @@ function signalingTones(general) {
 			const active = end < 0 ? SIG_STEPS : end;
 			const total = tone.ms.slice(0, active).reduce((sum, n) => sum + n, 0);
 			const valid = recordValid(row, tone) && total <= SIG_MS_MAX;
-			apply.disabled = !valid || sameRecord(current, tone) ||
+			apply.disabled = !valid || (startup && !total) || sameRecord(current, tone) ||
 				(current == null && tone.dmr === 0 && tone.fm === 0 && !tone.hz.some(Boolean) && !tone.ms.some(Boolean));
-			preview.disabled = !valid;
+			preview.disabled = !valid || (startup && !total);
 			steps.forEach((tr, i) => tr.classList.toggle("sig-dim", i > active));
 			help.classList.toggle("ed-err", !valid);
 			help.textContent = !valid ? t("editor.problem.sig_range") :

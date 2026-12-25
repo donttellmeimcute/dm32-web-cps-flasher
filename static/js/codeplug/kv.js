@@ -47,6 +47,7 @@ export const RECORD_KEYS = [
 	{ name: "sigBegin", key: 0x0007, type: "record", air: true, fmAir: true },
 	{ name: "sigEnd", key: 0x0008, type: "record", air: true, fmAir: true },
 	{ name: "sigIdle", key: 0x0009, type: "record", air: false, fmAir: false },
+	{ name: "sigStartup", key: 0x000C, type: "record", air: false, fmAir: false },
 ];
 const SCALAR_MAX = 8;	// a scalar's widest value
 
