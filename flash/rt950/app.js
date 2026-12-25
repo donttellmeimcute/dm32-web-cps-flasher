@@ -1,4 +1,4 @@
-import { webImage, withOwnerSSB, sourceURL, copyPatch } from "./rosa.js?v=rosa148d1";
+import { webImage, withOwnerSSB, sourceURL, copyPatch } from "./rosa.js?v=rosa149b2";
 import { render } from "./text.js";
 import { selector } from "../radtel.js";
 const BAUD_RATE = 115200;
@@ -17,6 +17,7 @@ const ownerFile = document.getElementById('ssb-file');
 const edition = document.getElementById('edition-name');
 const radioLanguage = document.getElementById('rosa-language');
 const sourceLink = document.querySelector('.source-link');
+const webReleaseReady = document.documentElement.dataset.rosa === 'ready';
 let imageKind = '';
 const names = {
   es: ['Instala Rosa con Chrome o Edge, sin cuenta.', 'Idioma de la página', 'Edición web · Sin SSB', 'SSB verificado · USB, LSB y CW', 'Usar Rosa sin SSB', 'Parche SSB opcional', 'Elige el .BTF original de tu RT-950 Pro para habilitar USB, LSB y CW. El archivo se procesa en tu navegador y no se sube.', 'Elegir firmware original', 'Código fuente · GPLv3 (ZIP)', 'Otras opciones de instalación', 'Preparando imagen…', 'No seleccionada', 'Sin SSB', 'Con SSB', 'Idioma de la radio'],
@@ -44,14 +45,21 @@ const choice = selector("rt950", () => {
   }
 }, code => {
   words = render(code);
+  document.getElementById('pending-info').textContent = {
+    es: 'Descarga web pendiente. Puedes instalar un archivo .BTF local.',
+    en: 'Web download pending. You can install a local .BTF file.',
+    ja: 'ウェブ版は準備中です。ローカルの .BTF ファイルを使用できます。',
+    ko: '웹 다운로드를 준비 중입니다. 로컬 .BTF 파일로 설치할 수 있습니다.',
+    ru: 'Загрузка с сайта готовится. Можно установить локальный файл .BTF.',
+  }[code];
   strings = names[code] || names.en;
   document.getElementById('rosa-language-label').textContent = strings[14];
   document.getElementById('rosa-changes').textContent = {
-    es: 'DMR conserva mejor el inicio de las palabras. Pulsa * y luego # para editar canales. Empieza en baja, se han reportado apagados en alta. Falta confirmar TETRA TMO por antena.',
-    en: 'DMR preserves more of the first syllable. Press * then # to edit channels. Start at low power. Shutdowns have been reported at high power. TETRA TMO reception over the air is still unconfirmed.',
-    ja: 'DMR の語頭の音切れを軽減しました。*、# の順に押すとチャンネルを編集できます。高出力で電源が切れた報告があるため、低出力から始めてください。アンテナでの TETRA TMO 受信は未確認です。',
-    ko: 'DMR에서 첫 음절이 잘리는 현상을 줄였습니다. * 다음에 #을 눌러 채널을 편집하세요. 고출력에서 전원이 꺼진 사례가 있으니 저출력부터 사용하세요. 안테나를 통한 TETRA TMO 수신은 아직 확인되지 않았습니다.',
-    ru: 'В DMR лучше слышно начало слов. Для редактирования канала нажмите * и затем #. Начните с малой мощности. На высокой были случаи отключения питания. Приём TETRA TMO через антенну пока не подтверждён.',
+    es: 'Se corrigió el micrófono interno al transmitir en FM en VHF y UHF. TETRA incluye solo señalización. Empieza en baja por los apagados reportados en alta.',
+    en: 'Restores the internal microphone for VHF and UHF FM transmission. TETRA supports signaling only. Start at low power. Shutdowns have been reported at high power.',
+    ja: 'VHF・UHFのFM送信で内蔵マイクが使えない問題を修正しました。TETRAは信号情報のみです。高出力で電源が切れる報告があるため、低出力からお試しください。',
+    ko: 'VHF 및 UHF FM 송신 시 내장 마이크 문제를 수정했습니다. TETRA는 신호 정보만 지원합니다. 고출력에서 전원이 꺼진 사례가 있으니 저출력부터 사용하세요.',
+    ru: 'Исправлена работа встроенного микрофона при передаче FM на VHF и UHF. В TETRA доступна только сигнализация. Начните с малой мощности. На высокой отмечались отключения питания.',
   }[code];
   ['.lead', '#language-label', '#edition-name', null, '#web-image', '#ssb-heading',
     '#ssb-help', '#ssb-label', '.source-link', '#other-label'].forEach((selector, i) => {
@@ -237,7 +245,7 @@ function syncRadioLanguage() {
 }
 
 function rosaLabel(kind) {
-  return 'Rosa 1.48d · ' + strings[kind === 'ssb' ? 13 : 12] + ' · ' + (radioLang === 'en' ? 'English' : 'Español');
+  return 'Rosa 1.49b · ' + strings[kind === 'ssb' ? 13 : 12] + ' · ' + (radioLang === 'en' ? 'English' : 'Español');
 }
 
 function showSelection(label) {
@@ -251,7 +259,7 @@ function showSelection(label) {
 }
 
 function useRosa(file) {
-  if (busy || loading || pin !== null) return;
+  if (!webReleaseReady || busy || loading || pin !== null) return;
   elements['firmware-file'].value = '';
   const kind = file ? 'ssb' : 'web';
   const lang = radioLang;
@@ -403,7 +411,9 @@ radioLanguage.addEventListener('change', () => {
   syncRadioLanguage();
   useRosa(patch);
 });
-if (pin === null) {
+if (pin === null && webReleaseReady) {
   syncRadioLanguage();
   useRosa();
+} else if (pin === null) {
+  document.getElementById('other-images').open = true;
 }

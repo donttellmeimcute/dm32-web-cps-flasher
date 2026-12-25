@@ -90,13 +90,27 @@ jobs:
           test -s "$RUNNER_TEMP/site/satellite/index.html"
           test -s "$RUNNER_TEMP/site/en/satellite/index.html"
           test -s "$RUNNER_TEMP/site/static/js/tletool.js"
-          python3 "$RUNNER_TEMP/site/tools/make_pwa.py" --worker-only
           if curl -fsSL --max-time 30 https://www.amsat.org/tle/daily-bulletin.txt -o "$RUNNER_TEMP/amsat-tle.txt" && grep -q "^1 " "$RUNNER_TEMP/amsat-tle.txt" && grep -q "^2 " "$RUNNER_TEMP/amsat-tle.txt"; then
             cp "$RUNNER_TEMP/amsat-tle.txt" "$RUNNER_TEMP/site/data/amsat-tle.txt"
           fi
           echo "languages=$(sha256sum data/firmware-languages.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "english=$(sha256sum firmware/languages/dm32/full/en/dm32-full-en.bin | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "deploy=true" >> "$GITHUB_OUTPUT"
+      - name: Prepare RT-950 Pro web firmware
+        if: steps.site.outputs.deploy == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          site="$RUNNER_TEMP/site"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            python3 tools/stage_rt950.py "$site" --verify-pending
+          else
+            python3 tools/stage_rt950.py "$site"
+          fi
+          unset GH_TOKEN
+          python3 -B -m unittest discover -s "$site/tests" -p test_rt950_rosa.py
+          python3 "$site/tools/make_pwa.py" --worker-only
       - uses: actions/upload-pages-artifact@v3
         if: steps.site.outputs.deploy == 'true'
         with:

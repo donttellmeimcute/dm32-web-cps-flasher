@@ -160,6 +160,10 @@ dialog .actions { justify-content: flex-end; }
 
 /* One selected image at a time. Local SSB import never replaces a source link. */
 #rosa-release { margin-top: .9rem; }
+[data-rosa="ready"] #pending-info,
+[data-rosa="pending"] #rosa-release :is(.radio-language, #web-image, #edition-name, .ssb-option, .source-link) { display: none; }
+[data-rosa="pending"] #rosa-release .edition { border-radius: 14px; }
+#pending-info { display: block; color: #71344f; line-height: 1.5; font-size: .88rem; }
 .edition, .ssb-option { padding: .85rem 1rem; border: 1px solid #edc7d7; }
 .edition { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; justify-content: space-between;
   border-radius: 14px 14px 0 0; background: #ffedf4; }

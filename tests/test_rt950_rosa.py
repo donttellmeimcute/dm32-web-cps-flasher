@@ -2,24 +2,67 @@
 """Release checks that need neither factory firmware nor a serial port."""
 from hashlib import sha256
 from pathlib import Path
+import json
+import sys
+import tempfile
 import struct
 import unittest
 from zipfile import ZipFile
 
 FLASHER = Path(__file__).resolve().parents[1] / "flash" / "rt950"
-RELEASE = FLASHER / "rosa" / "1.48d"
+RELEASE = FLASHER / "rosa" / "1.49b"
 
 
+class RosaStage(unittest.TestCase):
+    def test_no_assets_until_matching_zip(self):
+        sys.path.insert(0, str(FLASHER.parents[1] / "tools"))
+        try:
+            from stage_rt950 import stage
+        finally:
+            sys.path.pop(0)
+        with tempfile.TemporaryDirectory() as tmp:
+            site = Path(tmp)
+            app = site / "flash/rt950"
+            (app / "rosa").mkdir(parents=True)
+            spec = json.loads((FLASHER / "edition.json").read_text(encoding="utf8"))
+            spec["sourceSHA256"] = sha256(b"test archive").hexdigest()
+            (app / "edition.json").write_text(json.dumps(spec))
+            archive = app / "rosa" / f"Fuentes-Rosa-{spec['version']}.zip"
+            (app / "rosa.js").write_text("", encoding="utf8")
+            self.assertFalse(stage(site, lambda _: self.fail("download without ZIP")))
+            archive.write_bytes(b"test archive")
+            with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+                stage(site, lambda _: b"unexpected asset")
+            self.assertFalse((app / "rosa" / spec["version"]).exists())
+
+    def test_release_metadata(self):
+        spec = json.loads((FLASHER / "edition.json").read_text(encoding="utf8"))
+        self.assertEqual(spec["version"], RELEASE.name)
+        js = (FLASHER / "rosa.js").read_text(encoding="utf8")
+        html = (FLASHER / "index.html").read_text(encoding="utf8")
+        self.assertEqual(len(spec["assets"]), 4)
+        for entry in spec["assets"].values():
+            self.assertIn(entry["sha256"], js)
+        source = RELEASE.parent / f"Fuentes-Rosa-{RELEASE.name}.zip"
+        if RELEASE.exists():
+            self.assertIn('data-rosa="ready"', html)
+            self.assertEqual(sha256(source.read_bytes()).hexdigest(), spec["sourceSHA256"])
+        else:
+            self.assertIn('data-rosa="pending"', html)
+            self.assertIn('id="pending-info"', html)
+
+
+@unittest.skipUnless(RELEASE.exists(), "Binary checks run in the staged Pages artifact")
 class RosaRelease(unittest.TestCase):
     def test_release_pair(self):
-        self.check_release(RELEASE, "RT950-Pro-Rosa-1.48d.btf", "Fuentes-Rosa-1.48d.zip", 473,
-                           "1809be9f105547d3485529034616434e2bca2c96c211f3cf96554b9ca8954af8",
-                           "ed31387b3f965610baf1536a82cf1ea764d8b7c7f7e22cd626319c40cfc90381")
-        self.check_release(RELEASE / "en", "RT950-Pro-Rosa-1.48d-en.btf", "Sources-Rosa-1.48d-en.zip", 472,
-                           "0804da4cb6357ab5f59006a000cc4ec7312853eaa12838bff65b5dd2f4376b61",
-                           "8ddeee7190ccdf31b0920e94212e882f9ca0634dfbcb646a4a01666b31e5b82f")
+        self.check_release(RELEASE, "RT950-Pro-Rosa-1.49b.btf", "Fuentes-Rosa-1.49b.zip", 474,
+                           "8fb807a0d84864f7a23540e91f7975c03c0c0f85cd167131ca626b2aac39fbfd",
+                           "7c4fefc318a46815d15cb04dd60a8783a1f620ff40b70c9c56c1d236ea42f878")
+        self.check_release(RELEASE / "en", "RT950-Pro-Rosa-1.49b-en.btf", "Fuentes-Rosa-1.49b.zip", 473,
+                           "ed7a80ca7c73ae7740b8d00fc595c9ecb8ee73a2fb7b67a052d739552f4b6fdd",
+                           "7c4fefc318a46815d15cb04dd60a8783a1f620ff40b70c9c56c1d236ea42f878")
         html = (FLASHER / "index.html").read_text(encoding="utf-8")
-        self.assertIn('href="rosa/1.48d/Fuentes-Rosa-1.48d.zip"', html)
+        self.assertIn('href="rosa/Fuentes-Rosa-1.49b.zip"', html)
         for field in ("ssb-file", "firmware-language", "rosa-language"):
             self.assertIn('id="' + field + '"', html)
         self.assertNotIn("rosa-rt950:", html)
@@ -32,26 +75,27 @@ class RosaRelease(unittest.TestCase):
         adapter = (FLASHER / "rosa.js").read_text(encoding="utf-8")
         for field in (image, source, digest):
             self.assertIn(field, adapter)
-        self.assertEqual(sha256((directory / source).read_bytes()).hexdigest(), source_digest)
-        with ZipFile(directory / source) as z:
-            self.assertIn("Rosa-1.48d/src/app/rosa_tiles.inc", z.namelist())
-            self.assertIn(b"git=rosa-1.48d", z.read("Rosa-1.48d/src/app/rt950_cps.c"))
+        self.assertEqual(sha256((RELEASE.parent / source).read_bytes()).hexdigest(), source_digest)
+        with ZipFile(RELEASE.parent / source) as z:
+            self.assertIn("Rosa-1.49b/src/app/rosa_tiles.inc", z.namelist())
+            self.assertIn(b"git=rosa-1.49b", z.read("Rosa-1.49b/src/app/rt950_cps.c"))
             if directory.name == "en":
-                self.assertIn("Rosa-1.48d/include/app/rosa_language.h", z.namelist())
-                self.assertIn(b"ROSA_LANG=en", z.read("Rosa-1.48d/README.md"))
+                self.assertIn("Rosa-1.49b/include/app/rosa_language.h", z.namelist())
+                self.assertIn(b"ROSA_LANG=en", z.read("Rosa-1.49b/README.md"))
             self.assertIsNone(z.testzip())
-            self.assertIn(sha256(data).hexdigest(), z.read("Rosa-1.48d/README.md").decode())
+            self.assertIn(sha256(data).hexdigest(), z.read("Rosa-1.49b/README.md").decode())
             for name in ("Makefile", "LICENSE", "tools/ssb_release.py", "src/app/explore.c",
-                         "tools/test_dmr_onset.py", "src/drivers/tx_supply.inc", "src/app/rosa_channel.inc"):
-                self.assertIn("Rosa-1.48d/" + name, z.namelist())
+                         "tools/test_dmr_onset.py", "src/drivers/tx_supply.inc", "src/app/rosa_channel.inc",
+                         "tools/test_fm_mic.py", "third_party/dm32-tetra/THIRD_PARTY"):
+                self.assertIn("Rosa-1.49b/" + name, z.namelist())
             for name in z.namelist():
                 self.assertFalse(name.endswith(("owner_ssb.inc", ".btf", ".BTF", ".bin", ".elf")))
                 self.assertNotIn("..", Path(name).parts)
                 self.assertNotIn(".git", Path(name).parts)
 
     def test_layout_excludes_the_owner_slot(self):
-        self.check_layout(RELEASE, 489, "31f9c77897dee2c343e99c32e056ca4d1a7ede85bb4819b4aee298ec63a43efb")
-        self.check_layout(RELEASE / "en", 488, "b7823209caeb23fd99b8153f881091309aba03265b66ab8420c54477191491ba")
+        self.check_layout(RELEASE, 490, "3278beda5786dd1a5478fc9db64415fcb42ef5c7d7456fe295e276277a215597")
+        self.check_layout(RELEASE / "en", 488, "cebbe458171455667447127a97ec184534fabe072e2853947cab07f57812752a")
 
     def check_layout(self, directory, blocks, digest):
         data = (directory / "rosa.ssb-layout").read_bytes()

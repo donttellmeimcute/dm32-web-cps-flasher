@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-rosa="pending">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffe3ee">
   <title>RT-950 Pro Firmware Flasher</title>
-  <link rel="stylesheet" href="style.css?v=rosa148d1">
+  <link rel="stylesheet" href="style.css?v=rosa149b2">
   <link rel="icon" href="../../static/img/favicon-lyra.png">
 </head>
 <body>
@@ -103,8 +103,9 @@
         <div id="rosa-release">
           <div class="edition">
             <div class="release-info">
-              <strong>Rosa 1.48d</strong>
+              <strong>Rosa 1.49b</strong>
               <span id="edition-name">Web edition · No SSB</span>
+              <span id="pending-info" role="status">Web download pending. You can install a local .BTF file.</span>
             </div>
             <div class="radio-language">
               <label for="rosa-language" id="rosa-language-label">Radio language</label>
@@ -125,8 +126,8 @@
             </label>
             <small id="ssb-supported">V0.15 · V0.18 · V0.21 · V0.27</small>
           </div>
-          <p id="rosa-changes" class="muted">DMR preserves more of the first syllable. Press * then # to edit channels. Start at low power. Shutdowns have been reported at high power. TETRA TMO reception over the air is still unconfirmed.</p>
-          <a class="source-link" href="rosa/1.48d/Fuentes-Rosa-1.48d.zip" download="Fuentes-Rosa-1.48d.zip">Source code · GPLv3 (ZIP)</a>
+          <p id="rosa-changes" class="muted">Restores the internal microphone for VHF and UHF FM transmission. TETRA supports signaling only. Start at low power. Shutdowns have been reported at high power.</p>
+          <a class="source-link" href="rosa/Fuentes-Rosa-1.49b.zip" download="Fuentes-Rosa-1.49b.zip">Source code · GPLv3 (ZIP)</a>
         </div>
         <p id="release-note" hidden role="status"></p>
         <p id="file-details" class="muted" role="status">No firmware selected.</p>
@@ -188,5 +189,5 @@
     </form>
   </dialog>
 </main>
-<script type="module" src="app.js?v=rosa148d1"></script>
+<script type="module" src="app.js?v=rosa149b2"></script>
 </body></html>

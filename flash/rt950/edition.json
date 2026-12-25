@@ -1,0 +1,22 @@
+{
+  "version": "1.49b",
+  "sourceSHA256": "7c4fefc318a46815d15cb04dd60a8783a1f620ff40b70c9c56c1d236ea42f878",
+  "assets": {
+    "RT950-Pro-Rosa-1.49b.btf": {
+      "id": 937506624,
+      "sha256": "8fb807a0d84864f7a23540e91f7975c03c0c0f85cd167131ca626b2aac39fbfd"
+    },
+    "rosa.ssb-layout": {
+      "id": 937506636,
+      "sha256": "3278beda5786dd1a5478fc9db64415fcb42ef5c7d7456fe295e276277a215597"
+    },
+    "en/RT950-Pro-Rosa-1.49b-en.btf": {
+      "id": 937506630,
+      "sha256": "ed7a80ca7c73ae7740b8d00fc595c9ecb8ee73a2fb7b67a052d739552f4b6fdd"
+    },
+    "en/rosa.ssb-layout": {
+      "id": 937506626,
+      "sha256": "cebbe458171455667447127a97ec184534fabe072e2853947cab07f57812752a"
+    }
+  }
+}
