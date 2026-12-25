@@ -628,22 +628,38 @@ export function channelForm(m, t, { features = null } = {}) {
 	const nx = r => monitor(r) && r.rt950NativeMode <= 12;
 	const t3 = r => monitor(r) && r.rt950NativeMode === 14;
 	const p25 = r => monitor(r) && r.rt950NativeMode === 13;
-	const fixed = r => t3(r) && r.rt950Base > 0;
+	const fixed = (r, value) => t3(r) && (value ? Number(value("rt950Base")) : r.rt950Base) > 0;
+	// The dialog parses every text input on Save. Ignore inactive fields, including
+	// stale values left behind after switching modes. Base is parsed before First.
+	const nativeInt = (key, label, show, min, max, { blank, format, help } = {}) => {
+		const parse = int(min, max)(t);
+		return { ...txt(key, label, (r, k, v) => {
+			if (!show(r)) return;
+			if (blank !== undefined && !String(v ?? "").trim()) {
+				r[k] = blank;
+				return;
+			}
+			return parse(r, k, v);
+		}, format), show, help };
+	};
 	native.push(
-		{...txt("rt950Wacn","editor.rt950.wacn",int(0,0xfffff)(t)),show:p25,help:t("editor.rt950.access")},
-		{...txt("rt950Sysid","editor.rt950.sysid",int(0,4095)(t)),show:p25},
-		{...txt("rt950TxNac","editor.rt950.txnac",int(0,4095)(t)),show:p25},
-		{...txt("rt950Syscode","editor.rt950.syscode",int(0,65535)(t)),show:t3,help:t("editor.rt950.access")},
-		{...txt("rt950Group","editor.rt950.group",int(0,0xffffff)(t)),show:r=>monitor(r)&&r.rt950NativeMode<=14},
-		{...txt("rt950Ran","editor.rt950.ran",int(0,63)(t)),show:nx},
-		{...txt("rt950Nac","editor.rt950.nac",(r,k,v) => {
-			const value = String(v).trim();
-			if (!value) { r[k]=65535; return; }
-			return int(0,4095)(t)(r,k,value);
-		},v=>v===65535?"":String(v)),show:r=>monitor(r)&&r.rt950NativeMode===13},
-		{...txt("rt950Base","editor.rt950.base",int(0,999000000)(t)),show:t3},
-		{...txt("rt950First","editor.rt950.first",int(1,4094)(t)),show:fixed},
-		sel("rt950Spacing","editor.rt950.spacing",()=>[5,6.25,10,12.5,15,20,25,30].map((v,i)=>[i,v+" kHz"]),{show:fixed})
+		nativeInt("rt950Wacn", "editor.rt950.wacn", p25, 0, 0xfffff, { help: t("editor.rt950.access") }),
+		nativeInt("rt950Sysid", "editor.rt950.sysid", p25, 0, 4095),
+		nativeInt("rt950TxNac", "editor.rt950.txnac", p25, 0, 4095),
+		nativeInt("rt950Syscode", "editor.rt950.syscode", t3, 0, 65535, { help: t("editor.rt950.access") }),
+		nativeInt("rt950Group", "editor.rt950.group", r => monitor(r) && r.rt950NativeMode <= 14, 0, 0xffffff),
+		nativeInt("rt950Ran", "editor.rt950.ran", nx, 0, 63),
+		nativeInt("rt950Nac", "editor.rt950.nac", p25, 0, 4095, {
+			blank: 65535, format: v => v === 65535 ? "" : String(v),
+		}),
+		nativeInt("rt950Base", "editor.rt950.base", t3, 0, 999000000),
+		nativeInt("rt950First", "editor.rt950.first", fixed, 1, 4094, {
+			blank: 1, format: v => v ? String(v) : "", help: t("editor.rt950.first_help"),
+		}),
+		sel("rt950Spacing", "editor.rt950.spacing", () => [5,6.25,10,12.5,15,20,25,30].map((v,i) => [i,v+" kHz"]), {
+			show: fixed, get: r => r.rt950Spacing ?? 3,
+			set: (r, v) => { if (fixed(r)) r.rt950Spacing = v; },
+		})
 	);
 	return native;
 }

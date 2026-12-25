@@ -161,6 +161,68 @@ test("RT950 channel UI exposes supported controls and leaves normal-radio choice
  assert.ok(!bulkColumns("channels",m,x=>x,{rows:[m.channels[5]]}).some(c=>c.key.startsWith("bulk")));
 });
 
+test("RT950 ignores hidden mode fields when saving channels and VFOs",()=>{
+ const m=populated(),fields=channelForm(m,x=>x,{features:FEATURES+",RT950_ADV_RX,RT950_ADV_TX"});
+ const field=key=>fields.find(f=>f.key===key);
+ const mode=field("mode"),first=field("rt950First"),spacing=field("rt950Spacing");
+ const hidden=fields.filter(f=>f.key?.startsWith("rt950")&&f.type==="text"&&f.key!=="rt950SourceCall");
+ for(const c of [m.channels[5],m.channels[0],m.vfo[0],m.channels[9]]){
+  const before={...c};
+  for(const f of hidden){
+   assert.equal(f.show(c),false,f.key);
+   for(const raw of ["","0","bad"])assert.equal(f.parse(c,f.key,raw),undefined,f.key);
+  }
+  spacing.set(c,0);
+  assert.deepEqual(c,before);
+ }
+ const c=m.channels[0];
+ for(const choice of ["rt-rx11","rt-rx12","rt-rx13","rt-rx14","rt-rx15","rt-rx16","dmr"]){
+  mode.set(c,choice);
+  c.rt950First=0;
+  assert.equal(first.show(c),false);
+  assert.equal(first.parse(c,first.key,""),undefined);
+  assert.equal(first.parse(c,first.key,"9999"),undefined);
+  assert.equal(c.rt950First,0);
+ }
+ assert.doesNotThrow(()=>encode(m));
+});
+
+test("RT950 fixed Tier III plan follows the edited base and defaults the optional first channel to 1",()=>{
+ const m=populated(),c=m.channels[0],fields=channelForm(m,x=>x);
+ const field=key=>fields.find(f=>f.key===key);
+ const first=field("rt950First"),spacing=field("rt950Spacing"),base=field("rt950Base");
+ field("mode").set(c,"rt-rx14");
+ assert.equal(first.show(c),false);
+ assert.equal(first.show(c,()=>"438000000"),true);
+ assert.equal(spacing.show(c,()=>"438000000"),true);
+ assert.equal(base.parse(c,base.key,"438000000"),undefined);
+ assert.equal(first.show(c,()=>""),false);
+ for(const raw of ["0","4095","1.5","bad"])assert.equal(first.parse(c,first.key,raw),"editor.err.range");
+ for(const raw of ["1","4094","73","  ",""]){
+  assert.equal(first.parse(c,first.key,raw),undefined);
+  spacing.set(c,4);
+  const saved=decode(encode(m)).channels[0];
+  assert.equal(saved.rt950First,Number(raw.trim()||"1"));
+  assert.equal(saved.rt950Spacing,4);
+ }
+ assert.equal(base.parse(c,base.key,""),undefined);
+ assert.equal(first.parse(c,first.key,"4095"),undefined);
+ spacing.set(c,0);
+ assert.equal(c.rt950First,1);
+ assert.equal(c.rt950Spacing,4);
+});
+
+test("RT950 form labels and help are translated in both editor pages",()=>{
+ for(const path of ["../codeplug/index.html","../en/codeplug/index.html"]){
+  const html=readFileSync(new URL(path,import.meta.url),"utf8");
+  const strings=JSON.parse(html.match(/id="i18n">(.+?)<\/script>/s)[1]);
+  const t=key=>strings[key]??key;
+  for(const f of channelForm(populated(),t)){
+   for(const label of [f.label,f.help])if(typeof label==="string")assert.doesNotMatch(label,/^editor\.rt950\./,path);
+  }
+ }
+});
+
 test("framed main CPS identifies, reads, writes, and verifies native RT950 without generic flash commands",async(t)=>{
  const radio=new NativeRadio(),transport=new CpsSerial(radio.stream(),{cable:true});t.after(()=>transport.close());
  const found=await transport.identify([]);assert.equal(found.radio.id,"rt950");
