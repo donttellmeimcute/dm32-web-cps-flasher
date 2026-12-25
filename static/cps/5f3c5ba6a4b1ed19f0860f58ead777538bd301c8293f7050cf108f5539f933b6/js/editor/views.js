@@ -72,7 +72,7 @@ const kindText = (id, t) => {
 	const key = `editor.mode_name.${kindRow(id)?.token}`, s = kindRow(id) ? t(key) : key;
 	return s === key ? kindName(id) : s;
 };
-const monitors = {11:"NXDN48",12:"NXDN96",13:"P25T P1/P2",14:"DMR Tier III"};
+const monitors = {11:"NXDN48",12:"NXDN96",13:"P25T P1/P2",14:"DMR Tier III",15:"TETRA TMO",16:"TETRA DMO"};
 const advancedTx = features => features == null || String(features).split(",").includes("RT950_ADV_TX");
 const monitor = (r) => !r?.kind && r?.mode === "dmr" && Object.hasOwn(monitors, r.rt950NativeMode);
 const modeText = (r, t) => {
@@ -137,7 +137,7 @@ const keyedRxOnly = (r) => kindMod(r)?.rxKeyOnly && (r.params?.aes || r.params?.
 const receiveOnly = (r) => !!kindMod(r)?.receiveOnly;
 const rxOnlyGet = (r) => receiveOnly(r) || isLowFm(r) || (r.kind ? !r.tagTx || Boolean(keyedRxOnly(r)) : r.rxOnly);
 const rxOnlySet = (r, v, features) => {
-	if (monitor(r) && !advancedTx(features)) return;
+	if (monitor(r) && (r.rt950NativeMode>=15 || !advancedTx(features))) return;
 	// Column setters return an error string or nothing, never the assigned Boolean: Bulk Edit treats truthy as an error.
 	if (r.kind) r.tagTx = !receiveOnly(r) && !v && !keyedRxOnly(r);
 	else r.rxOnly = !!v;
@@ -306,7 +306,7 @@ export function columns(table, m, t, { features = null } = {}) {
 			only("dmr", col("contact", "editor.col.contact", "select", pick, { options: () => refOptions(m.contacts, t), format: (v) => refLabel(v, t), sortValue: (r) => refLabel(r.contact, t) })),
 			...(rt950 ? [] : [only("dmr", col("rxList", "editor.col.rx_list", "select", pick, { options: () => refOptions(m.rxLists, t), format: (v) => refLabel(v, t), sortValue: (r) => refLabel(r.rxList, t) }))]),
 			{
-				...col("rxOnly", "editor.col.rx_only", "bool", bool), get: rxOnlyGet, readOnly: (r) => isLowFm(r) || receiveOnly(r) || (monitor(r) && !advancedTx(features)),
+				...col("rxOnly", "editor.col.rx_only", "bool", bool), get: rxOnlyGet, readOnly: (r) => isLowFm(r) || receiveOnly(r) || (monitor(r) && (r.rt950NativeMode>=15 || !advancedTx(features))),
 				set: (r, v) => { if (!isLowFm(r)) rxOnlySet(r, v, features); },
 			},
 			rt950 ? col("allSkip", "editor.rt950.skip", "bool", (r,k,v)=>{r.allSkip=r.zoneSkip=!!v;}) : col("zoneSkip", "editor.col.zone_skip", "bool", bool),
@@ -536,7 +536,7 @@ export function channelForm(m, t, { features = null } = {}) {
 		} },
 		txt("tot", "editor.col.tot", tot(t), (v) => (v ? String(v) : t("editor.tot.default"))),
 		// a receive-only band makes the channel RX only on save (rxFreq): the box shows it as the RX frequency is typed
-		{ ...chk("rxOnly", "editor.col.rx_only"), implied: rt950 ? () => false : listening, disabled: (r) => receiveOnly(r) || keyedRxOnly(r) || (monitor(r) && !advancedTx(features)), get: rxOnlyGet, set: (r,v) => rxOnlySet(r,v,features) },
+		{ ...chk("rxOnly", "editor.col.rx_only"), implied: rt950 ? () => false : listening, disabled: (r) => receiveOnly(r) || keyedRxOnly(r) || (monitor(r) && (r.rt950NativeMode>=15 || !advancedTx(features))), get: rxOnlyGet, set: (r,v) => rxOnlySet(r,v,features) },
 		{ group: t("editor.form.mode_params"), show: (r, value) => !!r.kind && !typingLowFm(r, value) },
 		...kindFields.map((f) => ({ ...f, show: (r, value) => !typingLowFm(r, value) && f.show(r) })),
 		fm({ group: t("editor.form.analog") }),
@@ -634,7 +634,7 @@ export function channelForm(m, t, { features = null } = {}) {
 		{...txt("rt950Sysid","editor.rt950.sysid",int(0,4095)(t)),show:p25},
 		{...txt("rt950TxNac","editor.rt950.txnac",int(0,4095)(t)),show:p25},
 		{...txt("rt950Syscode","editor.rt950.syscode",int(0,65535)(t)),show:t3,help:t("editor.rt950.access")},
-		{...txt("rt950Group","editor.rt950.group",int(0,0xffffff)(t)),show:monitor},
+		{...txt("rt950Group","editor.rt950.group",int(0,0xffffff)(t)),show:r=>monitor(r)&&r.rt950NativeMode<=14},
 		{...txt("rt950Ran","editor.rt950.ran",int(0,63)(t)),show:nx},
 		{...txt("rt950Nac","editor.rt950.nac",(r,k,v) => {
 			const value = String(v).trim();

@@ -29,8 +29,12 @@ const text = (b, p, n) => String.fromCharCode(...b.subarray(p, p + n)).replace(/
 const putText = (b, p, n, value) => { if (text(b, p, n) === value) return; b.fill(0, p, p + n); for (let i = 0; i < value.length; i++) b[p + i] = value.charCodeAt(i); };
 const integer = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 const ascii = (s, n) => typeof s === "string" && s.length <= n && /^[\x20-\x7e]*$/.test(s);
-const rfBand = (hz) => hz >= 136000000 && hz <= 174000000 ? 1 : hz >= 400000000 && hz <= 480000000 ? 2 : 0;
-// Rosa 1.50b extends the discriminator only. TX still uses rfBand.
+const rfBand = (hz) => hz >= 136000000 && hz <= 174000000 ? 1 : hz >= 400000000 && hz <= 520000000 ? 2 : 0;
+// Native receive paths are independent of factory TX calibration.
+const cbCenter = hz => integer(hz,26965000,27405000) && (hz-26965000)%10000===0 &&
+    ![26995000,27045000,27095000,27145000,27195000].includes(hz);
+const nativeRx = (hz,mode) => wideDigitalRx(hz) ||
+    (mode>=1 && mode<=3 && integer(hz,150000,17999999) && hz%(mode===1?1000:10)===0);
 const wideDigitalRx = hz => integer(hz,18000000,999000000) && hz%10===0;
 const analogRx = (hz) => Number.isInteger(hz) && [[136000000,174000000],[220000000,260000000],[300000000,390000000],[400000000,520000000]].some(([lo,hi])=>hz>=lo&&hz<=hi);
 const channelAddress = (i) => RT950.header + i * RT950.record;
@@ -100,7 +104,7 @@ function nativeMode(c) {
 function readChannel(b, a, number, contacts) {
 	if (!(b[a]&1)) return null;
 	const mode=b[a+1];
-	if(mode>14)throw new Error("RT-950 Pro: unsupported native channel mode.");
+	if(mode>16)throw new Error("RT-950 Pro: unsupported native channel mode.");
 	const kind=({1:5,2:5,3:5,4:7,7:2,8:6,9:9,10:6})[mode] || 0;
 	const c=newChannel({number,name:text(b,a+56,16),rxHz:u32(b,a+4),txHz:u32(b,a+8),
 		mode:mode===5||mode===6||mode>=11||kind ? "dmr":"fm",kind,power:[3,6,9][b[a+2]]??3,
@@ -208,7 +212,8 @@ export function rt950Problems(m, original=m.rt950?.raw) {
 		const label=c.number?`Channel ${c.number}`:"VFO",mode=nativeMode(c),tx=c.kind?c.tagTx!==false:!c.rxOnly,p=c.params||{};
 		if(!ascii(c.name||"",16))bad("channels",c,"name",`${label}: name must be at most 16 printable ASCII characters.`);
 		if(mode>=11) {
-			if (!integer(mode,11,14) || c.contact || c.rt950Target)
+			if (mode>=15 && tx) bad("channels",c,"rxOnly",label + " TETRA requires RX-only.");
+			if (!integer(mode,11,16) || c.contact || c.rt950Target)
 				bad("channels",c,"mode",label + " requires a group ID in place of a contact.");
 			if (!integer(c.rt950Group ?? 0, 0, mode===14 ? 0xffffff : 0xffff))
 				bad("channels",c,"rt950Group",label + " has an invalid talkgroup.");
@@ -237,12 +242,16 @@ export function rt950Problems(m, original=m.rt950?.raw) {
 		}
 		if(mode==null)bad("channels",c,"mode",`${label}: this digital mode is not supported by RT-950 Pro.`);
 		if(c.number!=null&&!integer(c.number,1,RT950.channels))bad("channels",c,"number",`${label}: channel slot must be 1–990.`);
-		if (mode>=4 && !tx) {
+		const cb = mode===0 && c.number!=null && cbCenter(c.rxHz) && cbCenter(c.txHz);
+		if (tx && cb && (c.bw!==12.5 || c.txTone)) bad("channels",c,"txHz",label + " CB requires narrow FM without TX tones.");
+		if (!tx && mode<4) {
+			if (!nativeRx(c.rxHz,mode)) bad("channels",c,"rxHz",label + " requires AM or SSB below 18 MHz. AM uses 1 kHz steps. RX range is 0.150–999 MHz.");
+		} else if (mode>=4 && !tx) {
 			if (!wideDigitalRx(c.rxHz)) bad("channels",c,"rxHz",label + " needs a digital RX frequency from 18 to 999 MHz in 10 Hz steps.");
-		} else if (!analogRx(c.rxHz) || (mode>=4 && !rfBand(c.rxHz))) {
-			bad("channels",c,"rxHz",label + (mode>=4 ? " requires RX-only for digital RX outside 136–174 and 400–480 MHz." : " needs RX within 136–174, 220–260, 300–390 or 400–520 MHz."));
+		} else if ((!cb && !analogRx(c.rxHz)) || (mode>=4 && !rfBand(c.rxHz))) {
+			bad("channels",c,"rxHz",label + (mode>=4 ? " requires RX-only for digital RX outside 136–174 and 400–520 MHz." : " needs RX within 136–174, 220–260, 300–390 or 400–520 MHz."));
 		}
-		if(tx&&(!rfBand(c.txHz)||rfBand(c.txHz)!==rfBand(c.rxHz)))bad("channels",c,"txHz",`${label}: TX and RX must be in the same supported VHF/UHF band.`);
+		if(tx&&!cb&&(!rfBand(c.txHz)||rfBand(c.txHz)!==rfBand(c.rxHz)))bad("channels",c,"txHz",`${label}: TX and RX must be in the same supported VHF/UHF band.`);
 		if(tx&&mode>=1&&mode<=3)bad("channels",c,"rxOnly",`${label}: AM/SSB are receive-only.`);
 		if(tx&&mode>=4&&mode<11&&mode!==5&&mode!==6&&c.txHz!==c.rxHz)bad("channels",c,"txHz",`${label}: this digital mode currently requires simplex operation.`);
 		if(![0,1,3,6,9,10].includes(c.power))bad("channels",c,"power",`${label}: select Low, Mid or High power.`);

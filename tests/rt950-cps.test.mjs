@@ -139,7 +139,7 @@ test("unsupported options are rejected before transmission to the radio",()=>{
   [m=>m.channels[10].params.txDgid=100,/DG-ID/],
   [m=>m.channels[4].txHz=441000000,/simplex/],
   [m=>m.channels[5].power=9,/LOW/],
-  [m=>m.channels[5].rxHz=500000000,/digital RX/],
+  [m=>m.channels[5].rxHz=520000010,/digital RX/],
   [m=>m.channels[5].dmrPrivacy=2,/dmrPrivacy/],
   [m=>m.channels[7].params.squelch=1,/talkgroup filtering/],
   [m=>m.channels[9].params.rpt1="W1AW   B",/D-STAR/],
@@ -313,4 +313,35 @@ test("Keep unedited high-power and D-STAR echo memories when saving a different 
  for(const off of [dmr,star])assert.deepEqual(saved.slice(off,off+96),native.slice(off,off+96));
  m.channels[9].params.ur="OTHER";
  assert.throws(()=>encode(m),/D-STAR/);
+});
+
+test("Rosa 1.50c keeps VFO, TMO/DMO, HF, CB and expanded UHF channel pairs",()=>{
+ const m=populated(),fields=channelForm(m,x=>x,{features:FEATURES+",RT950_ADV_RX,RT950_ADV_TX"});
+ const field = k=>fields.find(f=>f.key===k);
+ for (const [i,hz] of [392400000,999000000].entries()){
+  const c=m.channels[i+2];
+  field("mode").set(c,"rt-rx"+(15+i));
+  Object.assign(c,{rxHz:hz,txHz:999000000});
+  assert.ok(c.rxOnly && field("rxOnly").disabled(c));
+  field("rxOnly").set(c,false);
+  assert.ok(c.rxOnly);
+ }
+ Object.assign(m.channels[0],{rxHz:27185000,txHz:26965000,bw:12.5,txTone:null,rxOnly:false});
+ Object.assign(m.channels[1],{rxHz:150000,txHz:392400000,tagTx:false});
+ Object.assign(m.channels[5],{rxHz:500000000,txHz:510000000});
+ Object.assign(m.vfo[1],{rxHz:999000000,txHz:999000000,rxOnly:true});
+ const b=nativeBytes(encode(m)), r=decode(imageFromNative(b));
+ assert.deepEqual(r.channels.slice(0,4).map(c=>c.rxHz),[27185000,150000,392400000,999000000]);
+ assert.equal(r.vfo[1].rxHz,999000000);
+ assert.equal(r.channels[5].txHz,510000000);
+ assert.deepEqual(r.channels.slice(2,4).map(c=>c.rt950NativeMode),[15,16]);
+ assert.deepEqual(nativeBytes(encode(r)),b);
+ r.channels[3].rxOnly=false;
+ assert.throws(()=>encode(r),/TETRA requires RX-only/);
+ r.channels[3].rxOnly=true;
+ r.channels[1].rxHz=150010;
+ assert.throws(()=>encode(r),/1 kHz/);
+ r.channels[1].rxHz=150000;
+ r.channels[0].txHz=26995000;
+ assert.throws(()=>encode(r),/TX and RX|needs RX/);
 });

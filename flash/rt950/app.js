@@ -1,4 +1,4 @@
-import { webImage, withOwnerSSB, sourceURL, copyPatch } from "./rosa.js?v=rosa150b1";
+import { webImage, withOwnerSSB, sourceURL, copyPatch } from "./rosa.js?v=rosa150c1";
 import { render } from "./text.js";
 import { selector } from "../radtel.js";
 const BAUD_RATE = 115200;
@@ -62,11 +62,11 @@ const choice = selector("rt950", () => {
   strings = names[code] || names.en;
   document.getElementById('rosa-language-label').textContent = strings[14];
   document.getElementById('rosa-changes').textContent = {
-    es: 'RX amplia de 0,150 a 999 MHz con barrido y cascada (OK → ✱ → 0). Sintonía digital de 18 a 999 MHz, incluidos P25 y TETRA. TETRA solo admite señalización en la edición web. La sensibilidad varía por banda. Empieza en baja por los apagados reportados en alta.',
-    en: 'Wide RX from 0.150 to 999 MHz with scan and waterfall (OK → ✱ → 0). Digital tuning from 18 to 999 MHz includes P25 and TETRA. TETRA signaling only in this web edition. Sensitivity varies by band. Start at low power. Shutdowns have been reported at high power.',
-    ja: '広帯域受信は0.150～999 MHz。スキャンとウォーターフォールに対応（OK → ✱ → 0）。デジタル受信は18～999 MHz、P25とTETRAに対応。ウェブ版のTETRAは信号解析のみです。感度は帯域により異なります。高出力時に電源が切れる報告があるため、低出力でお試しください。',
-    ko: '광대역 수신 0.150~999 MHz, 스캔과 워터폴 지원(OK → ✱ → 0). P25와 TETRA를 포함한 디지털 수신은 18~999 MHz입니다. 웹 버전은 TETRA 신호 정보만 지원합니다. 감도는 대역에 따라 다릅니다. 고출력에서 전원이 꺼진 사례가 있으니 저출력으로 시작하세요.',
-    ru: 'Приём от 0,150 до 999 МГц со сканированием и водопадом (OK → ✱ → 0). Цифровые режимы от 18 до 999 МГц, включая P25 и TETRA. В веб-версии TETRA доступна только сигнализация. Чувствительность зависит от диапазона. Начните с малой мощности. На высокой возможны отключения.',
+    es: 'VFO y memorias de 0,150 a 999 MHz. Usa ✱ 4 para el modo y ✱ # para editar el canal. Digital desde 18 MHz. TETRA solo señalización en la edición web. TX OFF indica un destino inactivo. UHF hasta 520 MHz según calibración. Empieza en baja por los apagados reportados en alta.',
+    en: 'Tune 0.150–999 MHz in VFO and memories. Use ✱ 4 for mode and ✱ # to edit a channel. Digital modes start at 18 MHz. Web builds support TETRA signaling only. TX OFF marks an inactive target. UHF TX up to 520 MHz depends on calibration. Start at low power. Users have reported shutdowns on high.',
+    ja: 'VFOとメモリーで0.150～999 MHzを受信。✱ 4 でモードを選択、✱ # でチャンネルを編集。デジタルは18 MHzから。ウェブ版のTETRAは信号解析のみ。TX OFFは送信不可。UHF送信は校正により最大520 MHz。高出力では電源断の報告があるため、低出力からお試しください。',
+    ko: 'VFO 및 메모리에서 0.150~999 MHz 수신. ✱ 4로 모드 선택, ✱ #으로 채널 편집. 디지털은 18 MHz부터 지원합니다. 웹 버전의 TETRA는 신호 정보만 지원합니다. TX OFF는 송신 불가입니다. UHF 송신은 보정에 따라 최대 520 MHz입니다. 고출력에서 전원이 꺼진 사례가 있으니 저출력으로 시작하세요.',
+    ru: 'Приём 0,150–999 МГц в VFO и памяти. ✱ 4 для выбора режима, ✱ # для настройки канала. Цифровые режимы от 18 МГц. В веб-версии TETRA доступна только сигнализация. TX OFF означает запрет передачи. Передача на UHF до 520 МГц зависит от калибровки. Начинайте с малой мощности. На высокой возможны отключения.',
   }[code];
   ['.lead', '#language-label', '#edition-name', null, '#web-image', '#ssb-heading',
     '#ssb-help', '#ssb-label', '.source-link', '#other-label'].forEach((selector, i) => {
@@ -252,7 +252,7 @@ function syncRadioLanguage() {
 }
 
 function rosaLabel(kind) {
-  return 'Rosa 1.50b · ' + strings[kind === 'ssb' ? 13 : 12] + ' · ' + (radioLang === 'en' ? 'English' : 'Español');
+  return 'Rosa 1.50c · ' + strings[kind === 'ssb' ? 13 : 12] + ' · ' + (radioLang === 'en' ? 'English' : 'Español');
 }
 
 function showSelection(label) {
