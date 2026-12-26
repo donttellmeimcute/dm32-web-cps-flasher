@@ -1,32 +1,32 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// RT-950 Pro 1.50d. File import follows Hertzz58's tools/encrypt_btf.py.
+// RT-950 Pro 1.50e. File import follows Hertzz58's tools/encrypt_btf.py.
 // This adapter reads only the Si4732 records in recognized owner-provided
 // updates. No OEM patch, user files, credentials or profile are distributed.
-const baseUrl = new URL('./rosa/1.50d/', import.meta.url);
+const baseUrl = new URL('./rosa/1.50e/', import.meta.url);
 const ssbDigest = '343076b9e4726056e8db469834f2610e5683095bf19b41674eb5d5bf0fa3dc9f';
 const patchLength = 15832;
 
 // Each translation links at different offsets. Keep its BTF, sources and layout together.
 const editions = {
   es: {
-    prefix: '', name: 'RT950-Pro-Rosa-1.50d.btf', source: 'Fuentes-Rosa-1.50d.zip',
-    slot: 474132, finalSize: 501760, webSize: 485376, layoutSize: 300514,
-    webTables: 464248, ssbTables: 464256,
-    webDigest: '8e16d02c1dc74d92bb4ffa2616d346d5b838731dade7eddcbda2efff56432798',
-    layoutDigest: '0c8f401ea13de814d4d3d66f031eab1a9b1d6a8f6665c8a5286d406a587d00b0',
-    finalDigest: '862a7731c2a1962ba25997d6a218a33bbf5c70eaa8bb4ee68693ffd45ad8354b',
-    voiceWeb: '10a9089cd92d5e4815a9344ee220c437cd27a6dca1e777eb25a084e17e2715af',
-    voiceSSB: 'f88274dd7545a3c908cb747c4d2484ab2f267805f9721434bf02b68f51f55040',
+    prefix: '', name: 'RT950-Pro-Rosa-1.50e.btf', source: 'Fuentes-Rosa-1.50e.zip',
+    slot: 489028, finalSize: 517120, webSize: 500736, layoutSize: 325534,
+    webTables: 479128, ssbTables: 479144,
+    webDigest: 'f1414ce4558b34bd9f12ad21b1b7fd5c5d97373f42bba2276d6b3096b22c2c03',
+    layoutDigest: '2e3357092ab9e8966ef31c5932be9705d2478b4e602288b552dbbef9e3ec0069',
+    finalDigest: 'db408249f3ffd4a3ee8d2b6d38a6b27985e2608128be6fade27124e6e224a74a',
+    voiceWeb: '349aaf6e448db595cea89469b954dffec6b93038f5b9a2386b499dc67bec488c',
+    voiceSSB: 'd364f39baf8d9346855e7926f361cce2c23821e1c98a222573f643ca299e27cf',
   },
   en: {
-    prefix: 'en/', name: 'RT950-Pro-Rosa-1.50d-en.btf', source: 'Fuentes-Rosa-1.50d.zip',
-    slot: 472952, finalSize: 500736, webSize: 484352, layoutSize: 299324,
-    webTables: 463068, ssbTables: 463076,
-    webDigest: '4edb1329647367fa45005c14c5b0803a5783114473f778feb63092bb4a898db6',
-    layoutDigest: '252a3dc5e01bb8ea313e32c14181921897ef2f2883ca94f1b5d5b287b02fa8a3',
-    finalDigest: 'edf1e26b5d09b6b9ecb46f13f33e7f2daf8b1876576f9701370505206123afb2',
-    voiceWeb: '43183118a5d6dd44a65934c92efab44aad2dd9f7d88b60407abcef79337d04dc',
-    voiceSSB: '3a5a3afbc40bd36fce9a3b73e2d8f0a2b22a5ac727289312d74efcf23e9ab774',
+    prefix: 'en/', name: 'RT950-Pro-Rosa-1.50e-en.btf', source: 'Fuentes-Rosa-1.50e.zip',
+    slot: 487844, finalSize: 516096, webSize: 499712, layoutSize: 314278,
+    webTables: 477952, ssbTables: 477960,
+    webDigest: 'f0c826a2a90c06415a6f028d14e474057aeaf4110bdf099fe739504e03249aaf',
+    layoutDigest: '4cc52b4e229eadecf836dd6d6849d04ed8ffa67dae164f845fdfe1ea07bfba41',
+    finalDigest: '250ecc67df1fc4945a94cdf460687bf75355955fdffc3c496432332c922e7857',
+    voiceWeb: 'f94f6d5dd37c6dee7dd99118abf12f4ea908c2854a2d853d423cf862132c1e5f',
+    voiceSSB: '04c4c0e4ad7e0fce16153e745211a7b8414d73aac698df2eb865c5792a8f73a8',
   },
 };
 
@@ -64,7 +64,7 @@ async function asset(name, size, expected) {
     credentials: 'omit', mode: 'same-origin', redirect: 'error', cache: 'no-store',
     referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(30000)
   });
-  if (!response.ok) invalid('No se pudo descargar Rosa 1.50d.', 'Rosa 1.50d download failed.');
+  if (!response.ok) invalid('No se pudo descargar Rosa 1.50e.', 'Rosa 1.50e download failed.');
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes.length !== size || await digest(bytes) !== expected)
     invalid('La descarga no coincide con la versión verificada.', 'Release integrity check failed.');

@@ -1,4 +1,4 @@
-import { webImage, withOwnerSSB, sourceURL, copyPatch, withVoice } from "./rosa.js?v=rosa150d1";
+import { webImage, withOwnerSSB, sourceURL, copyPatch, withVoice } from "./rosa.js?v=rosa150e2";
 import { render } from "./text.js";
 import { selector } from "../radtel.js";
 const BAUD_RATE = 115200;
@@ -71,11 +71,11 @@ const choice = selector("rt950", () => {
   document.getElementById('voice-label').textContent = isES() ? 'Cargar tablas de voz' : 'Load voice tables';
   voiceRemove.textContent = isES() ? 'Quitar tablas' : 'Remove tables';
   document.getElementById('rosa-changes').textContent = {
-    es: 'VFO y memorias de 0,150 a 999 MHz. Usa ✱ 4 para el modo y ✱ # para editar el canal. Digital desde 18 MHz. Rosa Link incluye cascada RF y TETRA TMO y DMO en recepción. CB analógica en FM. La voz en claro compatible necesita tablas locales. TX OFF indica un destino inactivo. UHF hasta 520 MHz según calibración. Empieza en baja por los apagados reportados en alta.',
-    en: 'Tune 0.150–999 MHz in VFO and memories. Use ✱ 4 for mode and ✱ # to edit a channel. Digital modes start at 18 MHz. Rosa Link adds an RF waterfall and receive-only TETRA TMO and DMO. Analog CB uses FM. Compatible clear speech requires local codebooks. TX OFF marks an inactive target. UHF TX up to 520 MHz depends on calibration. Start at low power. Users have reported shutdowns on high.',
-    ja: 'VFOとメモリーで0.150～999 MHzを受信。✱ 4 でモードを選択、✱ # でチャンネルを編集。デジタルは18 MHzから。ウェブ版のTETRAは信号解析のみ。TX OFFは送信不可。UHF送信は校正により最大520 MHz。高出力では電源断の報告があるため、低出力からお試しください。',
-    ko: 'VFO 및 메모리에서 0.150~999 MHz 수신. ✱ 4로 모드 선택, ✱ #으로 채널 편집. 디지털은 18 MHz부터 지원합니다. 웹 버전의 TETRA는 신호 정보만 지원합니다. TX OFF는 송신 불가입니다. UHF 송신은 보정에 따라 최대 520 MHz입니다. 고출력에서 전원이 꺼진 사례가 있으니 저출력으로 시작하세요.',
-    ru: 'Приём 0,150–999 МГц в VFO и памяти. ✱ 4 для выбора режима, ✱ # для настройки канала. Цифровые режимы от 18 МГц. В веб-версии TETRA доступна только сигнализация. TX OFF означает запрет передачи. Передача на UHF до 520 МГц зависит от калибровки. Начинайте с малой мощности. На высокой возможны отключения.',
+    es: 'Mejoras de audio DMR, dúplex UHF y recepción de P25 fase 2 y TETRA. Desde la pantalla principal usa OK → 4 para P25 fase 2, OK → 5 para TMO y OK → 6 para DMO. La voz TETRA en claro requiere tablas locales. Elige Genderfluid en Ajustes → Tema. Rosa Link conserva la cascada RF. CB analógica en FM. RX de 0,150 a 999 MHz, digital desde 18 MHz. TX OFF indica un destino inactivo. TX en UHF hasta 520 MHz según calibración. Empieza en baja potencia. Se han comunicado apagados en alta.',
+    en: 'Improved DMR audio, UHF duplex and reception of P25 Phase 2 and TETRA. On the home screen use OK → 4 for P25 Phase 2, OK → 5 for TMO and OK → 6 for DMO. Clear TETRA voice needs local codebooks. Choose Genderfluid in Settings → Theme. Rosa Link retains the RF waterfall. Analog CB uses FM. RX covers 0.150–999 MHz, digital from 18 MHz. TX OFF marks an inactive target. UHF TX up to 520 MHz depends on calibration. Start at low power. Users have reported shutdowns on high.',
+    ja: 'DMR 音声と UHF デュプレックスを改善しました。ホーム画面で OK → 4 は P25 フェーズ 2、OK → 5 は TETRA TMO、OK → 6 は DMO の受信です。平文の TETRA 音声には手元のコードブックが必要です。設定のテーマから Genderfluid を選べます。Rosa Link のウォーターフォールに対応。アナログ CB は FM です。受信は 0.150～999 MHz、デジタルは 18 MHz から。TX OFF は送信不可。UHF 送信は校正により最大 520 MHz。高出力では電源断の報告があるため、低出力からお試しください。',
+    ko: 'DMR 음질과 UHF 듀플렉스를 개선했습니다. 홈 화면에서 OK → 4는 P25 페이즈 2, OK → 5는 TETRA TMO, OK → 6은 DMO 수신입니다. 암호화되지 않은 TETRA 음성에는 로컬 코드북이 필요합니다. 설정에서 Genderfluid 테마를 선택할 수 있습니다. Rosa Link의 워터폴을 지원합니다. 아날로그 CB는 FM입니다. 수신은 0.150~999 MHz, 디지털은 18 MHz부터입니다. TX OFF는 송신 불가입니다. UHF 송신은 교정에 따라 최대 520 MHz입니다. 고출력에서 전원이 꺼진 사례가 있으니 저출력으로 시작하세요.',
+    ru: 'Улучшены звук DMR и дуплексная связь на UHF. Для приёма выберите на главном экране OK → 4 для P25 фазы 2, OK → 5 для TETRA TMO или OK → 6 для DMO. Для открытой речи TETRA нужны локальные таблицы. Тема Genderfluid доступна в настройках. В Rosa Link сохранён водопад. Аналоговый CB работает в FM. Приём 0,150–999 МГц, цифровые режимы от 18 МГц. TX OFF означает запрет передачи. Передача UHF до 520 МГц зависит от калибровки. Начните с малой мощности. На высокой возможны отключения.',
   }[code];
   ['.lead', '#language-label', '#edition-name', null, '#web-image', '#ssb-heading',
     '#ssb-help', '#ssb-label', '.source-link', '#other-label'].forEach((selector, i) => {
@@ -261,7 +261,7 @@ function syncRadioLanguage() {
 }
 
 function rosaLabel(kind) {
-  return 'Rosa 1.50d · ' + (voice ? (isES() ? 'Voz TETRA · ' : 'TETRA voice · ') : '') + strings[kind === 'ssb' ? 13 : 12] + ' · ' + (radioLang === 'en' ? 'English' : 'Español');
+  return 'Rosa 1.50e UHF2 · ' + (voice ? (isES() ? 'Voz TETRA · ' : 'TETRA voice · ') : '') + strings[kind === 'ssb' ? 13 : 12] + ' · ' + (radioLang === 'en' ? 'English' : 'Español');
 }
 
 function showSelection(label) {

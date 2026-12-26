@@ -1,22 +1,22 @@
 {
-  "version": "1.50d",
-  "sourceSHA256": "23f0f8f01bb0871a99e6e8166e2aa9037fe92960073b7fcaaad13316ccaad541",
+  "version": "1.50e",
+  "sourceSHA256": "879c293b944971e9fef1b5aaa8de83f553cd7243c12d60e0370e28ac64315a12",
   "assets": {
     "en/rosa.ssb-layout": {
-      "id": 942837910,
-      "sha256": "252a3dc5e01bb8ea313e32c14181921897ef2f2883ca94f1b5d5b287b02fa8a3"
+      "id": 945165801,
+      "sha256": "4cc52b4e229eadecf836dd6d6849d04ed8ffa67dae164f845fdfe1ea07bfba41"
     },
     "rosa.ssb-layout": {
-      "id": 942837898,
-      "sha256": "0c8f401ea13de814d4d3d66f031eab1a9b1d6a8f6665c8a5286d406a587d00b0"
+      "id": 945165811,
+      "sha256": "2e3357092ab9e8966ef31c5932be9705d2478b4e602288b552dbbef9e3ec0069"
     },
-    "en/RT950-Pro-Rosa-1.50d-en.btf": {
-      "id": 942837893,
-      "sha256": "4edb1329647367fa45005c14c5b0803a5783114473f778feb63092bb4a898db6"
+    "en/RT950-Pro-Rosa-1.50e-en.btf": {
+      "id": 945165812,
+      "sha256": "f0c826a2a90c06415a6f028d14e474057aeaf4110bdf099fe739504e03249aaf"
     },
-    "RT950-Pro-Rosa-1.50d.btf": {
-      "id": 942837901,
-      "sha256": "8e16d02c1dc74d92bb4ffa2616d346d5b838731dade7eddcbda2efff56432798"
+    "RT950-Pro-Rosa-1.50e.btf": {
+      "id": 945165800,
+      "sha256": "f1414ce4558b34bd9f12ad21b1b7fd5c5d97373f42bba2276d6b3096b22c2c03"
     }
   }
 }
