@@ -24,6 +24,9 @@ test("both home pages and all five installers show the DM32 Full release in the 
 	assert.equal(createHash("sha256").update(image).digest("hex"), full.sha256);
 	for (const [page, root] of [["index.html", ""], ["en/index.html", "../"]]) {
 		const html = read(page).toString();
+		const messages = json("generator/i18n/" + (root ? "en" : "es") + ".json");
+		assert.ok(html.includes(messages["home.f_firmware"]), page + " Full heading");
+		assert.ok(html.includes(messages["home.f_firmware_sync"]), page + " sync note");
 		for (const [key, value] of Object.entries({ version: full.version, size: full.size + " B", sha256: full.sha256 }))
 			assert.ok(html.includes(`id="fw-${key}">${value}<`), page + " " + key);
 		for (const key of ["image", "manifest"])
