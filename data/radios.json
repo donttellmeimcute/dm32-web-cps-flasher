@@ -425,6 +425,7 @@
      "P25_TRUNK",
      "REF_TRIM",
      "RSSI_GRAPH",
+     "RTC",
      "RX_EXT",
      "RX_EXT_ON",
      "SCAN",
