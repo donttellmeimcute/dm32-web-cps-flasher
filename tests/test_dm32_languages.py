@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT/'tools/languages'))
 from build import NAMES, read, write
 from install_dm32 import install
 from prepare_release import stage
-from radio_locale import encoded, font, substitute
+from radio_locale import dm32_ui_stack, encoded, font, substitute
 
 
 class ReceiveLabels(unittest.TestCase):
@@ -42,6 +42,27 @@ class ReceiveLabels(unittest.TestCase):
             self.assertIn('First', str(error.exception))
             self.assertIn('Second', str(error.exception))
             self.assertNotIn('Literal', str(error.exception))
+
+
+class LocalizedStack(unittest.TestCase):
+    def test_dm32_wide_fonts_grow_the_ui_stack_and_heap_together(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Path(tmp)
+            header = tree/'boards/dm32/freertos_board.h'
+            header.parent.mkdir(parents=True)
+            reduced = '#else\n#define UI_TASK_STACK_WORDS\t688\n#endif\n'
+            for budget in ('(START_TASK_STACK - 640)', '((START_TASK_STACK - 640) + (RADIO_TASK_STACK - 768))'):
+                original = ('#if CONFIG_P25 && CONFIG_NXDN && CONFIG_YSF\n'
+                            f'#define configTOTAL_HEAP_SIZE   (32 * 1024 + 512 + 4 * {budget})\n' + reduced)
+                header.write_text(original)
+                for code in ('ru', 'ja', 'ko', 'ru'):
+                    dm32_ui_stack(tree, code)
+                    updated = header.read_text()
+                    self.assertEqual(updated.count('#define UI_TASK_STACK_WORDS     536'), 1)
+                    self.assertIn(f'(UI_TASK_STACK_WORDS - 504) * 4 + 4 * {budget}', updated)
+                    self.assertTrue(updated.endswith(reduced))
+                dm32_ui_stack(tree, 'en')
+                self.assertEqual(header.read_text(), original)
 
 
 class LanguageSync(unittest.TestCase):

@@ -22,6 +22,30 @@ def edit(path, old, new):
     put(path, data.replace(old, new))
 
 
+def dm32_ui_stack(tree, code):
+    # The extended font renderer deepens the DM32 home screen draw path.
+    # Only the P25 + NXDN + YSF branch uses the default 504-word UI stack.
+    # Give it 32 more words and fund them from RAM, keeping heap headroom.
+    path = tree / 'boards/dm32/freertos_board.h'
+    if not path.is_file():
+        return
+    text = path.read_text(encoding='utf-8')
+    before, guard, rest = text.partition('#if CONFIG_P25 && CONFIG_NXDN && CONFIG_YSF\n')
+    if not guard:
+        return
+    full, split, reduced = rest.partition('#else\n')
+    heap = '#define configTOTAL_HEAP_SIZE   (32 * 1024 + 512 + 4 * '
+    wide = ('#define UI_TASK_STACK_WORDS     536\n'
+            '#define configTOTAL_HEAP_SIZE   (32 * 1024 + 512 + (UI_TASK_STACK_WORDS - 504) * 4 + 4 * ')
+    if code in WIDE and 'UI_TASK_STACK_WORDS' not in full:
+        if not split or full.count(heap) != 1:
+            raise ValueError(f'{path}: unexpected DM32 stack or heap layout')
+        full = full.replace(heap, wide)
+    elif code not in WIDE:
+        full = full.replace(wide, heap)
+    put(path, before + guard + full + split + reduced)
+
+
 def prepare_bubbles(ui):
     # Saira indexes one Latin byte per glyph. Route both measurement and
     # drawing through gfx for Cyrillic and the two-byte Japanese/Korean IDs.
@@ -160,6 +184,7 @@ def font(code, labels):
 def set_language(tree, code):
     ui = tree / 'core/ui'
     prepare(tree)
+    dm32_ui_stack(tree, code)
     shutil.copyfile(HERE / 'radio_locale.py', tree / 'tools/radio_locale.py')
     messages = {} if code == 'en' else json.loads((HERE / f'{code}.json').read_text(encoding='utf-8'))
     chars, bits = font(code, [*messages.values(), NAMES[code]])
