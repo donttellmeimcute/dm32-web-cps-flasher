@@ -125,12 +125,18 @@ def substitute(english, ids, rows, translated, icons, read_po):
     if lang == 'es':
         _, entries = read_po(str(HERE.parent / 'core/ui/lang/es.po'))
         spanish = {(key, source): text for key, source, text, fuzzy in entries if text and not fuzzy}
+    missing = set()
     for key, index in ids.items():
         if index >= translated or not rows[index] or lang == 'en':
             continue
         source = english[key]
-        value = spanish.get((key, source)) or cfg['messages'][source]
+        value = spanish.get((key, source)) or cfg['messages'].get(source)
+        if value is None:
+            missing.add(source)
+            continue
         rows[index] = encoded(value, lang, icons, indices)
+    if missing:
+        raise ValueError(f'{lang}: missing radio labels: {sorted(missing)!r}')
 
 
 def font(code, labels):

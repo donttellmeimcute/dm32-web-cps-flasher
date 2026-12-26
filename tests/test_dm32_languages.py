@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,20 +14,34 @@ sys.path.insert(0, str(ROOT/'tools/languages'))
 from build import NAMES, read, write
 from install_dm32 import install
 from prepare_release import stage
-from radio_locale import encoded, font
+from radio_locale import encoded, font, substitute
 
 
 class ReceiveLabels(unittest.TestCase):
     def test_firmware_labels_fit_each_language(self):
         labels = ('Skip unknown', 'Data RX', 'Select a decoder', 'Check AM/FM or stop scan',
-                  'Listening...', 'Next page', 'Stop RX', 'WIRES-X room', 'No active TG', 'Unconfirmed')
+                  'Listening...', 'Next page', 'Stop RX', 'WIRES-X room', 'No active TG', 'Unconfirmed',
+                  'Stop dual watch first', 'Target unavailable', 'Hold OK: bulk', 'Copied. TX locked.',
+                  'Use for RX and TX', 'Both channels in turn', 'Follow station (AF)', 'Weather')
+        reference = read(ROOT / 'tools/languages/es.json')
         for code in NAMES.keys() - {'en'}:
             with self.subTest(language=code):
                 messages = read(ROOT / 'tools/languages' / f'{code}.json')
+                self.assertEqual(messages.keys(), reference.keys())
                 chars, _ = font(code, [*messages.values(), NAMES[code]])
                 indices = {chr(cp): index for index, cp in enumerate(chars)}
                 for label in labels:
                     self.assertTrue(encoded(messages[label], code, {}, indices), label)
+
+    def test_missing_labels_reported_together_without_falling_back(self):
+        with tempfile.TemporaryDirectory() as tmp, patch('radio_locale.HERE', Path(tmp)):
+            write(Path(tmp)/'strings.json', dict(language='ja', glyphs='', messages={}))
+            with self.assertRaisesRegex(ValueError, 'ja: missing radio labels') as error:
+                substitute({'A': 'First', 'B': 'Second', 'X': 'Literal'}, {'A': 1, 'B': 2, 'X': 3},
+                           [b'', b'First', b'Second', b'Literal'], 3, {}, None)
+            self.assertIn('First', str(error.exception))
+            self.assertIn('Second', str(error.exception))
+            self.assertNotIn('Literal', str(error.exception))
 
 
 class LanguageSync(unittest.TestCase):

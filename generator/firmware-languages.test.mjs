@@ -16,6 +16,22 @@ const packs = json("data/firmware-languages.json");
 const { releases } = json("data/releases.json");
 const { radios } = json("data/radios.json");
 
+test("both home pages offer the DM32 Full image in the installer's catalog", () => {
+	const full = releases.find(r => r.board === "dm32" && r.variant === "full");
+	const image = read(full.image);
+	assert.equal(json(full.manifest).version, full.version);
+	assert.equal(image.length, full.size);
+	assert.equal(createHash("sha256").update(image).digest("hex"), full.sha256);
+	for (const [page, root] of [["index.html", ""], ["en/index.html", "../"]]) {
+		const html = read(page).toString();
+		for (const [key, value] of Object.entries({ version: full.version, size: full.size + " B", sha256: full.sha256 }))
+			assert.ok(html.includes(`id="fw-${key}">${value}<`), page + " " + key);
+		for (const key of ["image", "manifest"])
+			assert.ok(html.includes(`id="fw-${key}" href="${root}${full[key]}"`), page + " " + key);
+		assert.ok(html.includes(`id="fw-notes" href="https://github.com/donttellmeimcute/DM32-nxdn-p25/releases/tag/v${full.version}"`), page);
+	}
+});
+
 test("all localized images pass the same model, codec and memory checks as base releases", async () => {
 	const fb = json("data/flash-boards.json");
 	const dm36 = json("data/flash-dm36.json");
