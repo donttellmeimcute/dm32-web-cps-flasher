@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffe3ee">
   <title>RT-950 Pro Firmware Flasher</title>
-  <link rel="stylesheet" href="style.css?v=rosa150e2">
+  <link rel="stylesheet" href="style.css?v=rosa150e3">
   <link rel="icon" href="../../static/img/favicon-lyra.png">
 </head>
 <body>
@@ -103,7 +103,7 @@
         <div id="rosa-release">
           <div class="edition">
             <div class="release-info">
-              <strong>Rosa 1.50e UHF2</strong>
+              <strong>Rosa 1.50e UHF3</strong>
               <span id="edition-name">Web edition · No SSB</span>
               <span id="pending-info" role="status">Web download pending. You can install a local .BTF file.</span>
             </div>
@@ -135,7 +135,7 @@
             </label>
             <button id="voice-remove" type="button" class="secondary" hidden>Remove tables</button>
           </div>
-          <p id="rosa-changes" class="muted">Improved DMR audio, UHF duplex and reception of P25 Phase 2 and TETRA. On the home screen use OK → 4 for P25 Phase 2, OK → 5 for TMO and OK → 6 for DMO. Clear TETRA voice needs local codebooks. Choose Genderfluid in Settings → Theme. Rosa Link retains the RF waterfall. Analog CB uses FM. RX covers 0.150–999 MHz, digital from 18 MHz. TX OFF marks an inactive target. UHF TX up to 520 MHz depends on calibration. Start at low power. Users have reported shutdowns on high.</p>
+          <p id="rosa-changes" class="muted">Rosa Link recovers late DMR packets at call boundaries and adjusts playback gain gradually. TETRA retries weak control blocks. Slot timing alone cannot confirm a network. Clear voice needs sync and local codebooks. From the home screen use OK → 4 for P25 Phase 2, OK → 5 for TMO and OK → 6 for DMO. Select Genderfluid in Settings → Theme. The Rosa Link waterfall, UHF duplex and FM on CB remain available. RX covers 0.150–999 MHz, digital from 18 MHz. TX OFF marks an inactive target. UHF TX up to 520 MHz depends on calibration. Start at low power. Users have reported shutdowns on high.</p>
           <span class="muted" id="source-status">GPLv3 · Source archive pending</span>
           <a class="source-link" href="rosa/Fuentes-Rosa-1.50e.zip" download="Fuentes-Rosa-1.50e.zip">Source code · GPLv3 (ZIP)</a>
         </div>
@@ -199,5 +199,5 @@
     </form>
   </dialog>
 </main>
-<script type="module" src="app.js?v=rosa150e2"></script>
+<script type="module" src="app.js?v=rosa150e3"></script>
 </body></html>

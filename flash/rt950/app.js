@@ -1,4 +1,4 @@
-import { webImage, withOwnerSSB, sourceURL, copyPatch, withVoice } from "./rosa.js?v=rosa150e2";
+import { webImage, withOwnerSSB, sourceURL, copyPatch, withVoice } from "./rosa.js?v=rosa150e3";
 import { render } from "./text.js";
 import { selector } from "../radtel.js";
 const BAUD_RATE = 115200;
@@ -71,11 +71,11 @@ const choice = selector("rt950", () => {
   document.getElementById('voice-label').textContent = isES() ? 'Cargar tablas de voz' : 'Load voice tables';
   voiceRemove.textContent = isES() ? 'Quitar tablas' : 'Remove tables';
   document.getElementById('rosa-changes').textContent = {
-    es: 'Mejoras de audio DMR, dúplex UHF y recepción de P25 fase 2 y TETRA. Desde la pantalla principal usa OK → 4 para P25 fase 2, OK → 5 para TMO y OK → 6 para DMO. La voz TETRA en claro requiere tablas locales. Elige Genderfluid en Ajustes → Tema. Rosa Link conserva la cascada RF. CB analógica en FM. RX de 0,150 a 999 MHz, digital desde 18 MHz. TX OFF indica un destino inactivo. TX en UHF hasta 520 MHz según calibración. Empieza en baja potencia. Se han comunicado apagados en alta.',
-    en: 'Improved DMR audio, UHF duplex and reception of P25 Phase 2 and TETRA. On the home screen use OK → 4 for P25 Phase 2, OK → 5 for TMO and OK → 6 for DMO. Clear TETRA voice needs local codebooks. Choose Genderfluid in Settings → Theme. Rosa Link retains the RF waterfall. Analog CB uses FM. RX covers 0.150–999 MHz, digital from 18 MHz. TX OFF marks an inactive target. UHF TX up to 520 MHz depends on calibration. Start at low power. Users have reported shutdowns on high.',
-    ja: 'DMR 音声と UHF デュプレックスを改善しました。ホーム画面で OK → 4 は P25 フェーズ 2、OK → 5 は TETRA TMO、OK → 6 は DMO の受信です。平文の TETRA 音声には手元のコードブックが必要です。設定のテーマから Genderfluid を選べます。Rosa Link のウォーターフォールに対応。アナログ CB は FM です。受信は 0.150～999 MHz、デジタルは 18 MHz から。TX OFF は送信不可。UHF 送信は校正により最大 520 MHz。高出力では電源断の報告があるため、低出力からお試しください。',
-    ko: 'DMR 음질과 UHF 듀플렉스를 개선했습니다. 홈 화면에서 OK → 4는 P25 페이즈 2, OK → 5는 TETRA TMO, OK → 6은 DMO 수신입니다. 암호화되지 않은 TETRA 음성에는 로컬 코드북이 필요합니다. 설정에서 Genderfluid 테마를 선택할 수 있습니다. Rosa Link의 워터폴을 지원합니다. 아날로그 CB는 FM입니다. 수신은 0.150~999 MHz, 디지털은 18 MHz부터입니다. TX OFF는 송신 불가입니다. UHF 송신은 교정에 따라 최대 520 MHz입니다. 고출력에서 전원이 꺼진 사례가 있으니 저출력으로 시작하세요.',
-    ru: 'Улучшены звук DMR и дуплексная связь на UHF. Для приёма выберите на главном экране OK → 4 для P25 фазы 2, OK → 5 для TETRA TMO или OK → 6 для DMO. Для открытой речи TETRA нужны локальные таблицы. Тема Genderfluid доступна в настройках. В Rosa Link сохранён водопад. Аналоговый CB работает в FM. Приём 0,150–999 МГц, цифровые режимы от 18 МГц. TX OFF означает запрет передачи. Передача UHF до 520 МГц зависит от калибровки. Начните с малой мощности. На высокой возможны отключения.',
+    es: 'Rosa Link recupera paquetes DMR que llegan tarde al principio y al final de una llamada y ajusta el volumen de forma gradual. TETRA vuelve a comprobar los bloques de control débiles. «Ritmo TMO» indica cadencia. La voz en claro requiere sincronización y tablas locales. Desde la pantalla principal usa OK → 4 para P25 fase 2, OK → 5 para TMO y OK → 6 para DMO. Elige Genderfluid en Ajustes → Tema. Se conservan la cascada de Rosa Link, el dúplex UHF y CB en FM. RX de 0,150 a 999 MHz, digital desde 18 MHz. TX OFF indica un destino inactivo. TX en UHF hasta 520 MHz según calibración. Empieza en baja potencia. Se han comunicado apagados en alta.',
+    en: 'Rosa Link recovers late DMR packets at call boundaries and adjusts playback gain gradually. TETRA retries weak control blocks. Slot timing alone cannot confirm a network. Clear voice needs sync and local codebooks. From the home screen use OK → 4 for P25 Phase 2, OK → 5 for TMO and OK → 6 for DMO. Select Genderfluid in Settings → Theme. The Rosa Link waterfall, UHF duplex and FM on CB remain available. RX covers 0.150–999 MHz, digital from 18 MHz. TX OFF marks an inactive target. UHF TX up to 520 MHz depends on calibration. Start at low power. Users have reported shutdowns on high.',
+    ja: 'Rosa Link は通話の開始時と終了時に遅れた DMR パケットを復元し、音量を滑らかに調整します。TETRA は弱い制御信号の復号を再試行します。スロットの検出だけでは同期は確定しません。平文音声には同期と手元のコードブックが必要です。ホーム画面で OK → 4 は P25 フェーズ 2、OK → 5 は TMO、OK → 6 は DMO の受信です。設定のテーマから Genderfluid を選べます。Rosa Link のウォーターフォール、UHF デュプレックス、CB の FM に対応。受信は 0.150～999 MHz、デジタルは 18 MHz から。TX OFF は送信不可。UHF 送信は校正により最大 520 MHz。高出力では電源断の報告があるため、低出力からお試しください。',
+    ko: 'Rosa Link가 통화 시작과 종료 시 늦게 도착한 DMR 패킷을 복구하고 재생 음량을 부드럽게 조절합니다. TETRA는 약한 제어 블록을 다시 처리합니다. 슬롯 감지만으로는 동기화를 확인할 수 없습니다. 암호화되지 않은 음성에는 동기화와 로컬 코드북이 필요합니다. 홈 화면에서 OK → 4는 P25 페이즈 2, OK → 5는 TMO, OK → 6은 DMO 수신입니다. 설정의 테마에서 Genderfluid를 선택하세요. Rosa Link 워터폴, UHF 듀플렉스 및 CB의 FM을 지원합니다. 수신은 0.150~999 MHz, 디지털은 18 MHz부터입니다. TX OFF는 송신 불가입니다. UHF 송신은 교정에 따라 최대 520 MHz입니다. 고출력에서 전원이 꺼진 사례가 있으니 저출력으로 시작하세요.',
+    ru: 'Rosa Link восстанавливает запоздавшие пакеты DMR в начале и конце вызова и плавно регулирует громкость. В TETRA добавлена повторная обработка слабых блоков управления. Для открытой речи нужны синхронизация и локальные таблицы. На главном экране выберите OK → 4 для P25 фазы 2, OK → 5 для TMO или OK → 6 для DMO. Тема Genderfluid доступна в настройках. Сохранены водопад Rosa Link, дуплекс на UHF и FM на CB. Приём 0,150–999 МГц, цифровые режимы от 18 МГц. TX OFF означает запрет передачи. Передача UHF до 520 МГц зависит от калибровки. Начните с малой мощности. На высокой возможны отключения.',
   }[code];
   ['.lead', '#language-label', '#edition-name', null, '#web-image', '#ssb-heading',
     '#ssb-help', '#ssb-label', '.source-link', '#other-label'].forEach((selector, i) => {
@@ -261,7 +261,7 @@ function syncRadioLanguage() {
 }
 
 function rosaLabel(kind) {
-  return 'Rosa 1.50e UHF2 · ' + (voice ? (isES() ? 'Voz TETRA · ' : 'TETRA voice · ') : '') + strings[kind === 'ssb' ? 13 : 12] + ' · ' + (radioLang === 'en' ? 'English' : 'Español');
+  return 'Rosa 1.50e UHF3 · ' + (voice ? (isES() ? 'Voz TETRA · ' : 'TETRA voice · ') : '') + strings[kind === 'ssb' ? 13 : 12] + ' · ' + (radioLang === 'en' ? 'English' : 'Español');
 }
 
 function showSelection(label) {
