@@ -377,7 +377,7 @@ test("Keep unedited high-power and D-STAR echo memories when saving a different 
  assert.throws(()=>encode(m),/D-STAR/);
 });
 
-test("Rosa 1.50e UHF3 keeps VFO, TMO/DMO, HF, CB and expanded UHF channel pairs",()=>{
+test("Rosa 1.50e UHF4 keeps VFO, TMO/DMO, HF, CB and expanded UHF channel pairs",()=>{
  const m=populated(),fields=channelForm(m,x=>x,{features:FEATURES+",RT950_ADV_RX,RT950_ADV_TX"});
  const field = k=>fields.find(f=>f.key===k);
  for (const [i,hz] of [392400000,999000000].entries()){
@@ -406,4 +406,24 @@ test("Rosa 1.50e UHF3 keeps VFO, TMO/DMO, HF, CB and expanded UHF channel pairs"
  r.channels[1].rxHz=150000;
  r.channels[0].txHz=26995000;
  assert.throws(()=>encode(r),/TX and RX|needs RX/);
+});
+
+test("Rosa downloads use the published release digest as a cache key",async (t)=>{
+ const root=new URL("../flash/rt950/",import.meta.url);
+ const {assets}=JSON.parse(readFileSync(new URL("edition.json",root),"utf8"));
+ const {webImage}=await import(new URL("rosa.js",root));
+ const stop=new Error("stop before fetching");
+ const seen=[];
+ t.mock.method(globalThis,"fetch",(url,options)=>{
+   assert.equal(options.credentials,"omit");
+   assert.equal(options.cache,"no-store");
+   const prefix=new URL("rosa/1.50e/",root).pathname;
+   assert.ok(url.pathname.startsWith(prefix));
+   const key=url.pathname.slice(prefix.length);
+   assert.equal(url.search,"?sha256="+assets[key].sha256);
+   seen.push(key);
+   throw stop;
+ });
+ for(const lang of ["es","en"])await assert.rejects(()=>webImage(lang),e=>e===stop);
+ assert.deepEqual(seen.sort(),Object.keys(assets).filter(k=>k.endsWith(".btf")).sort());
 });

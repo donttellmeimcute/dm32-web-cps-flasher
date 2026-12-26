@@ -10,23 +10,23 @@ const patchLength = 15832;
 const editions = {
   es: {
     prefix: '', name: 'RT950-Pro-Rosa-1.50e.btf', source: 'Fuentes-Rosa-1.50e.zip',
-    slot: 490256, finalSize: 518144, webSize: 501760, layoutSize: 325570,
-    webTables: 480348, ssbTables: 480364,
-    webDigest: '8ce58ce6a2d79d20c28553efc295cbd7b68e8e47cd3a162e16c07fdaa7ecb13e',
-    layoutDigest: '0faa10ee121f56ae77bf186308326ea7ea6f2917a8fbfa2d209fc46548e4a1d8',
-    finalDigest: '1a12c39615c416e620c6f92fd07b93c4443aaf6ef541b47373bd8bceb2ae6663',
-    voiceWeb: 'a25df35c4247a7525bdb47e31a3839966ae663b4d0f84ca75a9312ebc90d12e9',
-    voiceSSB: 'b179e824b17534f41fc9143652ea63ceacf54c0849a873f9143253dc5afb8944',
+    slot: 496280, finalSize: 524288, webSize: 507904, layoutSize: 327616,
+    webTables: 484792, ssbTables: 484808,
+    webDigest: '677e012c58e4b811a46e6484ef3f3b6f4f8052bd5f94ce00c2d85b9a8106c9af',
+    layoutDigest: '52233ae6ee7b6833d010b35daae1632d9b3b5bd2cb2d1ce878b0e58f728a9f73',
+    finalDigest: '6937b8fa14f688695e78acc88ce16b7785fe888a7ad2042c81ed0ce38961c65f',
+    voiceWeb: 'e43d0edf73e83cd0601106c3a4180616f6c9b99e085fadc4709001a701ec8502',
+    voiceSSB: 'e86648271900c6fef1e2ccc159b817b83725e443eb9ba371015b26eeea816719',
   },
   en: {
     prefix: 'en/', name: 'RT950-Pro-Rosa-1.50e-en.btf', source: 'Fuentes-Rosa-1.50e.zip',
-    slot: 489072, finalSize: 517120, webSize: 500736, layoutSize: 314339,
-    webTables: 479172, ssbTables: 479180,
-    webDigest: 'd5b2fd9cac976a5fd905297c31293dcc4f78b67639b02ad4d1b687cb77a350c3',
-    layoutDigest: 'dac2311c6d0b76e1d87513a2639d043b0a11a5ac50e6667cb7c28bdd9ff3d14c',
-    finalDigest: '853bf0d558be843170332ce47094aecbbbfda0bae9474b8212c1d671194fb330',
-    voiceWeb: '653893837e0a4928be2fe70166046b4c6cff63025b5c020e4940185a96b78d96',
-    voiceSSB: '08ac42aebf2268095d2c0fb087a5aa08a3411c04e1b1adbe6680e39b2139ee82',
+    slot: 495100, finalSize: 523264, webSize: 506880, layoutSize: 316363,
+    webTables: 483620, ssbTables: 483628,
+    webDigest: 'c488e30de76fa9f4c4faf02031c6964adeb964145dd7dba132de77c7f0be0327',
+    layoutDigest: '2efb266517cadf16a4f619718cdc850da5d954fea553203b31ae506f40f15771',
+    finalDigest: '09aefb7b0f316b4c52eee193f2048af39782e31009c907cdc89babf1593938d2',
+    voiceWeb: 'e54153f91f7a8f86535df17107198d48090af3c64b10607c687ce6e1c0458216',
+    voiceSSB: 'eab72d6686ac6959d4c7d51147ad1b9071c664d02a6b74114a59e451d2505335',
   },
 };
 
@@ -60,7 +60,11 @@ function invalid(es, en) {
 
 async function asset(name, size, expected) {
   // The URL never depends on the user file or any value read from the radio.
-  const response = await fetch(new URL(name, baseUrl), {
+  // Each edition uses the same path. Keep prior service-worker entries separate,
+  // including the .ssb-layout file that the installed PWA may read cache-first.
+  const url = new URL(name, baseUrl);
+  url.searchParams.set('sha256', expected);
+  const response = await fetch(url, {
     credentials: 'omit', mode: 'same-origin', redirect: 'error', cache: 'no-store',
     referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(30000)
   });
