@@ -182,13 +182,18 @@ dialog .actions { justify-content: flex-end; }
 #web-image:disabled { display: none; }
 .ssb-option { border-top: 0; border-radius: 0 0 14px 14px; background: white; }
 .ssb-option h3 { font-size: 1rem; }
-#ssb-help { font-size: .87rem; color: var(--muted); margin: .35rem 0 .65rem; }
+#ssb-help, #voice-help { font-size: .87rem; color: var(--muted); margin: .35rem 0 .65rem; }
 .ssb-input { display: inline-flex; gap: .5rem; align-items: center; font-weight: 650; cursor: pointer;
   border: 1px solid #d8a1bb; background: #fff6fa; color: #88204e; position: relative; }
 .ssb-input:focus-within { outline: 3px solid #bb467a; outline-offset: 2px; }
 .ssb-input:hover { background: #ffe2ef; }
 .ssb-input input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .ssb-input:has(:disabled) { opacity: .66; cursor: wait; }
+.ssb-option:has(+ #voice-box) { border-radius: 0; }
+#voice-download { display: block; width: fit-content; margin: .3rem 0 .75rem; font-size: .87rem; font-weight: 650; color: #88204e; }
+#voice-status:not(:empty) { margin: .6rem 0 0; font-size: .85rem; font-weight: 600; color: #17643e; }
+[data-problem] #voice-status { color: #96233a; }
+#voice-remove { font-size: .85rem; padding: .6rem .85rem; min-height: 40px; }
 #ssb-supported { display: inline-block; font-size: .78rem; margin: .45rem .45rem 0; color: var(--muted); }
 .source-link { display: inline-block; margin-top: .55rem; font-size: .8rem; }
 #other-images { margin-top: .5rem; font-size: .84rem; }
@@ -197,6 +202,7 @@ dialog .actions { justify-content: flex-end; }
 @media (max-width: 560px) {
   .radio-language { width: 100%; justify-content: space-between; }
   #web-image { width: 100%; }
+  #voice-remove { width: 100%; margin-top: .5rem; }
   #ssb-supported { display: block; margin-inline: 0; }
   .ssb-input { justify-content: center; width: 100%; }
 }

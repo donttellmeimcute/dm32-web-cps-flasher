@@ -1,4 +1,4 @@
-import { webImage, withOwnerSSB, sourceURL, copyPatch, withVoice } from "./rosa.js?v=rosa150e8";
+import { webImage, withOwnerSSB, sourceURL, copyPatch, withVoice, URL_ETSI } from "./rosa.js?v=rosa150e8-etsi1";
 import { render } from "./text.js";
 import { selector } from "../radtel.js";
 const BAUD_RATE = 115200;
@@ -15,7 +15,19 @@ const elements = Object.fromEntries(['firmware-file', 'experimental-button', 'fi
 const normalImage = document.getElementById('web-image');
 const voiceFile = document.getElementById('voice-file');
 const voiceRemove = document.getElementById('voice-remove');
+const voiceDownload = document.getElementById('voice-download');
+const voiceStatus = document.getElementById('voice-status');
+voiceDownload.href = URL_ETSI;
 let voice = null;
+let retryPatch = null;
+function clearRetryPatch() {
+  retryPatch?.fill(0);
+  retryPatch = null;
+}
+function currentPatch() {
+  if (imageKind === 'ssb') return copyPatch(firmware, radioLang);
+  return retryPatch?.slice() ?? null;
+}
 const ownerFile = document.getElementById('ssb-file');
 const edition = document.getElementById('edition-name');
 const radioLanguage = document.getElementById('rosa-language');
@@ -66,9 +78,10 @@ const choice = selector("rt950", () => {
   document.getElementById('rosa-language-label').textContent = strings[14];
   document.getElementById('voice-title').textContent = isES() ? 'Voz TETRA opcional' : 'Optional TETRA voice';
   document.getElementById('voice-help').textContent = isES()
-    ? 'Usa tu archivo tetra_tables.bin generado con tools/tetra_tables.py. Se procesa solo en este navegador.'
-    : 'Use your local tetra_tables.bin from tools/tetra_tables.py. The file stays in this browser.';
-  document.getElementById('voice-label').textContent = isES() ? 'Cargar tablas de voz' : 'Load voice tables';
+    ? 'Elige el ZIP original de ETSI sin descomprimir o un archivo tetra_tables.bin. Los archivos se quedan en este navegador.'
+    : 'Choose the original ETSI ZIP without extracting it, or select tetra_tables.bin. Files stay in this browser.';
+  voiceDownload.textContent = isES() ? 'Descargar el ZIP de ETSI' : 'Download the ZIP from ETSI';
+  document.getElementById('voice-label').textContent = isES() ? 'Elegir ZIP o BIN' : 'Choose ZIP or BIN';
   voiceRemove.textContent = isES() ? 'Quitar tablas' : 'Remove tables';
   document.getElementById('rosa-changes').textContent = {
     es: 'P25 reparte el trabajo de codificación para evitar cortes al hablar. NXDN48 y NXDN96 mantienen estable la pantalla y recuperan la sincronía tras perder un bloque sin volver a sintonizar. Al recibir DMR, el volumen sube más despacio entre sílabas y se recupera durante los silencios para que se entienda la voz baja. En DMR, el filtro reduce el ruido del micrófono en las pausas y conserva consonantes suaves en directo y con el hotspot calibrado. Si el repetidor descarta un bloque de voz, Rosa atenúa la última sílaba durante un máximo de 60 ms. Rosa Link recupera paquetes DMR que llegan tarde al principio y al final de una llamada y ajusta el volumen de forma gradual. En TETRA, «Reloj TMO CRC OK» confirma la sincronía de dos grupos de ráfagas. Para oír voz en claro hacen falta señalización válida y tablas locales. Desde la pantalla principal usa OK → 4 para P25 fase 2, OK → 5 para TMO y OK → 6 para DMO. Elige Genderfluid en Ajustes → Tema. Se conservan la cascada de Rosa Link, el dúplex UHF y CB en FM. RX de 0,150 a 999 MHz, digital desde 18 MHz. TX OFF indica un destino inactivo. TX en UHF hasta 520 MHz según calibración. Empieza en baja potencia. Se han comunicado apagados en alta.',
@@ -280,11 +293,17 @@ function useRosa(file) {
   const kind = file ? 'ssb' : 'web';
   const lang = radioLang;
   const tables = voice;
+  clearRetryPatch();
   return selectFirmware(rosaLabel(kind), async () => {
     const image = file ? await withOwnerSSB(file, lang) : await webImage(lang);
     if (!tables) return image;
     try {
       return await withVoice(image, tables, lang, Boolean(file));
+    } catch (error) {
+      // A rejected ZIP disarms the image. Retain only the verified SSB
+      // patch for the next file choice, so retrying cannot drop SSB.
+      if (file) retryPatch = copyPatch(image, lang);
+      throw error;
     } finally {
       image.fill(0);
     }
@@ -298,6 +317,11 @@ function updateControls() {
   ownerFile.disabled = busy || loading;
   voiceFile.disabled = voiceRemove.disabled = busy || loading || !webReleaseReady || pin !== null;
   voiceRemove.hidden = !voice;
+  voiceStatus.textContent = !voice ? '' : loading
+    ? (isES() ? 'Comprobando las tablas…' : 'Checking tables…')
+    : (imageKind === 'web' || imageKind === 'ssb')
+      ? (isES() ? 'Voz TETRA verificada' : 'TETRA voice verified')
+      : (isES() ? 'Revisa el error de instalación y vuelve a elegir el archivo.' : 'Check the error and choose the file again.');
   edition.textContent = strings[loading ? 10 : imageKind === 'web' ? 2 : imageKind === 'ssb' ? 3 : 11];
   radioLanguage.disabled = busy || loading || connecting || pin !== null;
   choice.input.disabled = busy || loading;
@@ -312,7 +336,10 @@ async function selectFirmware(label, read, kind = "other") {
   if (busy || loading) return;
   // Never leave a previous image armed after a failed file change.
   if (imageKind === 'ssb' || imageKind === 'web') firmware.fill(0);
-  if (kind === 'other') voice = null;
+  if (kind === 'other') {
+    voice = null;
+    clearRetryPatch();
+  }
   imageKind = '';
   firmware = undefined;
   document.body.removeAttribute('data-finished');
@@ -426,7 +453,7 @@ updateControls();
 normalImage.addEventListener('click', () => useRosa());
 function changeVoice(file) {
   if (voiceFile.disabled) return;
-  const patch = imageKind === 'ssb' ? copyPatch(firmware, radioLang) : null;
+  const patch = currentPatch();
   voice = file;
   useRosa(patch);
 }
@@ -446,7 +473,7 @@ radioLanguage.addEventListener('change', () => {
     radioLanguage.value = radioLang;
     return;
   }
-  const patch = imageKind === 'ssb' ? copyPatch(firmware, radioLang) : null;
+  const patch = currentPatch();
   radioLang = radioLanguage.value;
   syncRadioLanguage();
   useRosa(patch);

@@ -2,6 +2,9 @@
 // RT-950 Pro 1.50e. File import follows Hertzz58's tools/encrypt_btf.py.
 // This adapter reads only the Si4732 records in recognized owner-provided
 // updates. No OEM patch, user files, credentials or profile are distributed.
+import { fromArchive, URL_ETSI, BODY } from "../../static/js/flasher/tetratables.js?v=2f46118023";
+export { URL_ETSI };
+
 const baseUrl = new URL('./rosa/1.50e/', import.meta.url);
 const ssbDigest = '343076b9e4726056e8db469834f2610e5683095bf19b41674eb5d5bf0fa3dc9f';
 const patchLength = 15832;
@@ -161,15 +164,44 @@ export async function withOwnerSSB(file, language = 'es') {
   }
 }
 
-// Optional user-supplied speech codebooks. Only a complete, verified local
-// table block can be placed in a specific, hash-pinned Rosa build.
+// All boards use the same archive reader and the same ETSI codebooks.
+// Keep accepting the exact block produced by tools/tetra_tables.py. Neither
+// the owner's archive nor its extracted contents are sent to a server.
+const tableSize = 16 + BODY;
+const tableSHA256 = '8f0177e06420ccd4c50dbb9d47c6614ce6c4494789b11cd468489adba7910306';
+
+async function voiceBlock(file) {
+  const reject = () => invalid('Elige el ZIP original de ETSI (1.3.3 o 1.3.1) o un tetra_tables.bin válido.',
+                              'Choose the original ETSI ZIP (1.3.3 or 1.3.1) or a valid tetra_tables.bin.');
+  if (!file || !Number.isSafeInteger(file.size) || file.size < tableSize || file.size > 2 * 1024 * 1024) reject();
+  const input = new Uint8Array(await file.arrayBuffer());
+  let block;
+  try {
+    if (input.length !== file.size) reject();
+    // fromArchive checks the archive SHA-256 before opening any entry.
+    if (input.length === tableSize) block = input.slice();
+    else {
+      if (typeof DecompressionStream === 'undefined')
+        invalid('Actualiza el navegador o elige un tetra_tables.bin.', 'Update your browser or choose tetra_tables.bin.');
+      try { block = await fromArchive(input); }
+      catch { reject(); }
+    }
+    if (block.length !== tableSize || await digest(block) !== tableSHA256) reject();
+    return block;
+  } catch (error) {
+    block?.fill(0);
+    throw error;
+  } finally {
+    input.fill(0);
+  }
+}
+
 export async function withVoice(image, file, language, ssb) {
   const cfg = edition(language);
-  const reject = () => invalid('Comprueba el archivo tetra_tables.bin.', 'Check your tetra_tables.bin file.');
-  if (file.size !== 8976) reject();
-  const block = new Uint8Array(await file.arrayBuffer());
+  const reject = () => invalid('Las tablas de voz no coinciden con esta imagen de Rosa.',
+                              'The voice tables do not match this Rosa image.');
+  const block = await voiceBlock(file);
   try {
-    if (await digest(block) !== '8f0177e06420ccd4c50dbb9d47c6614ce6c4494789b11cd468489adba7910306') reject();
     if (await digest(image) !== (ssb ? cfg.finalDigest : cfg.webDigest)) reject();
     const result = image.slice();
     result.set(block, ssb ? cfg.ssbTables : cfg.webTables);
