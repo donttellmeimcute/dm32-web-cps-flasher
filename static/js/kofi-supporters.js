@@ -7,19 +7,20 @@ async function showSupporters(panel) {
         credentials: "omit",
         referrerPolicy: "no-referrer",
         cache: "no-store",
+        redirect: "error",
         signal: AbortSignal.timeout(5000)
     });
-    if (!response.ok) return;
+    if (!response.ok) throw new Error("Feed unavailable");
     const { supporters } = await response.json();
-    if (!Array.isArray(supporters)) return;
+    if (!Array.isArray(supporters)) throw new Error("Invalid feed");
 
     const names = new Set();
     for (const value of supporters) {
         if (typeof value !== "string") continue;
         const name = value.trim();
-        if (name) names.add(name);
+        if (name && name.length <= 120 && !name.includes("@")) names.add(name);
     }
-    if (!names.size) return;
+    if (!names.size) return false;
 
     const list = panel.querySelector("ul");
     for (const name of [...names].sort(new Intl.Collator(document.documentElement.lang).compare)) {
@@ -29,10 +30,22 @@ async function showSupporters(panel) {
         item.append(label);
         list.append(item);
     }
-    panel.hidden = false;
+    return true;
 }
 
-if (panel && !["localhost", "127.0.0.1", "[::1]"].includes(globalThis.location?.hostname)) {
-    // Offline use and an unavailable feed leave the support links and flasher usable.
-    showSupporters(panel).catch(() => {});
+const button = document.getElementById("show-supporters");
+if (button && panel && location.origin === "https://donttellmeimcute.github.io") {
+    panel.hidden = false;
+    button.addEventListener("click", async () => {
+        button.disabled = true;
+        const status = panel.querySelector('[role="status"]');
+        status.textContent = "";
+        try {
+            if (await showSupporters(panel)) button.hidden = true;
+            else status.textContent = button.dataset.empty;
+        } catch {
+            status.textContent = button.dataset.failure;
+            button.disabled = false;
+        }
+    });
 }

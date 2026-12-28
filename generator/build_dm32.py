@@ -45,7 +45,7 @@ class DM32Site(B.Site):
 
 	def flash_page(self, lang):
 		super().flash_page(lang)
-		# no flash log is sent from this site (static/js/flasher/app.js FLASH_LOG): its privacy note goes
+		# no flash log is sent from this site. Drop the upstream notice.
 		p = os.path.join(self.out, self.i18n.prefix(lang), "flash", "index.html")
 		with open(p, encoding="utf-8") as f:
 			text = f.read()
@@ -57,6 +57,10 @@ class DM32Site(B.Site):
 		credit = B.html.escape(self.t(lang, "site.credit_w5adh"))
 		stamp = '<p class="build-stamp">'
 		text = text.replace(stamp, f"<p>{credit}</p>\n\t\t{stamp}", 1)
+		info, action, done, failed = [B.html.escape(self.t(lang, "privacy." + key)) for key in ("count_info", "count", "done", "failure")]
+		choice = (f'<p hidden class="small">{info} <button type="button" class="btn" id="count-once" '
+				  f'data-success="{done}" data-failure="{failed}">{action}</button> <span id="count-result" role="status"></span></p>')
+		text = text.replace(stamp, choice + stamp, 1)
 		root = os.path.relpath(self.out, os.path.dirname(p))
 		asset = "static/js/visit-counter.js"
 		with open(os.path.join(self.out, asset), "rb") as f:
@@ -97,6 +101,10 @@ class DM32Site(B.Site):
 		for name, obj in self.json_data().items():
 			self.write("data/" + name, json.dumps(obj, indent=1, ensure_ascii=False) + "\n")
 		self.copy_firmware()
+		for prefix in ("", "en/", "ru/", "ja/", "ko/"):
+			page = prefix + "privacy/index.html"
+			with open(B.repo.path("site", "templates", page), encoding="utf-8") as f:
+				self.write(page, f.read())
 		for lang in self.i18n.codes:
 			self.home(lang)
 			self.flash_page(lang)

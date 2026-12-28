@@ -164,10 +164,11 @@ automatizadas y compila sin avisos; queda pendiente probarla en una radio físic
 escribir. La selección de funciones individuales genera un comando para compilar en el repositorio del firmware.
 En **Usar mi propia compilación del firmware** se puede instalar el `rfoundry_dm32.bin` resultante con su manifiesto opcional.
 
-El registro de instalaciones y el envío de informes y archivos al backend de RadioFoundry están desactivados.
-"Informar de un problema" solo descarga el informe para adjuntarlo a un issue. Abacus cuenta las aperturas del
-flasher y las agrupa por idioma de la página y país aproximado, sin cookies ni datos de la radio.
-Country.is estima el país a partir de la IP de la conexión y el sitio solo usa el código de país para el recuento.
+### [Privacidad y datos locales](privacy/index.html)
+
+El flasher procesa los archivos en el equipo. No envía archivos, registros de instalación ni datos de la compilación instalada a RadioFoundry. Los diagnósticos se descargan localmente con los adjuntos desmarcados. Revisa el ZIP antes de compartirlo. Los issues son públicos.
+
+GitHub sirve el sitio, los catálogos y el firmware. El contador de Abacus y la lista de donantes de Ko-fi en Cloudflare solo se consultan a petición. No se estima el país. Los totales históricos continúan disponibles en el panel de estadísticas. La lista recoge nombres de aportaciones públicas. El aviso explica cómo pedir una baja y cómo borrar las preferencias, el borrador del CPS y los datos de recuperación por separado.
 
 ### Baofeng DM-1701 experimental
 
@@ -346,9 +347,7 @@ RadioFoundry. Static site, everything runs in the browser; Spanish at the root, 
   P25 work on an install without the codec.
 - **New firmware:** package it with `tools/release.py` in the firmware tree, then `python tools/set_firmware.py
   <manifest.json>` here (updates `firmware/dm32/` and `data/releases.json`).
-- **Privacy:** flash logs and uploads to the RadioFoundry backend are disabled. Abacus counts visits by page
-  language and approximate country without cookies or radio data. Country.is estimates the country from the
-  connection's IP address. The site only uses the returned country code for counting.
+- [Privacy and local data](en/privacy/index.html) explains GitHub hosting and downloads, optional RadioID queries, the one-visit Abacus counter and the on-demand Ko-fi list. There is no country lookup. Diagnostic ZIPs are local with attachments off by default. Review any ZIP before sharing. Use the privacy page to remove settings, drafts or recovery data independently.
 - **Look:** `static/css/tokens.css` and the last block of `static/css/site.css` (system fonts only, RadioFoundry credits kept);
   every page starts with a Ko-fi and Throne support bar, in the page flow (it never covers the content).
 - **Credits:** RadioFoundry Authors (MIT, original flasher/editor), Open25-DM32 by tylerwatt12 (GPL-3.0 firmware base),

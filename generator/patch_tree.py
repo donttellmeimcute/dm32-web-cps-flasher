@@ -65,8 +65,14 @@ for rel in ("templates/home.html", "templates/base.html", "templates/partials/be
 shutil.copy(os.path.join(HERE, "build_dm32.py"), os.path.join(SITE, "build_dm32.py"))
 shutil.copy(os.path.join(HERE, "..", "estadisticas", "index.html"), os.path.join(SITE, "templates", "visit-stats.html"))
 
+for prefix in ("", "en/", "ru/", "ja/", "ko/"):
+	rel = prefix + "privacy/index.html"
+	dest = os.path.join(SITE, "templates", rel)
+	os.makedirs(os.path.dirname(dest), exist_ok=True)
+	shutil.copy(os.path.join(HERE, "..", rel), dest)
+
 # Site-specific assets copied into the scratch tree before generation.
-for rel in ("img/lyra.png", "img/favicon-lyra.png", "css/tokens.css", "css/site.css", "js/visit-counter.js", "js/flasher/custommodes.js"):
+for rel in ("img/lyra.png", "img/favicon-lyra.png", "css/tokens.css", "css/site.css", "js/visit-counter.js", "js/kofi-supporters.js", "js/privacy.js", "css/privacy.css", "js/flasher/custommodes.js"):
 	shutil.copy(os.path.join(HERE, "..", "static", rel), os.path.join(SITE, "static", rel))
 
 # the codeplug editor's practice radio is a DM-32UV (the only radio in radios.json here)
@@ -97,6 +103,10 @@ edit(APP, [
 	 '\t\t\t\t: plan.startAsk.length && !(START_KEEP in S.decided) ? "flash.update.start_first" : "flash.update.decide_first"));',
 	 "disabled: busy || (S.updateBackup && !!backupPanel) }));"),
 ])
+
+# Never send a custom build fingerprint. Keep the upstream fallback and make local attachments opt-in.
+between(APP, "async function buildRecord(p, r) {", "function updateView() {", "async function buildRecord() { return null; }\n\n")
+edit(APP, [('checked: true,\n\t\tlabel: t("report.attach_', 'checked: false,\n\t\tlabel: t("report.attach_')], count=None)
 
 between(APP, "function buildView() {", "// Escape closes the open ⓘ bubble", """\
 // Open25-DM32 site: the firmware step. One image, hosted on this site (data/releases.json), no feature choice and no

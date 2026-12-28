@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Back up and restore the full 4 MiB NAND storage in an RT-950 Pro over Web Serial.">
   <link rel="icon" href="../../static/img/favicon-lyra.png">
@@ -72,7 +75,7 @@
       <div class="section-heading"><h2 id="log-title">Activity</h2><button id="clear-log-button" class="text-button" type="button">Clear</button></div>
       <pre id="activity-log" aria-live="polite">Ready.</pre>
     </section>
-  </main>
+  <p><a data-privacy-link href="../../privacy/index.html" target="_blank" rel="noopener noreferrer">Privacidad</a> · <a data-privacy-link href="../../en/privacy/index.html" target="_blank" rel="noopener noreferrer">Privacy</a></p></main>
   <script type="module" src="nand-backup.js"></script>
 </body>
 </html>

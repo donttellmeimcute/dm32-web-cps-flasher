@@ -3,6 +3,9 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-OQQk7nSVnXE0CulIOJTfVXwCy8wyfFwcfZ3QnfZHJFE='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: https://dm32-kofi-supporters.rkurogata.workers.dev/supporters; object-src 'none'; base-uri 'none'; form-action 'none'">
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NXDN-P25-DM32 · DM32 Web CPS &amp; Flasher</title>
 <meta name="description" content="Update the Baofeng DM-32UV and edit its channels with the NXDN-P25-DM32 web flasher and codeplug editor.">
@@ -113,6 +116,9 @@
       </div>
       <section class="kofi-supporters" data-kofi-supporters hidden aria-labelledby="kofi-supporters-title">
         <h3 id="kofi-supporters-title">Ko-fi supporters</h3>
+        <p class="small">Requesting the list shares your IP with Cloudflare. Public Ko-fi tips can display your name.</p>
+        <button type="button" class="btn" id="show-supporters" data-failure="Request could not be confirmed." data-empty="No names to display.">View supporters</button>
+        <span role="status"></span>
         <ul role="list"></ul>
       </section>
     </div>
@@ -163,6 +169,7 @@
 <footer class="site-footer">
 	
 	<div class="wrap footer-row">
+		<p><a data-privacy-link href="privacy/index.html" target="_blank" rel="noopener noreferrer">Privacy and local data</a></p>
 		<p>Site MIT (The RadioFoundry Authors) · firmware GPL-3.0-or-later · <a href="https://github.com/donttellmeimcute/DM32-nxdn-p25">Firmware source</a> · <a href="https://github.com/donttellmeimcute/dm32-web-cps-flasher">Site source</a></p>
 		<div class="footer-support">
 			<a href="https://ko-fi.com/lyraarsgoetia" target="_blank" rel="noopener" aria-label="Support lyra XE1POC on Ko-fi: development of the firmware and flasher (opens in a new tab)">Support me on Ko-fi</a>
@@ -173,7 +180,7 @@
 	</div>
 </footer>
 <script type="module" src="../static/js/site.js?v=20261118r1"></script>
-<script type="module" src="../static/js/kofi-supporters.js?v=db7cb8a6d1"></script>
+<script type="module" src="../static/js/kofi-supporters.js?v=c15baafe52"></script>
 
 <script type="module" src="../static/js/pwa.js?v=d48f1f6a34"></script>
 </body>

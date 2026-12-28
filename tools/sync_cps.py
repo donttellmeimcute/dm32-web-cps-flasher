@@ -50,7 +50,10 @@ def editor_page(path, packaged, digest):
     # The editor bundled with DM32 firmware only mentions that model's cable.
     language = "en" if path.startswith("en/") else "es"
     site_strings = json.loads((ROOT / f"generator/i18n/{language}.json").read_bytes())
-    strings["editor.connect.none"] = site_strings["editor.connect.none"]
+    for key in ("editor.connect.none", "editor.rid.proxy_note", "report.text", "report.downloaded", "report.attach_note"):
+        strings[key] = site_strings[key]
+    for key in ("report.text_backend", "report.kept", "report.text_send", "report.privacy_text", "report.privacy_off"):
+        strings.pop(key, None)
     strings.update(bluetooth_cps.strings(language))
     # Keep a translation containing '<' inside the JSON script.
     encoded = json.dumps(strings, ensure_ascii=False).replace("<", r"\u003c")

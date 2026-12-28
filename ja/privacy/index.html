@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>プライバシーについて · DM32 Web CPS &amp; Flasher</title>
+<link rel="stylesheet" href="../../static/css/tokens.css">
+<link rel="stylesheet" href="../../static/css/privacy.css?v=9624f19145">
+<script type="module" src="../../static/js/privacy.js?v=a655966a3a"></script>
+</head>
+<body data-success="このブラウザーから削除しました。" data-failure="削除を完了できません。他のタブを閉じて保存の権限を確認してください。">
+<header>
+  <nav><a href="../flash/index.html">← Web Flasher</a><div class="languages"><a lang="es" hreflang="es" href="../../privacy/index.html">Español</a><a lang="en" hreflang="en" href="../../en/privacy/index.html">English</a><a lang="ru" hreflang="ru" href="../../ru/privacy/index.html">Русский</a><a lang="ja" hreflang="ja" href="../../ja/privacy/index.html" aria-current="page">日本語</a><a lang="ko" hreflang="ko" href="../../ko/privacy/index.html">한국어</a></div></nav>
+</header>
+<main>
+  <time datetime="2026-12-27">2026-12-27</time>
+  <h1>プライバシーについて</h1>
+  <p class="lead">Lyra（XE1POC）の Web Flasher と CPS エディターは、端末上でファイルを処理し、無線機と通信します。アカウントや定期購入、有料体験は不要です。</p>
+  <h2>端末に残るデータ</h2>
+  <p>選択したファームウェア、メモリーの読み出しデータ、バックアップ、連絡先はサーバーにアップロードされません。診断用の ZIP にはブラウザー情報、ログ、ファイル名、選択した添付ファイルが含まれることがあります。GitHub の Issue は公開されるため、共有前に内容をご確認ください。</p>
+  <p>設定、CPS の下書き、復旧データは、利用者またはブラウザーが削除するまで残ることがあります。公開リソースはオフライン用にキャッシュされます。キャッシュやシリアルポート、USB、Bluetooth の権限はサイト設定で管理できます。ドメイン全体の消去は他のプロジェクトにも影響します。</p>
+  <h2>外部サービスとの通信</h2>
+  <p><a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection" rel="noreferrer">GitHub Pages</a> はセキュリティのために IP アドレスを記録します。カタログやファームウェアなどは GitHub から取得します。ファイルのリクエストから機種と言語がわかる場合があります。RadioID のオンライン検索では選択地域を RadioID.net に送信し、失敗時には Corsfix または AllOrigins に送信します。API キーの送信先は RadioID.net のみです。手元の CSV も使用できます。</p>
+  <p>訪問の集計は初期状態で無効です。今回の訪問を集計する操作をした場合のみ、公開集計のために Abacus に IP アドレスとページの言語が伝わります。選択は保存せず、国の推定も行いません。統計の閲覧でも Abacus に接続します。過去の国別集計は残ります。</p>
+  <p>支援者一覧の読み込み時には Cloudflare に IP アドレスが伝わります。外部の支援サービスには各社の方針が適用されます。プロジェクトは Ko-fi から支払い通知を受け取り、支援が公開かどうかを確認します。対象となる公開支援の表示名のみを、削除されるまで保存し公開します。名前を載せたくない場合は非公開の支援を選択してください。一覧は謝辞であり、レビューではありません。</p>
+  <section id="storage">
+    <h2>このブラウザーのデータを削除</h2>
+    <p>転送を完了し、バックアップを保存してから他のツールのタブを閉じてください。無線機、ダウンロード済みファイル、外部サービスの記録には影響しません。開いたままのタブがデータを再保存することがあります。</p>
+    <div class="action">
+      <p>言語、テーマ、このタブの通知、エディター設定、RadioID の API キーが削除されます。</p>
+      <button type="button" data-erase="preferences" data-confirm="言語、テーマ、このタブの通知、エディター設定、RadioID の API キーが削除されます。 設定と RadioID キーを削除?">設定と RadioID キーを削除</button>
+      <span role="status"></span>
+    </div>
+    <div class="action">
+      <p>下書きにしか保存されていない変更は失われます。</p>
+      <button type="button" data-erase="draft" data-confirm="下書きにしか保存されていない変更は失われます。 CPS の下書きを削除?">CPS の下書きを削除</button>
+      <span role="status"></span>
+    </div>
+    <div class="action">
+      <p>チップ ID に関連付けられたコーデックのコピーとブートローダーのキーが削除されます。無線機の復旧に必要な場合があります。書き込みが中断した場合は削除しないでください。</p>
+      <button type="button" data-erase="recovery" data-confirm="チップ ID に関連付けられたコーデックのコピーとブートローダーのキーが削除されます。無線機の復旧に必要な場合があります。書き込みが中断した場合は削除しないでください。 復旧データを削除?">復旧データを削除</button>
+      <span role="status"></span>
+    </div>
+  </section>
+  <h2>お問い合わせと変更</h2>
+  <p>開示、訂正、削除、利用停止、同意の撤回は、<a href="https://t.me/+fGNVb8mR-eliYmMx" rel="noreferrer">Telegram</a> のプロジェクトグループから Lyra（XE1POC）に個別メッセージでご連絡ください。依頼内容と必要に応じて公開表示名をお知らせください。個人情報、キー、ファイルをグループや GitHub に投稿しないでください。</p>
+  <p>変更は日付を更新してここに掲載します。外部サービスのログや保管期間は各社が管理しており、ローカルでの削除は反映されません。</p>
+</main>
+</body>
+</html>

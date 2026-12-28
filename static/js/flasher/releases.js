@@ -12,6 +12,7 @@ function catalogRoots(root) {
 async function readCatalog(root, name, fresh) {
 	const query = fresh ? `?check=${Date.now()}` : "";
 	const res = await fetch(`${root}data/${name}${query}`, {
+		credentials: "omit", referrerPolicy: "no-referrer",
 		cache: fresh || root === SYNCED_RELEASE_ROOT ? "no-store" : "no-cache",
 		signal: AbortSignal.timeout(4500),
 	});

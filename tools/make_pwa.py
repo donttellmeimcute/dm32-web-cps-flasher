@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "static"
 
 PAGES = [
+    "privacy/index.html", "en/privacy/index.html", "ru/privacy/index.html", "ja/privacy/index.html", "ko/privacy/index.html",
     "index.html", "flash/index.html", "codeplug/index.html",
     "en/index.html", "en/flash/index.html", "en/codeplug/index.html",
     "ru/flash/index.html", "ja/flash/index.html", "ko/flash/index.html",
@@ -102,7 +103,7 @@ self.addEventListener("install", (e) => {{
 
 self.addEventListener("activate", (e) => {{
 	e.waitUntil(caches.keys()
-		.then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+		.then((keys) => Promise.all(keys.filter((k) => /^dm32-site-[0-9a-f]{{10}}$/.test(k) && k !== CACHE).map((k) => caches.delete(k))))
 		.then(() => self.clients.claim()));
 }});
 
@@ -112,7 +113,7 @@ self.addEventListener("fetch", (e) => {{
 	const req = e.request;
 	if (req.method !== "GET") return;
 	const url = new URL(req.url);
-	if (url.origin !== location.origin) return;
+	if (url.origin !== location.origin || !url.href.startsWith(self.registration.scope)) return;
 	if (url.pathname === new URL("data/amsat-tle.txt", self.registration.scope).pathname) return;
 	if (url.search.includes("check=")) return;	// the editor's own freshness check
 	if (url.pathname.startsWith(new URL("static/cps/", self.registration.scope).pathname)) {{
@@ -120,33 +121,28 @@ self.addEventListener("fetch", (e) => {{
 		e.respondWith(caches.open(CACHE).then(async (c) => (await c.match(req, {{ignoreSearch: true}})) || fetch(req)));
 		return;
 	}}
-	const soft = req.mode === "navigate" || /\\.(json|bin|btf|zip)$/.test(url.pathname) || url.pathname.endsWith("/");
-	const net = fetch(req).then((r) => {{
-		if (r.ok) caches.open(CACHE).then((c) => c.put(req, r.clone()));
-		return r;
-	}}).catch(() => null);
-	const cacheHit = async () => {{
-		let hit = await caches.match(req);
-		if (!hit && req.mode === "navigate") hit = await caches.match(new Request(url.pathname + "index.html"));
-		if (!hit && /\\.(json|zip)$/.test(url.pathname)) {{
-			// a firmware or data file whose name changed with a release: try the directory's cached entries
-			const dir = url.pathname.slice(0, url.pathname.lastIndexOf("/") + 1);
-			const keys = await caches.keys();
-			for (const k of keys) {{
-				const store = await caches.open(k);
-				for (const key of await store.keys()) {{
-					if (key.url.startsWith(dir)) {{
-						hit = await store.match(key);
-						if (hit) break;
-					}}
-				}}
-				if (hit) break;
-			}}
+	// Never persist navigation parameters or arbitrary same-origin queries. Only cache
+	// published resources in this app's own cache, matching firmware by exact URL.
+	const navigation = req.mode === "navigate";
+	const path = url.pathname + (url.pathname.endsWith("/") ? "index.html" : "");
+	const key = navigation ? new Request(new URL(path, url.origin)) : req;
+	if (navigation && !PRECACHE.includes(path.slice(new URL(self.registration.scope).pathname.length))) return;
+	if (!navigation && url.search && !/^\\?(v=[\\w.-]+|sha256=[0-9a-f]{{64}})$/.test(url.search)) return;
+	const networkFirst = navigation || /\\.(json|bin|btf|zip)$/.test(path);
+	e.respondWith((async () => {{
+		const store = await caches.open(CACHE);
+		const hit = await store.match(key);
+		if (hit && !networkFirst) return hit;
+		try {{
+			const result = await fetch(req);
+			if (result.ok && !result.redirected && (!navigation || !url.search))
+				await store.put(key, result.clone()).catch(() => {{}});
+			return result;
+		}} catch (error) {{
+			if (hit) return hit;
+			throw error;
 		}}
-		return hit;
-	}};
-	if (soft) e.respondWith(net.then((r) => r || cacheHit()));
-	else e.respondWith(caches.match(req).then((hit) => hit || net));
+	}})());
 }});
 """
     (ROOT / "sw.js").write_text(body, encoding="utf-8")

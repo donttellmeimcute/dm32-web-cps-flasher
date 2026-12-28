@@ -3,6 +3,9 @@
 <html lang="es-MX">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: https://abacus.jasoncameron.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Visitas al flasher DM32</title>
@@ -51,13 +54,14 @@
     tr > :last-child { text-align: end; font-variant-numeric: tabular-nums; }
     [role="status"]:empty { display: none; }
 </style>
-<script type="module" src="../static/js/visit-counter.js?v=961c2230ef"></script>
+<script type="module" src="../static/js/visit-counter.js?v=1ca364cb09"></script>
 </head>
 <body>
 <main>
     <h1>Visitas al flasher DM32</h1>
     <output id="visit-total">—</output>
-    <p>El total incluye todas las aperturas desde que se activó el contador. Los desgloses empiezan con las visitas registradas tras esta actualización.</p>
+    <p>El total combina el historial y las visitas que ahora se registran de forma voluntaria. El desglose por país solo incluye datos históricos. Al consultar los totales, Abacus recibe tu IP y los contadores solicitados.</p>
+    <p><button type="button" id="load-stats">Consultar en Abacus</button></p>
     <div class="breakdowns">
         <section aria-labelledby="languages-title">
             <h2 id="languages-title">Idioma del flasher</h2>
@@ -67,14 +71,15 @@
             </table>
         </section>
         <section aria-labelledby="countries-title">
-            <h2 id="countries-title">País aproximado</h2>
+            <h2 id="countries-title">País aproximado · histórico</h2>
             <table aria-labelledby="countries-title">
                 <thead><tr><th scope="col">País</th><th scope="col">Visitas</th></tr></thead>
                 <tbody id="visit-countries"></tbody>
             </table>
-            <p id="visit-country-status" role="status">Consultando países…</p>
+            <p id="visit-country-status" role="status"></p>
         </section>
     </div>
+    <p><a data-privacy-link href="../privacy/index.html" target="_blank" rel="noopener noreferrer">Privacidad y datos locales</a></p>
     <noscript><p>Activa JavaScript para consultar el total.</p></noscript>
 </main>
 </body>

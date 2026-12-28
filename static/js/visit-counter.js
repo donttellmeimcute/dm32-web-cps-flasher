@@ -3,7 +3,8 @@ const FLASHER_ORIGIN = "https://donttellmeimcute.github.io";
 const COUNTER_API = "https://abacus.jasoncameron.dev";
 const COUNTER_NAMESPACE = "donttellmeimcute-dm32-web-cps-flasher";
 const TOTAL = "page-views";
-const LANGUAGES = { es: "Español", en: "Inglés" };
+const LANGUAGES = { es: "Español", en: "Inglés", ru: "Ruso", ja: "Japonés", ko: "Coreano" };
+// Read-only support for historical totals. New visits never write country counters.
 const COUNTRY_CODES = `
 AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ
 BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR
@@ -27,7 +28,7 @@ function requestCounter(operation, key) {
         credentials: "omit",
         referrerPolicy: "no-referrer",
         cache: "no-store",
-        keepalive: operation === "hit",
+        redirect: "error",
         signal: AbortSignal.timeout(5000)
     });
 }
@@ -40,39 +41,13 @@ async function readCount(key) {
     throw new Error("Invalid counter response");
 }
 
-async function detectCountry() {
-    try {
-        const response = await fetch("https://api.country.is/", {
-            credentials: "omit",
-            referrerPolicy: "no-referrer",
-            cache: "no-store",
-            signal: AbortSignal.timeout(2500)
-        });
-        if (response.ok) {
-            const { country } = await response.json();
-            if (COUNTRY_CODES.includes(country)) return country;
-        }
-    } catch {
-        // Connectivity and privacy filters can prevent country detection.
-    }
-    return null;
-}
-
-async function countCountry() {
-    const country = await detectCountry();
-    if (!country) {
-        await requestCounter("hit", UNKNOWN);
-        return;
-    }
-    const bucket = await requestCounter("hit", bucketFor(country));
-    if (bucket.ok) await requestCounter("hit", `country-${country}`);
-}
-
-function countVisit() {
+// One deliberate click counts this visit only. No location service, identifier or saved consent.
+async function countVisit() {
     const language = document.documentElement.lang;
-    requestCounter("hit", TOTAL).catch(() => {});
-    if (Object.hasOwn(LANGUAGES, language)) requestCounter("hit", `language-${language}`).catch(() => {});
-    countCountry().catch(() => {});
+    const keys = [TOTAL];
+    if (Object.hasOwn(LANGUAGES, language)) keys.push("language-" + language);
+    const replies = await Promise.all(keys.map(key => requestCounter("hit", key)));
+    if (!replies.every(r => r.ok)) throw new Error("Counter unavailable");
 }
 
 function showRows(body, rows) {
@@ -138,15 +113,32 @@ async function showStats(output) {
         : !countries.length && !unknown ? "Aún no hay visitas desglosadas por país." : "";
 }
 
-const output = document.getElementById("visit-total");
-if (output) {
-    showStats(output).catch(() => {
-        document.getElementById("visit-country-status").textContent = "No se pudieron cargar las estadísticas.";
-    });
-} else if (location.origin === FLASHER_ORIGIN && document.body.classList.contains("page-flash")) {
-    if (document.prerendering) {
-        document.addEventListener("prerenderingchange", countVisit, { once: true });
-    } else {
-        countVisit();
+const read = document.getElementById("load-stats");
+read?.addEventListener("click", async () => {
+    read.disabled = true;
+    const status = document.getElementById("visit-country-status");
+    status.textContent = "Consultando el historial…";
+    try {
+        await showStats(document.getElementById("visit-total"));
+    } catch {
+        status.textContent = "No se pudieron cargar las estadísticas.";
+    } finally {
+        read.disabled = false;
     }
+});
+
+const optIn = document.getElementById("count-once");
+if (optIn && location.origin === FLASHER_ORIGIN && !navigator.globalPrivacyControl &&
+    navigator.doNotTrack !== "1" && new URLSearchParams(location.search).get("reporting") !== "0") {
+    optIn.parentElement.hidden = false;
+    optIn.addEventListener("click", async () => {
+        optIn.disabled = true;
+        const status = document.getElementById("count-result");
+        try {
+            await countVisit();
+            status.textContent = optIn.dataset.success;
+        } catch {
+            status.textContent = optIn.dataset.failure;
+        }
+    }, { once: true });
 }

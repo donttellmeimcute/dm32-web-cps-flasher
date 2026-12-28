@@ -9,6 +9,7 @@
 #     python tools/offline_zip.py
 import base64
 import json
+import hashlib
 import re
 import sys
 import zipfile
@@ -157,6 +158,13 @@ def page(lang):
     # the bundle takes the editor script's place: after the page's inline i18n JSON, as the module it replaces ran
     html = SCRIPTS.sub("", html, count=1)
     html = SCRIPTS.sub(lambda m: f"<script>\n{js}\n</script>", html, count=1)
+    # Authorize only this exact inlined module and omit the online supporters widget.
+    digest = base64.b64encode(hashlib.sha256(("\n" + js + "\n").encode()).digest()).decode()
+    html = html.replace("script-src 'self'", f"script-src 'self' 'sha256-{digest}'", 1)
+    html = re.sub(r'<script type="module" src="[^"]*js/kofi-supporters.js[^"]*"></script>', "", html)
+    prefix = "" if lang == "es" else "en/"
+    html = html.replace('data-privacy-link href="../privacy/index.html"',
+                        f'data-privacy-link href="https://donttellmeimcute.github.io/dm32-web-cps-flasher/{prefix}privacy/index.html"')
     html = OTHER_LINKS.sub("", html)
     html = PWA_SCRIPT.sub("", html)
     html = PWA_ROW.sub("", html)

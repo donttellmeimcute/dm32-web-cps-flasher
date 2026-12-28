@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy notice · DM32 Web CPS &amp; Flasher</title>
+<link rel="stylesheet" href="../../static/css/tokens.css">
+<link rel="stylesheet" href="../../static/css/privacy.css?v=9624f19145">
+<script type="module" src="../../static/js/privacy.js?v=a655966a3a"></script>
+</head>
+<body data-success="Cleared in this browser." data-failure="Could not finish clearing data. Close other tabs and check storage permissions before retrying.">
+<header>
+  <nav><a href="../flash/index.html">← Web Flasher</a><div class="languages"><a lang="es" hreflang="es" href="../../privacy/index.html">Español</a><a lang="en" hreflang="en" href="../../en/privacy/index.html" aria-current="page">English</a><a lang="ru" hreflang="ru" href="../../ru/privacy/index.html">Русский</a><a lang="ja" hreflang="ja" href="../../ja/privacy/index.html">日本語</a><a lang="ko" hreflang="ko" href="../../ko/privacy/index.html">한국어</a></div></nav>
+</header>
+<main>
+  <time datetime="2026-12-27">2026-12-27</time>
+  <h1>Privacy notice</h1>
+  <p class="lead">Lyra (XE1POC) provides the Web Flasher and CPS editor. They process your files and communicate with the radio on your device. No account, subscription or paid trial is required.</p>
+  <h2>What stays on your device</h2>
+  <p>Selected firmware, memory dumps, backups and contacts are not uploaded. Downloadable diagnostic ZIPs can include browser details, logs, filenames and attachments you select. Review them before sharing. GitHub issues are public.</p>
+  <p>Preferences, a CPS draft and recovery data may persist until you or your browser clear them. The browser also caches public resources for offline use. Manage the cache and serial, USB or Bluetooth permissions in site settings. Clearing the entire domain can affect other projects.</p>
+  <h2>Network connections</h2>
+  <p><a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection" rel="noreferrer">GitHub Pages</a> logs IP addresses for security. The site reads the project catalog and downloads resources and firmware from GitHub. File requests may identify the model and language selected. Optional RadioID queries send the selected region to RadioID.net and, if direct access fails, to Corsfix or AllOrigins. Only RadioID.net receives the API key. You can import a local CSV instead.</p>
+  <p>Counting is off by default. Only choosing to count this visit contacts Abacus to add to public totals. It receives your IP and the page language. The site does not remember that choice or look up your country. Viewing statistics also contacts Abacus. Historical country totals remain aggregated.</p>
+  <p>Loading the supporter list shares your IP with Cloudflare. External support links open services with their own policies. Ko-fi sends payment notifications to the project to check whether each tip is public. The service stores and publishes only the display names of eligible public tips until removed. Choose a private tip to keep your name off the list. This list acknowledges contributions.</p>
+  <section id="storage">
+    <h2>Clear data in this browser</h2>
+    <p>Finish transfers, save a backup and close other tabs running these tools first. This will leave the radio, downloads and provider records untouched. Open tabs may save data again.</p>
+    <div class="action">
+      <p>This removes language, theme, tab notices, editor preferences and the RadioID API key.</p>
+      <button type="button" data-erase="preferences" data-confirm="This removes language, theme, tab notices, editor preferences and the RadioID API key. Clear preferences and RadioID key?">Clear preferences and RadioID key</button>
+      <span role="status"></span>
+    </div>
+    <div class="action">
+      <p>Changes saved only in the local codeplug draft will be lost.</p>
+      <button type="button" data-erase="draft" data-confirm="Changes saved only in the local codeplug draft will be lost. Clear CPS draft?">Clear CPS draft</button>
+      <span role="status"></span>
+    </div>
+    <div class="action">
+      <p>This removes bootloader keys and codec copies linked to chip IDs. You may need them to recover a radio. Keep these if an installation was interrupted.</p>
+      <button type="button" data-erase="recovery" data-confirm="This removes bootloader keys and codec copies linked to chip IDs. You may need them to recover a radio. Keep these if an installation was interrupted. Clear recovery data?">Clear recovery data</button>
+      <span role="status"></span>
+    </div>
+  </section>
+  <h2>Contact and updates</h2>
+  <p>For access, correction, deletion, objection or withdrawal of consent, privately message Lyra (XE1POC) through the project group on <a href="https://t.me/+fGNVb8mR-eliYmMx" rel="noreferrer">Telegram</a>. Specify your request and public alias if applicable. Keep personal details, keys and files out of the group and public GitHub issues.</p>
+  <p>Changes will appear here with a revised date. Each provider manages its own logs and retention periods. Local deletion does not remove those records.</p>
+</main>
+</body>
+</html>

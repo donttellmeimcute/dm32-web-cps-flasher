@@ -1,0 +1,26 @@
+/* SPDX-License-Identifier: MIT */
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--text); background: var(--bg); font: 1rem/1.6 var(--font-sans); }
+header { background: var(--hero-bg); color: var(--hero-text); }
+nav, main { width: min(46rem, 100% - 2rem); margin-inline: auto; }
+nav, .languages { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1.1rem; }
+nav { padding-block: 1rem; justify-content: space-between; font-size: .92rem; }
+a { color: var(--link); text-underline-offset: .2em; }
+nav a { color: inherit; }
+nav [aria-current] { color: #7beed1; text-decoration: none; }
+main { margin-block: clamp(1.5rem, 4vw, 3rem); overflow-wrap: anywhere; }
+h1, h2 { line-height: 1.22; }
+h1 { margin: .3rem 0 1rem; font-size: var(--h1); letter-spacing: -.035em; }
+h2 { font-size: var(--h2); margin: 1.7rem 0 .45rem; }
+p { margin: .55rem 0 1rem; }
+time { font: .88rem var(--font-mono); color: var(--muted); }
+.lead { font-size: 1.13rem; }
+section { margin-block: 1.75rem; padding: clamp(1rem, 4vw, 2rem); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+section h2 { margin-top: 0; }
+.action { padding-top: 1rem; margin-top: 1rem; border-top: 1px solid var(--border); }
+.action p { margin: 0 0 .7rem; }
+button { padding: .6rem .9rem; font: inherit; font-weight: 600; cursor: pointer; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--link); border: 1px solid currentColor; }
+button:hover { text-decoration: underline; }
+button[data-erase="recovery"] { background: var(--bad-soft); color: var(--bad); }
+[role=status]:not(:empty) { display: block; margin-top: .5rem; font-size: .95rem; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }

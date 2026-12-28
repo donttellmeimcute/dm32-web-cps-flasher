@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aviso de privacidad · DM32 Web CPS &amp; Flasher</title>
+<link rel="stylesheet" href="../static/css/tokens.css">
+<link rel="stylesheet" href="../static/css/privacy.css?v=9624f19145">
+<script type="module" src="../static/js/privacy.js?v=a655966a3a"></script>
+</head>
+<body data-success="Borrado completado en este navegador." data-failure="No se pudo completar el borrado. Cierra las demás pestañas y verifica los permisos de almacenamiento antes de reintentar.">
+<header>
+  <nav><a href="../flash/index.html">← Web Flasher</a><div class="languages"><a lang="es" hreflang="es" href="../privacy/index.html" aria-current="page">Español</a><a lang="en" hreflang="en" href="../en/privacy/index.html">English</a><a lang="ru" hreflang="ru" href="../ru/privacy/index.html">Русский</a><a lang="ja" hreflang="ja" href="../ja/privacy/index.html">日本語</a><a lang="ko" hreflang="ko" href="../ko/privacy/index.html">한국어</a></div></nav>
+</header>
+<main>
+  <time datetime="2026-12-27">2026-12-27</time>
+  <h1>Aviso de privacidad</h1>
+  <p class="lead">El flasher y el editor CPS de Lyra (XE1POC) procesan los archivos y se comunican con tu radio en tu dispositivo. No necesitas cuenta, suscripción ni prueba de pago.</p>
+  <h2>Qué se queda en tu equipo</h2>
+  <p>El firmware que eliges, las lecturas de memoria, los respaldos y los contactos no se suben a un servidor. Los informes se descargan como ZIP. Pueden incluir información del navegador, registros técnicos, nombres de archivo y los adjuntos que marques. Revísalos antes de compartirlos. Los issues de GitHub son públicos.</p>
+  <p>El navegador puede conservar preferencias, un borrador del CPS y datos de recuperación hasta que los borres o el navegador los descarte. También guarda recursos públicos para uso sin conexión. Para quitar esa caché o revocar permisos de puerto, USB o Bluetooth, usa los ajustes del sitio en tu navegador. Borrar todos los datos de este dominio puede afectar a otros proyectos.</p>
+  <h2>Conexiones y servicios externos</h2>
+  <p><a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection" rel="noreferrer">GitHub Pages</a> registra la IP por seguridad. El sitio consulta el catálogo y descarga recursos y firmware del proyecto desde GitHub. Las solicitudes pueden indicar el modelo y el idioma del archivo descargado. Si usas la consulta en línea de RadioID, se envía la región solicitada a RadioID.net y, si falla, a Corsfix o AllOrigins. La clave de API solo va a RadioID.net. Puedes importar un CSV local.</p>
+  <p>El contador está desactivado por defecto. Solo al elegir contar esta visita se consulta Abacus, que recibe tu IP y el idioma de la página para sumar totales públicos. No se guarda tu elección ni se calcula el país. Consultar el historial también conecta con Abacus. Los totales anteriores por país permanecen agregados.</p>
+  <p>Ver la lista de donantes conecta con Cloudflare y revela tu IP al servicio. Los enlaces de apoyo abren proveedores externos con sus propias políticas. La persona responsable del proyecto recibe de Ko-fi los datos de la aportación para comprobar si es pública. El servicio guarda y publica solo el nombre visible de las aportaciones públicas que admite, hasta que se solicite su retiro. Elige un aporte privado para que tu nombre no aparezca. La lista agradece las aportaciones.</p>
+  <section id="storage">
+    <h2>Borrar datos de este navegador</h2>
+    <p>Termina las transferencias, guarda una copia y cierra las demás pestañas de estas herramientas. El borrado no afecta a la radio, las descargas ni los datos de los proveedores. Otra pestaña abierta puede volver a guardar datos.</p>
+    <div class="action">
+      <p>Se borrarán el idioma, el tema, los avisos de esta pestaña, las preferencias del editor y la clave de API de RadioID.</p>
+      <button type="button" data-erase="preferences" data-confirm="Se borrarán el idioma, el tema, los avisos de esta pestaña, las preferencias del editor y la clave de API de RadioID. Borrar preferencias y clave de RadioID?">Borrar preferencias y clave de RadioID</button>
+      <span role="status"></span>
+    </div>
+    <div class="action">
+      <p>Se perderán los cambios que solo estén en el borrador local del codeplug.</p>
+      <button type="button" data-erase="draft" data-confirm="Se perderán los cambios que solo estén en el borrador local del codeplug. Borrar borrador del CPS?">Borrar borrador del CPS</button>
+      <span role="status"></span>
+    </div>
+    <div class="action">
+      <p>Se borrarán las claves del cargador y las copias del códec asociadas al identificador del chip. Podrías necesitarlas para recuperar una radio. No las borres si una instalación quedó incompleta.</p>
+      <button type="button" data-erase="recovery" data-confirm="Se borrarán las claves del cargador y las copias del códec asociadas al identificador del chip. Podrías necesitarlas para recuperar una radio. No las borres si una instalación quedó incompleta. Borrar datos de recuperación?">Borrar datos de recuperación</button>
+      <span role="status"></span>
+    </div>
+  </section>
+  <h2>Contacto y cambios</h2>
+  <p>Para solicitar acceso, corrección, eliminación, oposición o retirar tu consentimiento, envía un mensaje privado a Lyra (XE1POC) desde el grupo del proyecto en <a href="https://t.me/+fGNVb8mR-eliYmMx" rel="noreferrer">Telegram</a>. Indica qué deseas cambiar y, si corresponde, el alias público. No publiques datos personales, claves ni archivos en el grupo o en GitHub.</p>
+  <p>Los cambios se publicarán aquí con su fecha. Cada proveedor administra sus propios registros y plazos de conservación. Borrar los datos locales no elimina esos registros.</p>
+</main>
+</body>
+</html>
