@@ -389,6 +389,29 @@ function rt10QuickKeys(b) {
 	return new DataView(b.buffer, b.byteOffset + QUICK_KEYS, 20);
 }
 
+export function dm32SideKeys(b) {
+	const slots = rt10QuickKeys(b);
+	const version = slots.getUint16(0, true);
+	return Array.from({ length: 4 }, (_, i) => version === QUICK_KEYS_V2 ? slots.getUint8(2 + i) :
+		version === QUICK_KEYS_V1 ? slots.getUint16(2 + i * 2, true) : 0);
+}
+
+export function setSideKeys(b, previous, next) {
+	if (!next || !next.some((v, i) => v !== previous[i])) return;
+	const slots = rt10QuickKeys(b);
+	if (slots.getUint16(0, true) !== QUICK_KEYS_V2) {
+		const old = slots.getUint16(0, true) === QUICK_KEYS_V1 ?
+			Array.from({ length: 6 }, (_, i) => slots.getUint16(2 + i * 2, true)) : [];
+		new Uint8Array(slots.buffer, slots.byteOffset, slots.byteLength).fill(0);
+		slots.setUint16(0, QUICK_KEYS_V2, true);
+		old.forEach((v, i) => slots.setUint8(2 + i, v <= 255 ? v : 0));
+	}
+	next.forEach((v, i) => {
+		if (v !== previous[i] && i < 4 && Number.isInteger(v) && v >= 0 && v <= 255)
+			slots.setUint8(2 + i, v);
+	});
+}
+
 function rt10TalkaroundKeys(b) {
 	const slots = rt10QuickKeys(b);
 	const layout = slots.getUint16(0, true);
@@ -429,6 +452,7 @@ export function decodeGeneral(b) {
 		privateHang: g[0x19] === 0xFF ? 0 : g[0x19],
 		bootLine1: getName(b, BOOT_TEXT, 16),
 		bootLine2: getName(b, BOOT_TEXT + 16, 16),
+		dm32SideKeys: dm32SideKeys(b),
 		rt10TalkaroundKeys: rt10TalkaroundKeys(b),
 		...(bootImageValid(bootImage) ? { bootImage } : {}),
 		...(bootColor ? { bootColor } : {}),
@@ -449,5 +473,6 @@ export function encodeGeneral(s, b) {
 	if (was.privateHang !== s.privateHang) g[0x19] = s.privateHang & 0xFF;
 	if (was.bootLine1 !== s.bootLine1) putName(b, BOOT_TEXT, 16, s.bootLine1);
 	if (was.bootLine2 !== s.bootLine2) putName(b, BOOT_TEXT + 16, 16, s.bootLine2);
+	setSideKeys(b, was.dm32SideKeys, s.dm32SideKeys);
 	encodeRt10TalkaroundKeys(b, was.rt10TalkaroundKeys, s.rt10TalkaroundKeys);
 }

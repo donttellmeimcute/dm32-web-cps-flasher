@@ -14,7 +14,7 @@ import { isRt950Image, keepRt950Identity } from "./rt950-format.js";
 // sectors: a sector the codeplug shares with the radio's own settings (0x6000) keeps them.
 
 import { CodeplugImage, EDITOR_REGIONS, IDDB_HEADER, CODEPLUG_SPAN } from "./image.js";
-import { KV_ADDR, kvTail, kvUpload, kvSector, kvEnd, decodeArea } from "./kv.js";
+import { KV_ADDR, KV_SIZE, kvTail, kvUpload, kvSector, kvEnd, decodeArea } from "./kv.js";
 import { readHeader, extent, AREA1, AREA1_SIZE, AREA2 } from "./iddb.js";
 import { GENERAL, BOOT_TEXT } from "./records.js";
 import { Link, probe, whyNoAnswer } from "../flasher/link.js";
@@ -262,7 +262,14 @@ export class CpsSerial {
 		if (offset) {
 			if (!this.fast?.kvTags || this.fl?.readPin) throw new Error("RFKV continuation needs compatible firmware and full access");
 			await this.fastBlocks(img, [[offset, kvEnd(offset)]], { signal, cache });
-			if (decodeArea(img.bytes).state !== "valid") throw new Error("Damaged RFKV continuation");
+			if (decodeArea(img.bytes).state !== "valid") {
+				// Retry without cached sectors. Never continue a write with an invalid chain.
+				await this.fastBlocks(img, [[KV_ADDR, KV_ADDR + KV_SIZE]], { signal });
+				const next = kvTail(img.bytes);
+				if (next) await this.fastBlocks(img, [[next, kvEnd(next)]], { signal });
+				if (!next || decodeArea(img.bytes).state !== "valid")
+					throw new Error("Damaged RFKV continuation after retry. Read stopped. Save your edited file before reconnecting.");
+			}
 		}
 		return img;
 	}

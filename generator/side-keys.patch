@@ -1,0 +1,108 @@
+--- a/static/js/codeplug/records.js
++++ b/static/js/codeplug/records.js
+@@ -390,4 +390,27 @@
+ }
+ 
++export function dm32SideKeys(b) {
++	const slots = rt10QuickKeys(b);
++	const version = slots.getUint16(0, true);
++	return Array.from({ length: 4 }, (_, i) => version === QUICK_KEYS_V2 ? slots.getUint8(2 + i) :
++		version === QUICK_KEYS_V1 ? slots.getUint16(2 + i * 2, true) : 0);
++}
++
++export function setSideKeys(b, previous, next) {
++	if (!next || !next.some((v, i) => v !== previous[i])) return;
++	const slots = rt10QuickKeys(b);
++	if (slots.getUint16(0, true) !== QUICK_KEYS_V2) {
++		const old = slots.getUint16(0, true) === QUICK_KEYS_V1 ?
++			Array.from({ length: 6 }, (_, i) => slots.getUint16(2 + i * 2, true)) : [];
++		new Uint8Array(slots.buffer, slots.byteOffset, slots.byteLength).fill(0);
++		slots.setUint16(0, QUICK_KEYS_V2, true);
++		old.forEach((v, i) => slots.setUint8(2 + i, v <= 255 ? v : 0));
++	}
++	next.forEach((v, i) => {
++		if (v !== previous[i] && i < 4 && Number.isInteger(v) && v >= 0 && v <= 255)
++			slots.setUint8(2 + i, v);
++	});
++}
++
+ function rt10TalkaroundKeys(b) {
+ 	const slots = rt10QuickKeys(b);
+@@ -430,4 +453,5 @@
+ 		bootLine1: getName(b, BOOT_TEXT, 16),
+ 		bootLine2: getName(b, BOOT_TEXT + 16, 16),
++		dm32SideKeys: dm32SideKeys(b),
+ 		rt10TalkaroundKeys: rt10TalkaroundKeys(b),
+ 		...(bootImageValid(bootImage) ? { bootImage } : {}),
+@@ -450,4 +474,5 @@
+ 	if (was.bootLine1 !== s.bootLine1) putName(b, BOOT_TEXT, 16, s.bootLine1);
+ 	if (was.bootLine2 !== s.bootLine2) putName(b, BOOT_TEXT + 16, 16, s.bootLine2);
++	setSideKeys(b, was.dm32SideKeys, s.dm32SideKeys);
+ 	encodeRt10TalkaroundKeys(b, was.rt10TalkaroundKeys, s.rt10TalkaroundKeys);
+ }
+--- a/static/js/editor/app.js
++++ b/static/js/editor/app.js
+@@ -621,4 +621,33 @@
+ 	const modeRows = modeSettingsPart(api(), features());
+ 	const keyRows = keyringPart(api(), features());
++	const es = document.documentElement.lang.startsWith("es");
++	const sideKeys = () => {
++		const names = (es ?
++			"Predeterminado|Ninguno|Monitor|Destino|Potencia|Zona siguiente|Zona anterior|Escaneo|Emergencia|||Bloqueo|Devolver llamada|Zona inicial|Copiar a VFO|Doble escucha|A/B|VFO/Canal|Tono|Nombre de grupo|Repetir|Omitir|Alternar monitor|DG-ID +|DG-ID −|Directo|Radio FM|Estaciones APRS escuchadas" :
++			"Default|None|Monitor|Talk target|Power|Next zone|Previous zone|Scan|Emergency|||Key lock|Call back|Home zone|Copy to VFO|Dual watch|A/B|VFO/Channel|Tone burst|Talk label|Replay|Scan skip|Monitor toggle|DG-ID +|DG-ID −|Talkaround|Broadcast FM|APRS stations heard").split("|");
++		const restore = h("input", { type: "checkbox", checked: !!g.applySideKeys });
++		restore.addEventListener("change", () => change(t("editor.undo.edit"), () => {
++			S.model.general = { ...S.model.general, applySideKeys: restore.checked };
++		}));
++		return section(es ? "Teclas laterales DM-32" : "DM-32 side keys",
++			h("p", {}, es ? "Las funciones disponibles dependen del firmware." : "Available actions depend on firmware."),
++			...g.dm32SideKeys.map((value, i) => {
++				const label = t(i % 2 ? "editor.rt10.key_hold" : "editor.rt10.key_press", { key: i < 2 ? "SK1" : "SK2" });
++				const select = h("select", {});
++				names.forEach((name, id) => {
++					if (name && !(i % 2 ? id === 2 || id === 18 : id === 8))
++						select.append(h("option", { value: String(id) }, name));
++				});
++				select.value = String(value);
++				if (select.selectedIndex < 0) select.append(h("option", { value: String(value), selected: true }, "#" + value));
++				select.addEventListener("change", () => change(t("editor.undo.edit"), () => {
++					const keys = S.model.general.dm32SideKeys.slice();
++					keys[i] = Number(select.value);
++					S.model.general = { ...S.model.general, dm32SideKeys: keys };
++				}));
++				return h("label", {}, label, " ", select);
++			}),
++			h("label", {}, restore, es ? " Restaurar las cuatro asignaciones del archivo" : " Restore all four assignments from file"));
++	};
+ 	const rt10Keys = S.conn?.radio?.id === "rt10" && features().split(",").includes("TALKAROUND")
+ 		? g.rt10TalkaroundKeys.map((enabled, index) => {
+@@ -639,4 +668,5 @@
+ 				field("dmrId", t("editor.general.dmr_id"), 8, t("editor.general.dmr_id_help"), num(0, 0xFFFFFF)),
+ 				field("radioName", t("editor.general.radio_name"), LIMITS.radioName, t("editor.general.radio_name_help"), text(LIMITS.radioName))),
++			...(!S.conn?.radio?.id || S.conn.radio.id === "dm32" ? [sideKeys()] : []),
+ 			...(rt10Keys.length ? [section(t("editor.rt10.talkaround"), ...rt10Keys)] : []),
+ 			section(t("editor.general.section_boot"),
+--- a/static/js/editor/files.js
++++ b/static/js/editor/files.js
+@@ -233,4 +233,6 @@
+ // Fixed list records travel with the file. Their P25 overflow must follow, even when the file was
+ // reopened without edits. All other settings keep the normal three-way merge and AES conflict checks.
++import { dm32SideKeys, setSideKeys } from "../codeplug/records.js";
++
+ export function settingsForWrite(file, radio, model, { fromRadio, stockAes }) {
+ 	// Side keys live outside RFKV. Preserve the connected radio's recognized
+@@ -239,5 +241,13 @@
+ 	const layout = radio[quickStart] | (radio[quickStart + 1] << 8);
+ 	const original = model.base?.bytes;
+-	if (radio.length >= quickEnd && file.length >= quickEnd &&
++	if (radio.length >= quickEnd && file.length >= quickEnd && model.general?.dm32SideKeys &&
++	    (model.general.applySideKeys || (original && original.length >= quickEnd &&
++	     dm32SideKeys(original).some((x, i) => x !== model.general.dm32SideKeys[i])))) {
++		const saved = model.general.dm32SideKeys;
++		const before = model.general.applySideKeys ? [] : dm32SideKeys(original);
++		file.set(radio.subarray(quickStart, quickEnd), quickStart);
++		const current = dm32SideKeys(file);
++		setSideKeys(file, current, current.map((v, i) => saved[i] !== before[i] ? saved[i] : v));
++	} else if (radio.length >= quickEnd && file.length >= quickEnd &&
+ 	    (layout === 0x4b01 || layout === 0x4b02) &&
+ 	    (!original || file.subarray(quickStart, quickEnd).every((x, i) => x === original[quickStart + i])))

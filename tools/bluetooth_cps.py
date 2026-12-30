@@ -17,7 +17,7 @@ P25_KEY_ID_PATCH = ROOT / "generator/p25-key-id.patch"
 RT950_PATCH = ROOT / "generator/rt950-cps.patch"
 RFKV_PATCH = ROOT / "generator/rfkv.patch"
 RT10_KEY_PATCH = ROOT / "generator/rt10-keys.patch"
-OVERLAYS = ("dm36-bluetooth", "auto-digital", "serial-cable-filters", "p25-key-id-format", "rt950-native-cps-v1", "rt10-talkaround", "rfkv-channel-continuation", "flash-sums-retry", "nxdn-scrambler", "tetra-channels", "keep-radio-quick-keys", "startup-tone", "radio-options")
+OVERLAYS = ("dm36-bluetooth", "auto-digital", "serial-cable-filters", "p25-key-id-format", "rt950-native-cps-v1", "rt10-talkaround", "rfkv-channel-continuation", "flash-sums-retry", "nxdn-scrambler", "tetra-channels", "keep-radio-quick-keys", "startup-tone", "radio-options", "rfkv-read", "side-keys", "privacy-reference")
 PAGES = ("codeplug/index.html", "en/codeplug/index.html")
 CATALOG = re.compile(r'(<script type="application/json" id="i18n">)(.*?)(</script>)', re.S)
 ENTRY = re.compile(r'(<script type="module" src="(?:\.\./)+)static/(?:cps/[a-f0-9]{64}/)?js/editor/app\.js(?:\?v=[^"]+)?("></script>)')
@@ -154,6 +154,18 @@ def apply(stage):
     if "splashSeconds" not in (stage / "static/js/codeplug/kv.js").read_text():
         subprocess.run(["git", "-c", "core.autocrlf=false", "apply", "-C1", "-"],
                        input=(ROOT / "generator/radio-options.patch").read_bytes(), cwd=stage,
+                       env=dict(os.environ, GIT_CEILING_DIRECTORIES=str(stage.parent)), check=True)
+    if "function validTail(s, offset, seen =" not in (stage / "static/js/codeplug/kv.js").read_text():
+        subprocess.run(["git", "-c", "core.autocrlf=false", "apply", "-C1", "-"],
+                       input=(ROOT / "generator/rfkv-read.patch").read_bytes(), cwd=stage,
+                       env=dict(os.environ, GIT_CEILING_DIRECTORIES=str(stage.parent)), check=True)
+    if "dm32SideKeys" not in (stage / "static/js/codeplug/records.js").read_text():
+        subprocess.run(["git", "-c", "core.autocrlf=false", "apply", "-C1", "-"],
+                       input=(ROOT / "generator/side-keys.patch").read_bytes(), cwd=stage,
+                       env=dict(os.environ, GIT_CEILING_DIRECTORIES=str(stage.parent)), check=True)
+    if "Keep the channel." not in (stage / "static/js/editor/privacy-session.js").read_text():
+        subprocess.run(["git", "-c", "core.autocrlf=false", "apply", "-C1", "-"],
+                       input=(ROOT / "generator/privacy-reference.patch").read_bytes(), cwd=stage,
                        env=dict(os.environ, GIT_CEILING_DIRECTORIES=str(stage.parent)), check=True)
     for module in (stage / "static/js").rglob("*.js"):
         module.write_bytes(module.read_bytes().replace(b"\r\n", b"\n"))

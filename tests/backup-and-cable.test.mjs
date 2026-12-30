@@ -78,3 +78,13 @@ test("DM36 skips forced backup only for identified, opted-out updates", () => {
  for (const change of [{model:null},{rfoundry:null},{rfoundry:{board:"dm32",git:"abcd1234"}}])
   assert.equal(needsFullBackup(state,{...c,...change}),true);
 });
+
+test("DB25-D skips forced backup only for identified, opted-out updates", () => {
+ const state = {radio:{flash:{experimental:true, board:"db25d"}}, board:json("flash-boards").boards.db25d, task:"update"};
+ const c = {model:"db25d", rfoundry:{git:"abcd1234",board:"DB25-D"}};
+ assert.equal(needsFullBackup(state,c),false);
+ for (const change of [{task:"install"},{updateBackup:true},{board:null}])
+  assert.equal(needsFullBackup({...state,...change},c),true);
+ for (const change of [{model:null},{rfoundry:null},{rfoundry:{board:"dm32",git:"abcd1234"}}])
+  assert.equal(needsFullBackup(state,{...c,...change}),true);
+});

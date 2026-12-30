@@ -620,6 +620,35 @@ function radioTab() {
 	}
 	const modeRows = modeSettingsPart(api(), features());
 	const keyRows = keyringPart(api(), features());
+	const es = document.documentElement.lang.startsWith("es");
+	const sideKeys = () => {
+		const names = (es ?
+			"Predeterminado|Ninguno|Monitor|Destino|Potencia|Zona siguiente|Zona anterior|Escaneo|Emergencia|||Bloqueo|Devolver llamada|Zona inicial|Copiar a VFO|Doble escucha|A/B|VFO/Canal|Tono|Nombre de grupo|Repetir|Omitir|Alternar monitor|DG-ID +|DG-ID −|Directo|Radio FM|Estaciones APRS escuchadas" :
+			"Default|None|Monitor|Talk target|Power|Next zone|Previous zone|Scan|Emergency|||Key lock|Call back|Home zone|Copy to VFO|Dual watch|A/B|VFO/Channel|Tone burst|Talk label|Replay|Scan skip|Monitor toggle|DG-ID +|DG-ID −|Talkaround|Broadcast FM|APRS stations heard").split("|");
+		const restore = h("input", { type: "checkbox", checked: !!g.applySideKeys });
+		restore.addEventListener("change", () => change(t("editor.undo.edit"), () => {
+			S.model.general = { ...S.model.general, applySideKeys: restore.checked };
+		}));
+		return section(es ? "Teclas laterales DM-32" : "DM-32 side keys",
+			h("p", {}, es ? "Las funciones disponibles dependen del firmware." : "Available actions depend on firmware."),
+			...g.dm32SideKeys.map((value, i) => {
+				const label = t(i % 2 ? "editor.rt10.key_hold" : "editor.rt10.key_press", { key: i < 2 ? "SK1" : "SK2" });
+				const select = h("select", {});
+				names.forEach((name, id) => {
+					if (name && !(i % 2 ? id === 2 || id === 18 : id === 8))
+						select.append(h("option", { value: String(id) }, name));
+				});
+				select.value = String(value);
+				if (select.selectedIndex < 0) select.append(h("option", { value: String(value), selected: true }, "#" + value));
+				select.addEventListener("change", () => change(t("editor.undo.edit"), () => {
+					const keys = S.model.general.dm32SideKeys.slice();
+					keys[i] = Number(select.value);
+					S.model.general = { ...S.model.general, dm32SideKeys: keys };
+				}));
+				return h("label", {}, label, " ", select);
+			}),
+			h("label", {}, restore, es ? " Restaurar las cuatro asignaciones del archivo" : " Restore all four assignments from file"));
+	};
 	const rt10Keys = S.conn?.radio?.id === "rt10" && features().split(",").includes("TALKAROUND")
 		? g.rt10TalkaroundKeys.map((enabled, index) => {
 			const key = index < 2 ? "SK1" : "SK2";
@@ -638,6 +667,7 @@ function radioTab() {
 			section(t("editor.general.section_identity"),
 				field("dmrId", t("editor.general.dmr_id"), 8, t("editor.general.dmr_id_help"), num(0, 0xFFFFFF)),
 				field("radioName", t("editor.general.radio_name"), LIMITS.radioName, t("editor.general.radio_name_help"), text(LIMITS.radioName))),
+			...(!S.conn?.radio?.id || S.conn.radio.id === "dm32" ? [sideKeys()] : []),
 			...(rt10Keys.length ? [section(t("editor.rt10.talkaround"), ...rt10Keys)] : []),
 			section(t("editor.general.section_boot"),
 				field("bootLine1", t("editor.general.boot1"), LIMITS.bootText, null, text(LIMITS.bootText)),

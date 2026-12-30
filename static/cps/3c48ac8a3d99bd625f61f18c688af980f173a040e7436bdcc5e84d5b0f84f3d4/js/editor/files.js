@@ -232,13 +232,23 @@ export async function writeBaseline(conn, read, restrictedModel = false) {
 
 // Fixed list records travel with the file. Their P25 overflow must follow, even when the file was
 // reopened without edits. All other settings keep the normal three-way merge and AES conflict checks.
+import { dm32SideKeys, setSideKeys } from "../codeplug/records.js";
+
 export function settingsForWrite(file, radio, model, { fromRadio, stockAes }) {
 	// Side keys live outside RFKV. Preserve the connected radio's recognized
 	// assignment unless the editor explicitly changed these slots (RT-10).
 	const quickStart = 0x7524, quickEnd = quickStart + 20;
 	const layout = radio[quickStart] | (radio[quickStart + 1] << 8);
 	const original = model.base?.bytes;
-	if (radio.length >= quickEnd && file.length >= quickEnd &&
+	if (radio.length >= quickEnd && file.length >= quickEnd && model.general?.dm32SideKeys &&
+	    (model.general.applySideKeys || (original && original.length >= quickEnd &&
+	     dm32SideKeys(original).some((x, i) => x !== model.general.dm32SideKeys[i])))) {
+		const saved = model.general.dm32SideKeys;
+		const before = model.general.applySideKeys ? [] : dm32SideKeys(original);
+		file.set(radio.subarray(quickStart, quickEnd), quickStart);
+		const current = dm32SideKeys(file);
+		setSideKeys(file, current, current.map((v, i) => saved[i] !== before[i] ? saved[i] : v));
+	} else if (radio.length >= quickEnd && file.length >= quickEnd &&
 	    (layout === 0x4b01 || layout === 0x4b02) &&
 	    (!original || file.subarray(quickStart, quickEnd).every((x, i) => x === original[quickStart + i])))
 		file.set(radio.subarray(quickStart, quickEnd), quickStart);

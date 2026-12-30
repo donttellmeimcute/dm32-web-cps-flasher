@@ -99,12 +99,12 @@ function decodePage(s, size = KV_SIZE) {
 	return { state: "valid", entries };
 }
 
-function validTail(s, offset, last = 0x03FF) {
+function validTail(s, offset, seen = new Set()) {
 	const records = decodePage(s, kvEnd(offset) - offset).entries;
 	if (s[5] !== KV_HDR || u32(s, 12) || !records.length) return false;
 	for (const e of records) {
-		if (!tag(e) || e.key <= last) return false;
-		last = e.key;
+		if (!tag(e) || seen.has(e.key)) return false;
+		seen.add(e.key);
 	}
 	return true;
 }
@@ -113,8 +113,8 @@ export function decodeArea(bytes) {
 	const head = decodePage(page(bytes, KV_ADDR)), offset = kvTail(bytes);
 	if (head.state !== "valid" || !offset) return head;
 	const tail = page(bytes, offset);
-	const last = head.entries.reduce((m, e) => tag(e) ? Math.max(m, e.key) : m, 0x03FF);
-	if (!validTail(tail, offset, last)) return { state: "bad", entries: [] };
+	const seen = new Set(head.entries.filter(tag).map(e => e.key));
+	if (!validTail(tail, offset, seen)) return { state: "bad", entries: [] };
 	return { state: "valid", entries: head.entries.concat(decodePage(tail, tail.length).entries) };
 }
 
@@ -171,8 +171,8 @@ export async function kvUpload(bytes, read, shared = false, hasSplash = null) {
 	let target = PRIMARY;
 	if (old) {
 		const block = await read(kvSector(old)), installed = block.subarray(old - kvSector(old));
-		const last = active.entries.reduce((m, e) => tag(e) ? Math.max(m, e.key) : m, 0x03FF);
-		if (!validTail(installed, old, last)) throw new RangeError("Damaged RFKV continuation on radio");
+		const seen = new Set(active.entries.filter(tag).map(e => e.key));
+		if (!validTail(installed, old, seen)) throw new RangeError("Damaged RFKV continuation on radio");
 		const used = KV_HDR + u16(source, 6);
 		const same = sameBytes(installed.subarray(0, used), source.subarray(0, used));
 		// A change to the logo also needs to retire a live D sector before editing it.

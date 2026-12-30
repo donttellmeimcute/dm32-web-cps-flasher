@@ -95,5 +95,11 @@ export function finishPrivacyWrite(file, radio, model, { restricted, restore, in
 		file[channelAddr(c.number) + 0x36] = index;
 	}
 	const missing = missingReference(model.channels, file);
-	if (missing) throw new RangeError("Missing DMR privacy reference on channel " + missing.number);
+	if (missing) {
+		const message = "Missing DMR privacy reference on channel " + missing.number;
+		if (missing.dmrPrivacy === DMR_PRIV.enhanced)
+			throw new RangeError(message + " (Key ID " + (missing.dmrPrivacyKey || "unset") +
+				"). Check the DMR 40-bit ID on the target or restore the matching protected .rfcps backup. Keep the channel.");
+		throw new RangeError(message);
+	}
 }

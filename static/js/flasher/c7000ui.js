@@ -79,8 +79,8 @@ const updateMode = () => !!LOADERS[flash().update_mode];
 export function needsFullBackup(state, c) {
 	const f = state.radio.flash;
 	if (f.experimental !== true) return false;
-	return !(f.board === "dm36" && state.task === "update" && !state.updateBackup &&
-		c.model === "dm36" && c.rfoundry?.git && state.board?.debuglink_names?.includes(c.rfoundry.board));
+	return !(["dm36", "db25d"].includes(f.board) && state.task === "update" && !state.updateBackup &&
+		c.model === f.board && c.rfoundry?.git && state.board?.debuglink_names?.includes(c.rfoundry.board));
 }
 const requireFullBackup = () => needsFullBackup(S(), session());
 // The DB25-D stores its data on NAND and correctly declares zero bytes of SPI NOR.
@@ -1531,13 +1531,19 @@ function backupDoneView() {
 		S().step = 0;
 		ctx.render();
 	};
-	out.append(panel(t("flash.backup.task_title", { name: S().radio.name }),
+	out.append(restoreScope(), panel(t("flash.backup.task_title", { name: S().radio.name }),
 		notice(t("flash.c7.backup.done", { name: c.backupName }), "ok"), notice(t("flash.c7.backup.restarted"), "info"),
 		h("p", {}, t("flash.c7.backup.next"))));
 	const rfoundry = c.rfoundry || c.analysis?.firmware === "rfoundry";
 	S().forward([button(t("flash.task.install"), go("install"), { quiet: true }), rfoundry ? button(t("flash.task.update"), go("update"), { quiet: true }) : null,
 		button(t("flash.nav.finish"), () => ctx.reset(), { primary: true })].filter(Boolean));
 	return out;
+}
+
+function restoreScope() {
+	return notice(document.documentElement.lang.startsWith("es") ?
+		"Restaurar firmware solo escribe la memoria de programa. Guarda los canales y ajustes por separado en el editor de codeplug antes de hacer cambios. Conserva también la copia protegida para las claves." :
+		"Firmware restore writes program memory only. Save channels and settings separately in the codeplug editor before making changes. Keep the protected backup for keys as well.", "warn");
 }
 
 export function backupView() {
@@ -1589,7 +1595,7 @@ export function backupView() {
 			await busy(false);
 		}
 	}, { primary: true });
-	out.append(panel(t("flash.backup.task_title", { name: S().radio.name }), h("div", { class: "c7-grid" },
+	out.append(restoreScope(), panel(t("flash.backup.task_title", { name: S().radio.name }), h("div", { class: "c7-grid" },
 		h("div", {}, cableBanner(), h("p", {}, t("flash.c7.backup.lead")), options, prog.el, status), top.el)));
 	S().forward(go);
 	sizeUp(c).then(() => { if (sizedFor(c)) options.refresh(); });
@@ -1631,7 +1637,7 @@ export function restoreView() {
 	const meta = S().bundle.meta;
 	// what the file holds, before and while connecting
 	const vendor = meta.vendor_file || null;	// the original firmware from its file (vendorBundle), not a backup
-	out.append(panel(t("flash.restore.what"), h("dl", { class: "kv-list" },
+	out.append(restoreScope(), panel(t("flash.restore.what"), h("dl", { class: "kv-list" },
 		h("dt", {}, t("flash.now.board")), h("dd", {}, meta.radio.name),
 		vendor ? [h("dt", {}, t("flash.restore.vendor_file")), h("dd", {}, vendor)] : [h("dt", {}, t("flash.restore.taken")), h("dd", {}, localTime(meta.created))],
 		h("dt", {}, t("flash.restore.fw_now")), h("dd", {}, describeFirmware(meta.firmware_now)),
