@@ -2,18 +2,18 @@
  "format": "rfoundry-release/1",
  "board": "dm32",
  "board_name": "Baofeng DM-32UV",
- "version": "2026.12.30-f619bd76",
- "git": "f619bd76",
- "git_full": "f619bd76904eda862622e383afa9b4d3d8817009",
+ "version": "2026.12.30-d4fd0835",
+ "git": "d4fd0835",
+ "git_full": "d4fd083520fa8e65879ec387119cd4ae793749b3",
  "image": {
   "file": "dm32-multimode-en.bin",
-  "size": 789176,
-  "sha256": "c298ee88cef78f246e2c6fa54c3906e2408908a3408986513b7ee9080c844079"
+  "size": 790332,
+  "sha256": "e9521956ab8890983052a0c7f23788b7b7d7efd3910d101e76b07fd393783566"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 789176
+   "size": 790332
   }
  ],
  "sectors": [
@@ -37,7 +37,7 @@
  "toolchain": "csky-elf-gcc (GCC) 14.3.0",
  "variant": "multimode",
  "language": "en",
- "git_time": 1798595024,
- "base_sha256": "6489c222235ad18cfcb4045c16662d074c17c69af0bc212d0c7defeceac9d545",
+ "git_time": 1798646637,
+ "base_sha256": "b7326ac933799f081c0ee7564c58a4c2e7a6659d5e0f0a818da20aa95e98bd9c",
  "off": "AIR_RX_ADAPT,USB_SERIAL_REQUEST,VOICE_CAPTURE,ZONE_SHARE,NET_HTTP,NET_HTTP_GZIP,NET_WEBCTL,NET_RIGCTL,NET_APRSIS,NET_USRP,SNMP,SFR,SFR_DUALPATH_RX,SFR_CWID,HOTSPOT_SPLIT,DIAG,BACKLIGHT_TEST,VIBRATE,M17,DSTAR,AIR_RAW,M17_HIFI_DEC,DSTAR_TX_EQ,DSTAR_TX_GMSK,VOICE_MIC_AGC,UI_BUBBLE_FONT,SATELLITE_TLE,HOTSPOT_M17"
 }
