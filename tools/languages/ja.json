@@ -1624,5 +1624,13 @@
  "RX DCS": "RX DCS",
  "TX CTCSS": "TX CTCSS",
  "TX DCS": "TX DCS",
- "P1 CTCSS/DCS  # TX/RX": "P1 CTCSS/DCS  # TX/RX"
+ "P1 CTCSS/DCS  # TX/RX": "P1 CTCSS/DCS  # TX/RX",
+ "{OK change  hold OK save  # delete|OK change  # delete}": "{OK 変更  OK長押し 保存  # 削除|OK 変更  # 削除}",
+ "Delete from all zones?": "全ゾーンから削除?",
+ "Couldn't delete channel": "チャンネルを削除できません",
+ "Channel deleted": "チャンネルを削除しました",
+ "Base-91": "Base-91",
+ "Uncompressed": "度分形式",
+ "{Beacon format|Format}": "{ビーコン形式|形式}",
+ "{DMR protocol|DMR mode}": "{DMR プロトコル|DMR 方式}"
 }

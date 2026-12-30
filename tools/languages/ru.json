@@ -1624,5 +1624,13 @@
  "RX DCS": "RX DCS",
  "TX CTCSS": "TX CTCSS",
  "TX DCS": "TX DCS",
- "P1 CTCSS/DCS  # TX/RX": "P1 CTCSS/DCS  # TX/RX"
+ "P1 CTCSS/DCS  # TX/RX": "P1 CTCSS/DCS  # TX/RX",
+ "{OK change  hold OK save  # delete|OK change  # delete}": "{OK изменить  долг. OK сохранить  # удалить|OK изменить  # удалить}",
+ "Delete from all zones?": "Удалить из всех зон?",
+ "Couldn't delete channel": "Ошибка удаления канала",
+ "Channel deleted": "Канал удалён",
+ "Base-91": "Base-91",
+ "Uncompressed": "Без сжатия",
+ "{Beacon format|Format}": "{Формат маяка|Формат}",
+ "{DMR protocol|DMR mode}": "{Протокол DMR|Режим DMR}"
 }

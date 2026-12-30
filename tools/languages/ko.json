@@ -1624,5 +1624,13 @@
  "RX DCS": "RX DCS",
  "TX CTCSS": "TX CTCSS",
  "TX DCS": "TX DCS",
- "P1 CTCSS/DCS  # TX/RX": "P1 CTCSS/DCS  # TX/RX"
+ "P1 CTCSS/DCS  # TX/RX": "P1 CTCSS/DCS  # TX/RX",
+ "{OK change  hold OK save  # delete|OK change  # delete}": "{OK 변경  OK 길게 저장  # 삭제|OK 변경  # 삭제}",
+ "Delete from all zones?": "모든 구역에서 삭제?",
+ "Couldn't delete channel": "채널 삭제 실패",
+ "Channel deleted": "채널 삭제됨",
+ "Base-91": "Base-91",
+ "Uncompressed": "비압축",
+ "{Beacon format|Format}": "{비콘 형식|형식}",
+ "{DMR protocol|DMR mode}": "{DMR 프로토콜|DMR 모드}"
 }

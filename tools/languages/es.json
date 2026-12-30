@@ -1401,7 +1401,7 @@
  "YSF uplink": "Uplink de YSF",
  "Yellow": "Amarillo",
  "Yes": "Sí",
- "Yes, delete": "Sí, elimínelo",
+ "Yes, delete": "Sí, borrar",
  "Yes, discard": "Sí, descárguelo",
  "Yes, reset": "Sí, reiniciar",
  "Yes, save": "Sí, salve",
@@ -1624,5 +1624,13 @@
  "RX DCS": "RX DCS",
  "TX CTCSS": "TX CTCSS",
  "TX DCS": "TX DCS",
- "P1 CTCSS/DCS  # TX/RX": "P1 CTCSS/DCS  # TX/RX"
+ "P1 CTCSS/DCS  # TX/RX": "P1 CTCSS/DCS  # TX/RX",
+ "{OK change  hold OK save  # delete|OK change  # delete}": "{OK cambiar  mant OK guardar  # borrar|OK cambiar  # borrar}",
+ "Delete from all zones?": "¿Borrar de cada zona?",
+ "Couldn't delete channel": "Error al borrar canal",
+ "Channel deleted": "Canal borrado",
+ "Base-91": "Base-91",
+ "Uncompressed": "Sin comprimir",
+ "{Beacon format|Format}": "{Formato de baliza|Formato}",
+ "{DMR protocol|DMR mode}": "{Protocolo DMR|Modo DMR}"
 }

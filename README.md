@@ -71,6 +71,20 @@ La compensación de ecos para P25 Fase 1 se activa automáticamente en los perfi
 
 El editor muestra **P25 ADP (ARC4-40)** si el firmware anuncia `P25_ADP`. En canales P25 troncales con esa clave solo se habilita recepción de Fase 1.
 
+## Borrar un canal y elegir el formato APRS en el DM-32UV y el DM-36
+
+En **Canales**, abre un canal guardado con **OK** y pulsa **#** sin editar
+un campo. La primera opción es **Cancelar**. Elige **Sí, borrar** y pulsa
+**OK** para quitar el canal del equipo y de todas sus zonas. Espera a que
+aparezca **Canal borrado** antes de reutilizar el número. Si solo quieres
+quitarlo de una zona, edita esa zona.
+
+Al final de **Herramientas > APRS**, pulsa **OK** en **Formato de baliza**
+para elegir **Base-91** o **Sin comprimir** en FM. En **Protocolo DMR**,
+selecciona **Motorola LRRP** o **ETSI UDT** según tu red. En pantallas estrechas
+verás **Formato** y **Modo DMR**. Cada opción aparece cuando la versión incluye
+ese modo. El cambio se guarda sin enviar una baliza.
+
 ## Tonos FM en el DM-32UV y el DM-36
 
 En FM, pulsa `*` y luego `3` para abrir el ajuste rápido de tonos.

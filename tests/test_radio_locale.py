@@ -8,6 +8,21 @@ from tools.languages.radio_locale import HERE, NAMES, encoded, font, prepare_bub
 
 
 class RadioLocale(unittest.TestCase):
+    def test_channel_delete_and_aprs_format_labels(self):
+        hint = '{OK change  hold OK save  # delete|OK change  # delete}'
+        for code in NAMES:
+            if code == 'en':
+                continue
+            with self.subTest(code=code):
+                labels = json.loads((HERE / f'{code}.json').read_text(encoding='utf-8'))
+                for source in ('Cancel', 'Yes, delete', 'Delete from all zones?', "Couldn't delete channel",
+                               'Channel deleted', 'Uncompressed', '{Beacon format|Format}',
+                               '{DMR protocol|DMR mode}'):
+                    self.assertTrue(labels[source].strip())
+                    self.assertNotEqual(labels[source], source)
+                self.assertEqual(labels['Base-91'], 'Base-91')
+                self.assertRegex(labels[hint], r'^\{[^|]*#[^|]*\|[^|]*#[^|]*\}$')
+
     def test_only_bubbles_font_dispatch_changes(self):
         with tempfile.TemporaryDirectory() as tmp:
             ui = Path(tmp)
