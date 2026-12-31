@@ -14,6 +14,8 @@ El DM-1801 Pro usa el diseño compacto. Las compilaciones se han probado con sim
 
 En el DM-32UV o el DM-36 sal de TETRA, cambia a FM y abre **Herramientas → LoRa APRS**. Pulsa **#** para elegir la frecuencia, el formato y el intervalo de balizas. Configura un indicativo y una posición válida antes de enviar. El intervalo automático viene apagado. Usa **OK** para ver una estación y **#** en su ficha para abrir un mensaje. Al salir se libera el receptor. TETRA y LoRa se usan por turnos.
 
+Una baliza LoRa larga puede superar los cuatro segundos. Para evitar que el temporizador de vigilancia (watchdog) reinicie el equipo durante el envío, el firmware renueva el temporizador al empezar la trama y cada segundo mientras avanza la transmisión. Las pruebas de recepción incluyen balizas de 112 y 120 bytes con el prefijo APRS.
+
 Para escuchar APRS analógico, elige la frecuencia en **Herramientas → APRS**. Activa **Recepción APRS** y **Sintonía auto. APRS**. El receptor cambia a esa frecuencia al quedar libre y recupera el canal de voz al pulsar PTT. Desactiva cualquiera de las dos opciones para volver a la escucha normal.
 
 El firmware detecta la variante RF y aplica la polaridad y la escala de desviación correspondientes al FD6818. La comprobación de tramas y cambio de modo se hizo en simulación. Falta verificar el rendimiento de radiofrecuencia en equipos físicos.
@@ -22,8 +24,8 @@ El firmware detecta la variante RF y aplica la polaridad y la escala de desviaci
 
 | Equipo | Código exacto | Compilación con C-SKY GCC 14.2 |
 | --- | --- | --- |
-| DM-32UV | [DM32-nxdn-p25](https://github.com/donttellmeimcute/DM32-nxdn-p25/tree/dd50285f930ef0596df02d57711503786e29bc74) | `python3 tools/build_current.py --tetra` |
-| DM36 | [DM36-firmware](https://github.com/donttellmeimcute/DM36-firmware/tree/2f33629f286403525fc43f7b806578cff38d8b9e) | `python3 tools/build_current.py --board dm36 --tetra` |
+| DM-32UV | [DM32-nxdn-p25](https://github.com/donttellmeimcute/DM32-nxdn-p25/tree/93957f4304907ab563a559fa14857a4d30c526c2) | `python3 tools/build_current.py --tetra` |
+| DM36 | [DM36-firmware](https://github.com/donttellmeimcute/DM36-firmware/tree/54aaab1a38a551180451bd55c91efa1a44ed200b) | `python3 tools/build_current.py --board dm36 --tetra` |
 | DM-1801 Pro | [DM32-nxdn-p25](https://github.com/donttellmeimcute/DM32-nxdn-p25/tree/b59bcb81ab2476d79a5d39b7f6f33ea96c2dde74) | `python3 tools/build_current.py --tetra --tetra-board dm1801pro` |
 | DB25-D PRO DBB | [Controlador y receta móvil](../db25d/source/tetra.py) y [cambios](../db25d/source/tetra.patch) | `python3 firmware/db25d/source/tetra.py` desde el flasher |
 
