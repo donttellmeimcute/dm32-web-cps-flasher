@@ -2,18 +2,18 @@
  "format": "rfoundry-release/1",
  "board": "dm32",
  "board_name": "Baofeng DM-32UV",
- "version": "2026.12.30-b939e977",
- "git": "b939e977",
- "git_full": "b939e977fbe34cffe70b1a0b2d1d95ebf1341021",
+ "version": "2026.12.31-dd50285f",
+ "git": "dd50285f",
+ "git_full": "dd50285f930ef0596df02d57711503786e29bc74",
  "image": {
   "file": "dm32-modes-p25-m17-en.bin",
-  "size": 738352,
-  "sha256": "bd004b2761976eee774b39033396a1bad9989d54dfb514b3920ac3c0fa48e474"
+  "size": 742076,
+  "sha256": "63771b848882a5d184cc2f29a13c8e12d3773437cde91852c46198850a71d59c"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 738352
+   "size": 742076
   }
  ],
  "sectors": [
@@ -37,7 +37,7 @@
  "toolchain": "csky-elf-gcc (GCC) 14.3.0",
  "variant": "modes-p25-m17",
  "language": "en",
- "git_time": 1798654515,
- "base_sha256": "e8f1b2feb2ae35c82c8d434dedc3f684ab2286ab4c12806fd7276fcb2666e874",
+ "git_time": 1798699278,
+ "base_sha256": "cb407357ab26f48cee21de462b48f940955fbe45010be38bcff9928d7da51241",
  "off": "AIR_RX_ADAPT,USB_SERIAL_REQUEST,VOICE_CAPTURE,ZONE_SHARE,NET_HTTP,NET_HTTP_GZIP,NET_WEBCTL,NET_RIGCTL,NET_APRSIS,NET_USRP,SNMP,SFR,SFR_DUALPATH_RX,SFR_CWID,HOTSPOT_SPLIT,DIAG,BACKLIGHT_TEST,VIBRATE,NXDN,NXDN_SCRAMBLER,YSF,DSTAR,AIR_RAW,DSTAR_TX_EQ,DSTAR_TX_GMSK,UI_BUBBLE_FONT,SATELLITE_TLE"
 }
