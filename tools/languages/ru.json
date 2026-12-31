@@ -1632,5 +1632,19 @@
  "Base-91": "Base-91",
  "Uncompressed": "Без сжатия",
  "{Beacon format|Format}": "{Формат маяка|Формат}",
- "{DMR protocol|DMR mode}": "{Протокол DMR|Режим DMR}"
+ "{DMR protocol|DMR mode}": "{Протокол DMR|Режим DMR}",
+ "Advertise voice": "Частота голоса",
+ "Position precision": "Точность позиции",
+ "FM altitude": "Высота в FM",
+ "APRS RX": "Приём APRS",
+ "{Auto-tune APRS RX|Auto RX}": "{Автонастройка APRS|Автоприём}",
+ "Current FM": "Текущая FM",
+ "Full": "Полная",
+ "1 degree": "1 градус",
+ "Voice MHz": "Голос МГц",
+ "Repeater offset": "Сдвиг репитера",
+ "Copy repeater to VFO": "Репитер в VFO",
+ "Copy voice to VFO": "Голос в VFO",
+ "Unknown CTCSS tone": "Неизвестный CTCSS",
+ "Outside VFO range": "Вне диапазона VFO"
 }

@@ -37,7 +37,10 @@ class ReceiveLabels(unittest.TestCase):
                   'Stop dual watch first', 'Target unavailable', 'Hold OK: bulk', 'Copied. TX locked.',
                   'Use for RX and TX', 'Both channels in turn', 'Follow station (AF)', 'Weather',
                   'Units', 'Metric', 'Imperial', 'RX CTCSS', 'TX CTCSS', 'RX DCS', 'TX DCS',
-                  'P1 CTCSS/DCS  # TX/RX')
+                  'P1 CTCSS/DCS  # TX/RX', 'Advertise voice', 'Position precision', 'FM altitude',
+                  'APRS RX', '{Auto-tune APRS RX|Auto RX}', 'Current FM', 'Full', '1 degree',
+                  'Voice MHz', 'Repeater offset', 'Copy repeater to VFO', 'Copy voice to VFO',
+                  'Unknown CTCSS tone', 'Outside VFO range')
         reference = read(ROOT / 'tools/languages/es.json')
         for code in NAMES.keys() - {'en'}:
             with self.subTest(language=code):

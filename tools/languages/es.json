@@ -1632,5 +1632,19 @@
  "Base-91": "Base-91",
  "Uncompressed": "Sin comprimir",
  "{Beacon format|Format}": "{Formato de baliza|Formato}",
- "{DMR protocol|DMR mode}": "{Protocolo DMR|Modo DMR}"
+ "{DMR protocol|DMR mode}": "{Protocolo DMR|Modo DMR}",
+ "Advertise voice": "Anunciar voz",
+ "Position precision": "Precisión de posición",
+ "FM altitude": "Altitud en FM",
+ "APRS RX": "Recepción APRS",
+ "{Auto-tune APRS RX|Auto RX}": "{Sintonía auto. APRS|RX auto.}",
+ "Current FM": "FM actual",
+ "Full": "Máxima",
+ "1 degree": "1 grado",
+ "Voice MHz": "Voz MHz",
+ "Repeater offset": "Desplazamiento",
+ "Copy repeater to VFO": "Copiar repetidor a VFO",
+ "Copy voice to VFO": "Copiar voz a VFO",
+ "Unknown CTCSS tone": "CTCSS desconocido",
+ "Outside VFO range": "Fuera de banda"
 }

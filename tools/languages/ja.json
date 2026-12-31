@@ -1632,5 +1632,19 @@
  "Base-91": "Base-91",
  "Uncompressed": "度分形式",
  "{Beacon format|Format}": "{ビーコン形式|形式}",
- "{DMR protocol|DMR mode}": "{DMR プロトコル|DMR 方式}"
+ "{DMR protocol|DMR mode}": "{DMR プロトコル|DMR 方式}",
+ "Advertise voice": "音声周波数を通知",
+ "Position precision": "位置の分解能",
+ "FM altitude": "FM 高度",
+ "APRS RX": "APRS 受信",
+ "{Auto-tune APRS RX|Auto RX}": "{APRS 自動選局|自動選局}",
+ "Current FM": "現在の FM",
+ "Full": "最高",
+ "1 degree": "1 度",
+ "Voice MHz": "音声 MHz",
+ "Repeater offset": "レピータシフト",
+ "Copy repeater to VFO": "レピータを VFO へ",
+ "Copy voice to VFO": "音声周波数を VFO へ",
+ "Unknown CTCSS tone": "不明な CTCSS",
+ "Outside VFO range": "VFO 範囲外"
 }
