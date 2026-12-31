@@ -54,6 +54,29 @@ def switches(tree, command, base):
     return extra
 
 
+def dm32_preset_stacks(tree, preset):
+    """Budget the additional task frames in the reduced DM32 branch, including its RTOS heap."""
+    if not (preset in ('modes-cw', 'modes-monitor-scan', 'modes-monitor-scan-cw', 'modes-ysf', 'modes-ysf-m17') or
+            (preset.startswith('modes-p25') and 'nxdn-ysf' not in preset)):
+        return
+    header = tree / 'boards/dm32/freertos_board.h'
+    text = header.read_text()
+    if 'START_TASK_STACK\t704' not in text:
+        return
+    start = 48 if preset.startswith('modes-ysf') else 32
+    # GCC 14.3 with the single-language tables can deepen radio_sm_tick -> ptt_down -> dual_tune.
+    # YSF + M17 needed 96 more bytes after the port overhead and stack-check margin.
+    deeper = ('modes-ysf', 'modes-ysf-m17', 'modes-p25', 'modes-p25-dstar', 'modes-p25-m17',
+              'modes-p25-m17-dstar')
+    radio = 64 if preset in deeper else 0
+    if '512 + 1280' not in text or (radio and 'RADIO_TASK_STACK\t832' not in text):
+        raise ValueError('Unexpected DM32 reduced task stack or heap layout')
+    text = text.replace('START_TASK_STACK\t704', f'START_TASK_STACK\t{704 + start}')
+    if radio:
+        text = text.replace('RADIO_TASK_STACK\t832', f'RADIO_TASK_STACK\t{832 + radio}')
+    header.write_text(text.replace('512 + 1280', f'512 + 1280 + {4 * (start + radio)}'))
+
+
 def compile_release(tree, output, row, base, cross, jobs, languages):
     board, preset = row['board'], row['variant']
     hardware = base['board']
@@ -86,16 +109,8 @@ def compile_release(tree, output, row, base, cross, jobs, languages):
         cmd.append('RELEASE='+row['version'])
     # Build the shared board registry without exporting this radio's switches to other boards.
     subprocess.run(['make', '-s', f'CROSS={cross}', f'BOARD={hardware}', 'tools/rfoundry/rfoundry/registry.json'], cwd=tree, check=True)
-    if board == 'dm32' and (preset in ('modes-cw','modes-monitor-scan','modes-monitor-scan-cw','modes-ysf','modes-ysf-m17') or
-                            (preset.startswith('modes-p25') and 'nxdn-ysf' not in preset)):
-        # These reduced mode profiles need extra room in startup_task
-        # with GCC 14.3. Grow the heap by exactly the additional stack space.
-        header = tree/'boards/dm32/freertos_board.h'
-        text = header.read_text()
-        extra = 48 if preset.startswith('modes-ysf') else 32
-        if 'START_TASK_STACK\t704' in text:
-            header.write_text(text.replace('START_TASK_STACK\t704', f'START_TASK_STACK\t{704+extra}')
-                              .replace('512 + 1280', f'512 + 1280 + {extra*4}'))
+    if board == 'dm32':
+        dm32_preset_stacks(tree, preset)
     cmd += switches(tree, cmd, base)
     for code in languages:
         print('Building', board, preset, code, flush=True)

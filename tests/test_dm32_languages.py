@@ -11,7 +11,7 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'tools/languages'))
-from build import NAMES, read, write
+from build import NAMES, dm32_preset_stacks, read, write
 from install_dm32 import install
 from prepare import firmware_options
 from prepare_release import stage
@@ -63,6 +63,35 @@ class ReceiveLabels(unittest.TestCase):
 
 
 class LocalizedStack(unittest.TestCase):
+    def test_reduced_radio_and_startup_stacks_are_funded_once(self):
+        full = ('#if CONFIG_P25 && CONFIG_NXDN && CONFIG_YSF\n'
+                '#define configTOTAL_HEAP_SIZE   (32 * 1024 + 512 + 4 * (START_TASK_STACK - 640))\n#else\n')
+        reduced = ('#if CONFIG_YSF\n#define configTOTAL_HEAP_SIZE   (32 * 1024 + 512 + 1280 + (DMR_TASK_STACK - 512) * 4)\n'
+                   '#else\n#define configTOTAL_HEAP_SIZE   (32 * 1024 + 512 + 1280)\n#endif\n'
+                   '#define START_TASK_STACK\t704\n#define RADIO_TASK_STACK\t832\n#endif\n')
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Path(tmp)
+            header = tree / 'boards/dm32/freertos_board.h'
+            header.parent.mkdir(parents=True)
+            for preset, startup, radio in (
+                    ('modes-ysf', 752, 896), ('modes-ysf-m17', 752, 896), ('modes-p25', 736, 896),
+                    ('modes-p25-dstar', 736, 896), ('modes-p25-m17', 736, 896), ('modes-p25-m17-dstar', 736, 896),
+                    ('modes-cw', 736, 832), ('full', 704, 832), ('p25-phase2', 704, 832)):
+                with self.subTest(preset=preset):
+                    header.write_text(full + reduced)
+                    dm32_preset_stacks(tree, preset)
+                    result = header.read_text()
+                    self.assertTrue(result.startswith(full))
+                    self.assertIn(f'START_TASK_STACK\t{startup}\n', result)
+                    self.assertIn(f'RADIO_TASK_STACK\t{radio}\n', result)
+                    added = (startup - 704 + radio - 832) * 4
+                    if added:
+                        self.assertEqual(result.count(f'512 + 1280 + {added}'), 2)
+                    else:
+                        self.assertEqual(result, full + reduced)
+                    dm32_preset_stacks(tree, preset)
+                    self.assertEqual(header.read_text(), result)
+
     def test_dm36_fonts_leave_the_inactive_dm32_board_alone(self):
         with tempfile.TemporaryDirectory() as tmp, patch('radio_locale.prepare'):
             tree = Path(tmp)

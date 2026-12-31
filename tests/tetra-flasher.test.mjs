@@ -6,18 +6,22 @@ import vm from "node:vm";
 import { checkInstallImage } from "../static/js/flasher/iap.js";
 import { verify } from "../static/js/flasher/manifest.js";
 import { BODY, fromArchive, pack, room, withTables } from "../static/js/flasher/tetratables.js";
-import { target } from "../static/js/flasher/c7000.js";
+import { analyze, decide, target } from "../static/js/flasher/c7000.js";
+import { c7000Simulation } from "../static/js/flasher/fakec7000.js";
 import { kitEntries } from "../static/js/flasher/manual.js";
 
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url));
 const json = (path) => JSON.parse(read(path));
 const fb = json("data/flash-boards.json");
-Object.assign(fb.boards, json("data/flash-dm36.json").boards);
+const dm36 = json("data/flash-dm36.json");
+Object.assign(fb.boards, dm36.boards);
+Object.assign(fb.c7000.boards, dm36.c7000.boards);
+fb.c7000.profiles.push(...dm36.c7000.profiles);
+Object.assign(fb.c7000.codec_maps, dm36.c7000.codec_maps);
 const { radios } = json("data/radios.json");
 const { releases } = json("data/releases.json");
 const catalog = json("data/tetra.json");
 const extendedRadio = { "tetra-rx": catalog };
-Object.assign(fb.c7000.boards, json("data/flash-dm36.json").c7000.boards);
 const app = read("static/js/flasher/app.js").toString();
 const select = app.slice(app.indexOf("const firmwarePresetId ="), app.indexOf("function resetFirmwareChoice()"));
 const request = app.match(/async function requestBuild\(redraw\) \{[\s\S]*?\n\}/)[0];
@@ -89,6 +93,47 @@ for (const [id, entry] of Object.entries(catalog)) {
 		const kit = kitEntries([], filled, id, null, "");
 		assert.equal(kit[1].data, fw.image);
 		await verify(fw.manifest, kit[1].data, fb, id);
+	});
+}
+
+for (const id of ["dm32", "dm36"]) {
+	test(id + " keeps the bootloader and codec across TETRA/LoRa, Phase 2 and Full updates", async () => {
+		const ctx = picker(id);
+		await ctx.requestBuild(() => {});
+		const fw = ctx.S.firmware;
+		const { c, progmem } = await c7000Simulation(fb.c7000, id, 7000, ctx.S.radio);
+		const boot = progmem.slice(0, c.app_start);
+		const [lo, hi] = c.boards[id].slot;
+		const stock = await analyze(progmem, c, id);
+		assert.equal(stock.firmware, "stock");
+		const install = await decide(c, id, { flashCodec: stock.codec });
+		assert.equal(install.mode, "write");
+		const [at, bytes] = target(c, id, fw.image, install.slot);
+		assert.equal(at, c.app_start);
+		progmem.set(bytes, at);
+		const reserved = progmem.slice(lo, hi);
+		const check = async (image) => {
+			assert.deepEqual(progmem.subarray(0, at), boot);
+			// requestBuild runs in its own VM realm. Compare the bytes, independent of the typed array prototype.
+			assert.equal(Buffer.compare(progmem.subarray(at, at + image.length), image), 0);
+			assert.deepEqual(progmem.subarray(lo, hi), reserved);
+			const state = await analyze(progmem, c, id);
+			assert.equal(state.firmware, "rfoundry");
+			assert.equal(state.slot?.codeSha, stock.codec.codeSha);
+			return state.slotBytes;
+		};
+		let slotInFlash = await check(fw.image);
+		const filled = await withTables(fw, () => pack(new Uint8Array(BODY)));
+		const base = (variant) => new Uint8Array(read(releases.find((r) => r.board === id && r.variant === variant).image));
+		for (const image of [base("p25-phase2"), filled.image, base("full"), fw.image]) {
+			const update = await decide(c, id, { slotInFlash });
+			assert.equal(update.mode, "keep");
+			const [offset, data] = target(c, id, image, update.slot);
+			assert.equal(offset, at);
+			assert.ok(offset + data.length <= lo);
+			progmem.set(data, offset);
+			slotInFlash = await check(image);
+		}
 	});
 }
 
