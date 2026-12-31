@@ -15,3 +15,5 @@ Sync DM-32UV db37f35e with large Bubble menus and run RT-950 checks on the assem
 Sync DM-32UV f619bd76 with separate CTCSS and DCS controls, DTMF over DCS, and matching language packs and CPS.
 
 Sync DM-32UV d4fd0835 with saved-channel deletion, APRS beacon format and DMR protocol selection, and matching language packs and CPS.
+
+Sync DM-32UV dd50285f with APRS RX auto-tune, the verified language packs and the matching CPS.
