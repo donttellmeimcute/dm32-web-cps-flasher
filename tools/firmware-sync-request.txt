@@ -17,3 +17,5 @@ Sync DM-32UV f619bd76 with separate CTCSS and DCS controls, DTMF over DCS, and m
 Sync DM-32UV d4fd0835 with saved-channel deletion, APRS beacon format and DMR protocol selection, and matching language packs and CPS.
 
 Sync DM-32UV dd50285f with APRS RX auto-tune, the verified language packs and the matching CPS.
+
+Sync the DM-32UV 93957f43 release, languages and CPS alongside the LoRa TX watchdog update.
