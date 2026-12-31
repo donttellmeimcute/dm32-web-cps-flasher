@@ -34,6 +34,8 @@ TETRA RX (firmware/tetra, static/js/flasher/tetratables.js, tests/tetratables.te
   M17Forge by pyopower and contributors, GPL-3.0-or-later. Source revision 3e383b9e04e423e4b1b18edf9c8d66117c0fd8e0.
   https://github.com/pyopower/M17Forge
   Includes work from mbelib-neo by arancormonk (ACELP, GPL-2.0-or-later) and tetra-kit (Reed-Muller, GPL-3.0).
+  DM32 and DM36 include M17Forge LoRa APRS with work by Joachim Tapparel (gr-lora_sdr, GPL-3.0-or-later).
+  Exact source and build instructions for each board are in firmware/tetra/README.md.
   Port and flasher integration by lyra XE1POC. The combined TETRA flasher is provided under GPL-3.0-or-later.
   Original MIT files retain their licenses. See firmware/LICENSES/GPL-3.0-or-later.txt and firmware/tetra/README.md.
   No ETSI codebooks or AMBE codec are distributed. The user can provide the ETSI archive locally for clear voice.

@@ -1284,13 +1284,24 @@ const extendedProfiles = {
 };
 const isExtendedProfile = () => Object.hasOwn(extendedProfiles, S.firmwarePreset);
 
+function tetraIncludesLoRa() {
+	const id = S.radio.id;
+	const entry = S.data.extendedRadio?.["tetra-rx"]?.[id];
+	return (id === "dm32" || id === "dm36") && entry?.board === id && entry.lora_aprs === true;
+}
+
+function tetraLabel() {
+	return t(tetraIncludesLoRa() ? "flash.preset.tetra-lora" : "flash.preset.tetra-rx");
+}
+
 function extendedRadioRelease(profile = S.firmwarePreset) {
 	const entry = S.data.extendedRadio?.[profile]?.[S.radio.id];
 	if (profile === "signal-tools" && (S.radio.id !== "dm32" || entry?.variant !== profile)) return undefined;
 	// Vivid is distributed with its original multimode manifest.
 	if (profile === "signal-tools-eye-candy" && (S.radio.id !== "dm32" || entry?.variant !== "multimode")) return undefined;
 	if (!entry || entry.board !== S.radio.id || !entry.version?.endsWith(extendedProfiles[profile])) return undefined;
-	return { ...entry, releaseRoot: ROOT, name: t("flash.preset." + profile) + " · " + entry.version };
+	const label = profile === "tetra-rx" ? tetraLabel() : t("flash.preset." + profile);
+	return { ...entry, releaseRoot: ROOT, name: label + " · " + entry.version };
 }
 
 function selectedFirmwareRelease(original = false) {
@@ -1349,6 +1360,7 @@ function firmwarePresetPicker(redraw) {
 			resetFirmwareChoice();
 			redraw();
 		} }, presets.map((id) => h("option", { value: id, selected: id === S.firmwarePreset },
+			id === "tetra-rx" ? tetraLabel() :
 			(S.radio.id === "db25d" && id === "multimode" ? t("flash.preset.db25d_all") : tOr(`flash.preset.${id}`, id)) + (id === "full" && fullTle ? " · Satellite TLE" : "")))));
 }
 
@@ -1369,9 +1381,10 @@ function firmwarePresetNotice() {
 		const modes = mobile ? ["mobile"] : S.radio.id === "dm1801pro" ? ["compact"] : ["tmo", "dmo"];
 		return h("div", { class: "notice info", style: "display:flex;flex-wrap:wrap;gap:1rem;align-items:center" },
 			h("div", { style: "flex:1 1 20rem;min-width:0" },
-				h("b", {}, t("flash.preset.tetra-rx")),
+				h("b", {}, tetraLabel()),
 				mobile ? h("p", {}, h("strong", {}, t("flash.tetra.dbb"))) : null,
 				h("p", {}, t("flash.tetra.info")),
+				tetraIncludesLoRa() ? h("p", {}, t("flash.tetra.lora")) : null,
 				h("a", { href: "https://github.com/pyopower/M17Forge", target: "_blank", rel: "noopener noreferrer" }, "M17Forge · pyopower"),
 				" · ", h("a", { href: ROOT + "firmware/tetra/README.md", target: "_blank", rel: "noopener" }, "XE1POC · TMO / DMO")),
 			h("div", { style: "max-width:100%;text-align:center;margin:auto" },
@@ -1588,7 +1601,10 @@ async function requestBuild(redraw) {
 		let fw = { manifest: m, image: img, source: rel.name || t("flash.fw.source", { version: m.version }),
 			origin: "release", variant: m.variant || "full" };
 		if (preset === "tetra-rx") {
-			if (!["dm32", "dm36", "dm1801pro", "db25d"].includes(m.board) || !m.features?.split(",").includes("TETRA") ||
+			const features = new Set(m.features?.split(","));
+			if (!["dm32", "dm36", "dm1801pro", "db25d"].includes(m.board) || !features.has("TETRA") ||
+			    features.has("LORA_TX") !== tetraIncludesLoRa() ||
+			    (features.has("LORA_TX") && !["APRS", "APRS_AFSK", "APRS_RX"].every((f) => features.has(f))) ||
 			    (m.board === "db25d" && m.codec.profile !== "db25d-018"))
 				throw new Error(t("flash.build.no_image"));
 			fw = await withTables(fw);

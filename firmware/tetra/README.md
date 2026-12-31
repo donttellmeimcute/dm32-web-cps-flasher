@@ -1,6 +1,6 @@
 # TETRA RX · XE1POC
 
-En el flasher selecciona el modelo exacto y **TETRA RX · Experimental**. Conserva un respaldo completo. Antes de la escritura elige el ZIP oficial de ETSI sin extraer o continúa sin voz. Los datos se procesan en el navegador para esta instalación. Solo se escucha voz en claro. El kit manual contiene la imagen original sin las tablas. PTT queda bloqueado en TETRA.
+En el [flasher](https://donttellmeimcute.github.io/dm32-web-cps-flasher/flash/) elige tu modelo. Para **DM-32UV y DM-36** selecciona **TETRA RX + LoRa APRS · Experimental**. En DM-1801 Pro y DB25-D PRO DBB la opción sigue siendo **TETRA RX · Experimental**. Conserva un respaldo completo. Antes de la escritura elige el ZIP oficial de ETSI sin extraer o continúa sin voz. Los datos se procesan en el navegador para esta instalación. Solo se escucha voz en claro. El kit manual contiene la imagen original sin las tablas. PTT queda bloqueado en TETRA.
 
 En **VFO → Ajustes rápidos → 4 (Modo)** selecciona **TETRA TMO** para red o **TETRA DMO** para directo. Puedes cambiar de frecuencia, volver a FM y guardar canales desde el editor de la radio. El botón **5** abre la herramienta TETRA con la frecuencia seleccionada. Con OK puedes buscar, filtrar grupos o guardar hasta 16 memorias de la herramienta. Con # ves información adicional. Al salir vuelves al canal o VFO. El tema Bubbles usa la misma vista de recepción en color.
 
@@ -10,12 +10,20 @@ Los identificadores del codeplug son 12 para TMO y 13 para DMO. Usan una etiquet
 
 El DM-1801 Pro usa el diseño compacto. Las compilaciones se han probado con simuladores y señales generadas. Falta validarlas en radios físicos.
 
+## LoRa APRS y sintonía en FM
+
+En el DM-32UV o el DM-36 sal de TETRA, cambia a FM y abre **Herramientas → LoRa APRS**. Pulsa **#** para elegir la frecuencia, el formato y el intervalo de balizas. Configura un indicativo y una posición válida antes de enviar. El intervalo automático viene apagado. Usa **OK** para ver una estación y **#** en su ficha para abrir un mensaje. Al salir se libera el receptor. TETRA y LoRa se usan por turnos.
+
+Para escuchar APRS analógico, elige la frecuencia en **Herramientas → APRS**. Activa **Recepción APRS** y **Sintonía auto. APRS**. El receptor cambia a esa frecuencia al quedar libre y recupera el canal de voz al pulsar PTT. Desactiva cualquiera de las dos opciones para volver a la escucha normal.
+
+El firmware detecta la variante RF y aplica la polaridad y la escala de desviación correspondientes al FD6818. La comprobación de tramas y cambio de modo se hizo en simulación. Falta verificar el rendimiento de radiofrecuencia en equipos físicos.
+
 ## Código fuente y reproducción
 
 | Equipo | Código exacto | Compilación con C-SKY GCC 14.2 |
 | --- | --- | --- |
-| DM-32UV | [DM32-nxdn-p25](https://github.com/donttellmeimcute/DM32-nxdn-p25/tree/b59bcb81ab2476d79a5d39b7f6f33ea96c2dde74) | `python3 tools/build_current.py --tetra` |
-| DM36 | [DM36-firmware](https://github.com/donttellmeimcute/DM36-firmware/tree/2b6d63089301e141eaeb8fa630c7d802d209300f) | `python3 tools/build_current.py --board dm36 --tetra` |
+| DM-32UV | [DM32-nxdn-p25](https://github.com/donttellmeimcute/DM32-nxdn-p25/tree/dd50285f930ef0596df02d57711503786e29bc74) | `python3 tools/build_current.py --tetra` |
+| DM36 | [DM36-firmware](https://github.com/donttellmeimcute/DM36-firmware/tree/2f33629f286403525fc43f7b806578cff38d8b9e) | `python3 tools/build_current.py --board dm36 --tetra` |
 | DM-1801 Pro | [DM32-nxdn-p25](https://github.com/donttellmeimcute/DM32-nxdn-p25/tree/b59bcb81ab2476d79a5d39b7f6f33ea96c2dde74) | `python3 tools/build_current.py --tetra --tetra-board dm1801pro` |
 | DB25-D PRO DBB | [Controlador y receta móvil](../db25d/source/tetra.py) y [cambios](../db25d/source/tetra.patch) | `python3 firmware/db25d/source/tetra.py` desde el flasher |
 

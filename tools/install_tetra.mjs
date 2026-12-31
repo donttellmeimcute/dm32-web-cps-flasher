@@ -29,6 +29,13 @@ for (const board of ["dm32", "dm36", "dm1801pro", "db25d"]) {
 	assert.equal(m.codec.included, false);
 	for (const feature of ["TETRA", "DMR", "P25", "NXDN", "DSTAR", "M17", "YSF", "LANG_ES"])
 		assert.ok(m.features.split(",").includes(feature), board + " missing " + feature);
+	const lora = board === "dm32" || board === "dm36";
+	const features = new Set(m.features.split(","));
+	assert.equal(features.has("LORA_TX"), lora, board + " unexpected LoRa capability");
+	if (lora) {
+		for (const feature of ["APRS", "APRS_AFSK", "APRS_RX"])
+			assert.ok(features.has(feature), board + " missing " + feature);
+	}
 	const image = readFileSync(join(dir, m.image.file));
 	await verify(m, image, registry, board);
 	if (board === "db25d") {
@@ -41,7 +48,7 @@ for (const board of ["dm32", "dm36", "dm1801pro", "db25d"]) {
 	files.set(manifest, raw);
 	files.set(binary, image);
 	catalog[board] = { board, variant: m.variant, version: m.version, git_full: m.git_full,
-		manifest, image: binary, size: image.length, sha256: m.image.sha256 };
+		manifest, image: binary, size: image.length, sha256: m.image.sha256, ...(lora ? { lora_aprs: true } : {}) };
 }
 mkdirSync(output, { recursive: true });
 for (const [path, data] of files) writeFileSync(path, data);

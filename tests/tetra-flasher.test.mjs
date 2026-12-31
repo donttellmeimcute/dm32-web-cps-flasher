@@ -45,6 +45,9 @@ test("separate opt-in TETRA profiles on boards with an integrated wide tap", () 
 		const html = read(lang + "flash/index.html").toString();
 		const labels = JSON.parse(html.match(/<script type="application\/json" id="i18n">(.*?)<\/script>/)[1]);
 		assert.ok(labels["flash.preset.tetra-rx"]);
+		assert.match(labels["flash.preset.tetra-lora"], /TETRA RX \+ LoRa APRS/);
+		assert.match(labels["flash.tetra.lora"], /LoRa APRS/);
+		assert.match(labels["flash.tetra.lora"], /#/);
 		for (const key of ["title", "get", "pick", "filled", "unknown", "text", "skip", "metadata", "info", "preview", "dbb"])
 			assert.ok(labels["flash.tetra." + key]);
 		assert.match(html, /pyopower\/M17Forge/);
@@ -61,7 +64,14 @@ for (const [id, entry] of Object.entries(catalog)) {
 		assert.equal(fw.tetra, "empty");
 		assert.equal(fw.manifest.codec.included, false);
 		assert.equal(fw.manifest.image.sha256, entry.sha256);
-		assert.ok(fw.manifest.features.split(",").includes("TETRA"));
+		const features = fw.manifest.features.split(",");
+		assert.ok(features.includes("TETRA"));
+		const lora = id === "dm32" || id === "dm36";
+		assert.equal(ctx.tetraIncludesLoRa(), lora);
+		assert.equal(entry.lora_aprs === true, lora);
+		assert.equal(features.includes("LORA_TX"), lora);
+		assert.equal(ctx.tetraLabel(), lora ? "flash.preset.tetra-lora" : "flash.preset.tetra-rx");
+		if (lora) assert.ok(["APRS", "APRS_AFSK", "APRS_RX"].every((feature) => features.includes(feature)));
 		const block = process.env.RFOUNDRY_ETSI_ZIP ? await fromArchive(new Uint8Array(readFileSync(process.env.RFOUNDRY_ETSI_ZIP))) : pack(new Uint8Array(BODY));
 		const filled = await withTables(fw, () => block);
 		const r = room(filled.image);
@@ -81,6 +91,22 @@ for (const [id, entry] of Object.entries(catalog)) {
 		await verify(fw.manifest, kit[1].data, fb, id);
 	});
 }
+
+test("the advertised LoRa tool must match the actual image and its APRS stack", async () => {
+	for (const id of ["dm32", "dm36"]) {
+		for (const missing of ["LORA_TX", "APRS", "APRS_RX", "APRS_AFSK"]) {
+			const ctx = picker(id, "tetra-rx", (m) => ({
+				...m, features: m.features.split(",").filter((f) => f !== missing).join(","),
+			}));
+			await ctx.requestBuild(() => {});
+			assert.ok(ctx.S.build.error, id + " " + missing);
+			assert.ok(!ctx.S.firmware);
+		}
+	}
+	const other = picker("dm1801pro", "tetra-rx", (m) => ({ ...m, features: m.features + ",LORA_TX" }));
+	await other.requestBuild(() => {});
+	assert.ok(other.S.build.error && !other.S.firmware);
+});
 
 test("wrong mode, board, codec or git revision are refused", async () => {
 	for (const edit of [(m) => { m.features = "FM,DMR"; }, (m) => { m.board = "dm36"; },
