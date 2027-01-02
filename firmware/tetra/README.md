@@ -20,12 +20,20 @@ Para escuchar APRS analógico, elige la frecuencia en **Herramientas → APRS**.
 
 El firmware detecta la variante RF y aplica la polaridad y la escala de desviación correspondientes al FD6818. La comprobación de tramas y cambio de modo se hizo en simulación. Falta verificar el rendimiento de radiofrecuencia en equipos físicos.
 
+## Modo directo en DM-32UV y DM-36
+
+En un canal o VFO con desplazamiento, pulsa **Quick → 9** o asigna **Modo directo** en **Ajustes → Teclas**. Funciona en FM, DMR y P25 convencional. La radio transmite en la frecuencia que ya escucha. Repite la pulsación para volver al repetidor. El canal guardado conserva su configuración.
+
+En **FM**, la recepción mantiene su CTCSS o DCS al activar Direct y al soltar PTT. En **P25**, Direct conserva el grupo o destinatario y usa el NAC de recepción para transmitir. Si ese NAC es comodín, usa el de transmisión. Si ambos lo son, usa 0x293. Los canales troncales y de solo recepción quedan excluidos.
+
+Para escuchar continuamente el canal de voz, deja desactivada **Sintonía auto. APRS**. Si la activas, el receptor libre sigue pasando a la frecuencia de APRS.
+
 ## Código fuente y reproducción
 
 | Equipo | Código exacto | Compilación con C-SKY GCC 14.2 |
 | --- | --- | --- |
-| DM-32UV | [DM32-nxdn-p25](https://github.com/donttellmeimcute/DM32-nxdn-p25/tree/93957f4304907ab563a559fa14857a4d30c526c2) | `python3 tools/build_current.py --tetra` |
-| DM36 | [DM36-firmware](https://github.com/donttellmeimcute/DM36-firmware/tree/54aaab1a38a551180451bd55c91efa1a44ed200b) | `python3 tools/build_current.py --board dm36 --tetra` |
+| DM-32UV | [DM32-nxdn-p25](https://github.com/donttellmeimcute/DM32-nxdn-p25/tree/98f42d58a8d28e6517c8cfbad9c072c2fb7c858f) | `python3 tools/build_current.py --tetra` |
+| DM36 | [DM36-firmware](https://github.com/donttellmeimcute/DM36-firmware/tree/98301b23724f8e6b219ab4f662162ecf3662bab5) | `python3 tools/build_current.py --board dm36 --tetra` |
 | DM-1801 Pro | [DM32-nxdn-p25](https://github.com/donttellmeimcute/DM32-nxdn-p25/tree/b59bcb81ab2476d79a5d39b7f6f33ea96c2dde74) | `python3 tools/build_current.py --tetra --tetra-board dm1801pro` |
 | DB25-D PRO DBB | [Controlador y receta móvil](../db25d/source/tetra.py) y [cambios](../db25d/source/tetra.patch) | `python3 firmware/db25d/source/tetra.py` desde el flasher |
 

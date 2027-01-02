@@ -75,7 +75,10 @@ for (const [id, entry] of Object.entries(catalog)) {
 		assert.equal(entry.lora_aprs === true, lora);
 		assert.equal(features.includes("LORA_TX"), lora);
 		assert.equal(ctx.tetraLabel(), lora ? "flash.preset.tetra-lora" : "flash.preset.tetra-rx");
-		if (lora) assert.ok(["APRS", "APRS_AFSK", "APRS_RX"].every((feature) => features.includes(feature)));
+		if (lora) {
+			for (const feature of ["APRS", "APRS_AFSK", "APRS_RX", "P25", "TALKAROUND"])
+				assert.ok(features.includes(feature), id + " missing " + feature);
+		}
 		const block = process.env.RFOUNDRY_ETSI_ZIP ? await fromArchive(new Uint8Array(readFileSync(process.env.RFOUNDRY_ETSI_ZIP))) : pack(new Uint8Array(BODY));
 		const filled = await withTables(fw, () => block);
 		const r = room(filled.image);
