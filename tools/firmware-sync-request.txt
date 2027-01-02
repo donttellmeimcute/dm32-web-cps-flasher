@@ -19,3 +19,5 @@ Sync DM-32UV d4fd0835 with saved-channel deletion, APRS beacon format and DMR pr
 Sync DM-32UV dd50285f with APRS RX auto-tune, the verified language packs and the matching CPS.
 
 Sync the DM-32UV 93957f43 release, languages and CPS alongside the LoRa TX watchdog update.
+
+Sync DM-32UV 98f42d58 for conventional P25 Talk Around and FM receive audio in Direct, with matching languages and CPS.
