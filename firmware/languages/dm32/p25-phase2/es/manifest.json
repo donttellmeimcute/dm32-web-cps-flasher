@@ -2,18 +2,18 @@
  "format": "rfoundry-release/1",
  "board": "dm32",
  "board_name": "Baofeng DM-32UV",
- "version": "93957f43-p25p2",
- "git": "93957f43",
- "git_full": "93957f4304907ab563a559fa14857a4d30c526c2",
+ "version": "98f42d58-p25p2",
+ "git": "98f42d58",
+ "git_full": "98f42d58a8d28e6517c8cfbad9c072c2fb7c858f",
  "image": {
   "file": "dm32-p25-phase2-es.bin",
-  "size": 861016,
-  "sha256": "60c77ea03b828d3f261e4c9d5366d66a1ba4d27ce331d47b08e2edf8dd6ee18d"
+  "size": 860868,
+  "sha256": "ddf8dd7d93ae42a64d028971b0d84dec6d14539c777ed47d926e3f2a47a78f48"
  },
  "ranges": [
   {
    "addr": "0x0300C000",
-   "size": 861016
+   "size": 860868
   }
  ],
  "sectors": [
@@ -37,7 +37,7 @@
  "toolchain": "csky-elf-gcc (GCC) 14.3.0",
  "variant": "p25-phase2",
  "language": "es",
- "git_time": 1798742986,
- "base_sha256": "e34e636dd2322c361114212b89b5ed813c69ccbd91c28f5bb5bd22e9dbf3baec",
+ "git_time": 1798868372,
+ "base_sha256": "203e505840c4615e914d43a091de5375d5ac98017868b96c1f77e5b9b05afcd9",
  "off": "AIR_RX_ADAPT,USB_SERIAL_REQUEST,VOICE_CAPTURE,DMR_REPLAY,ZONE_SHARE,NET_HTTP,NET_HTTP_GZIP,NET_WEBCTL,NET_RIGCTL,NET_APRSIS,NET_USRP,SNMP,SFR,SFR_DUALPATH_RX,SFR_CWID,HOTSPOT_SPLIT,DIAG,BACKLIGHT_TEST,VIBRATE,AIR_RAW,UI_BUBBLE_FONT,SATELLITE_TLE"
 }
